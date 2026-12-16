@@ -86,10 +86,10 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
     var start by rememberSaveable { mutableLongStateOf(edit?.start ?: (System.currentTimeMillis() / MINUTE * MINUTE)) }
     var end by rememberSaveable { mutableLongStateOf(edit?.end ?: start) }
     var split by rememberSaveable { mutableStateOf<Long?>(null) }
-    var error by remember { mutableStateOf<String?>(null) }
     val original = edit?.segments.orEmpty()
     val multiple = original.size > 1
     var resetSegments by rememberSaveable { mutableStateOf(false) }
+    var error by remember(detail, ml, start, end, split, resetSegments) { mutableStateOf<String?>(null) }
     val preserve = multiple && !resetSegments
     val slot = sheet.slot?.takeIf { linked }
 
