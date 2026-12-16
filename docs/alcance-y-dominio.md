@@ -17,6 +17,7 @@ La pregunta principal al abrir la app es «¿Cuándo terminó de comer y cuándo
 | F4 · Pág. 2 | Horarios, cantidades, duración, observaciones y detalles de los pañales. |
 | F5 · Decisiones del propietario durante la revisión | Entregas por etapas, elección manual del tipo, cálculo desde el fin, omisiones, extracciones independientes, campos opcionales, avisos y publicación. Prevalecen sobre los supuestos iniciales. |
 | F6 · Ampliación del diario | Consultar un calendario por mes y día, y documentar un cuidado, en particular un pañal, con una foto. |
+| F7 · Accesos desde Android | Consultar horarios y abrir cuidados desde un widget e interactuar con los avisos del plan. |
 
 La ficha es una referencia personal para organizar horarios. El original y sus datos identificatorios quedan fuera del repositorio. Las metas impresas y los consejos clínicos no se convierten en diagnósticos, límites ni alertas de salud.
 
@@ -34,6 +35,8 @@ La ficha es una referencia personal para organizar horarios. El original y sus d
 | Adjuntar una foto | Tomar una foto con la cámara o elegir una de la galería. Verla ampliada, cambiarla o quitarla al editar. Se puede guardar el cuidado sin foto. |
 | Consultar el **Plan** | Elegir pecho o mamadera por turno, registrar una acción, marcarla como omitida o consultar las próximas ventanas. La extracción tiene su propio estado. |
 | Configurar | Nombre o apodo, fecha de nacimiento, intervalo mínimo y máximo, y notificaciones locales opcionales. Sin permiso siguen disponibles el indicador y el registro. |
+| Usar el **widget** | Ver próxima toma o cronómetro, fin de la última toma y último pañal. Abrir Hoy, Pecho, Mamadera o Pañal. Se agrega desde Android o desde los ajustes si el sistema lo admite. |
+| Responder a un **aviso** | Abrir el turno para registrar la toma o la extracción. Si el aviso es solo de toma, elegir el pecho inicial desde Cronómetro. Posponer el aviso 10 minutos. |
 
 El resumen de **Hoy** cuenta tomas, ml extraídos y cambios iniciados en el día calendario local. Un pañal con pis y caca cuenta como un cambio. Una toma que cruza la medianoche pertenece al día en que empezó. Su fin conserva la fecha del día siguiente.
 
@@ -79,8 +82,10 @@ Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se
 | RN-10 | Los avisos son opcionales. Se solicita permiso al activarlos. Las acciones simultáneas comparten aviso y el plan se actualiza con los cambios. | F5 |
 | RN-11 | Un día se marca si existe al menos un evento real cuyo inicio corresponda a esa fecha local. Los turnos pendientes, las omisiones y el cronómetro sin finalizar no cuentan. Al cambiar de fecha o borrar el último evento se actualizan las marcas. | F6, derivada de RN-07 y RN-08 |
 | RN-12 | Se admite una foto opcional por evento. Cancelar una captura o descartar una edición conserva la foto anterior. Al guardar un reemplazo, quitar la foto o eliminar el evento se elimina la copia privada que dejó de usarse. El original de la galería se conserva. | F6, criterio de implementación |
+| RN-13 | El widget comparte los horarios y el cronómetro con Hoy y funciona sin permiso de notificaciones. Los accesos abren formularios sin guardar eventos ni reemplazar un borrador abierto. Quedan fuera del widget los nombres, fotos y notas. | F7 |
+| RN-14 | Posponer cambia solo el aviso. Se conserva la ventana original y se comprueba que todavía corresponda al mismo turno. Al completar u omitir una de dos acciones, el aviso pospuesto conserva solo la pendiente. Corregir la ventana o desactivar avisos invalida el anterior. | F7, derivada de RN-04 y RN-10 |
 
-**Ejemplo.** Una toma de las 08:00 termina a las 08:25. La ventana siguiente es 10:55–11:25 e incluye la extracción de media mañana. Si se corrige el fin a las 08:50, ambas pasan a 11:20–11:50. Si se omite la extracción, la toma sigue pendiente. Si el fin real es a las 00:10, la próxima ventana cae a las 02:40–03:10 del mismo día.
+**Ejemplo.** Una toma de las 08:00 termina a las 08:25. La ventana siguiente es 10:55–11:25 e incluye la extracción de media mañana. Si se pospone el aviso a las 10:55, se programa de nuevo para las 11:05 y la ventana sigue siendo 10:55–11:25. Si se corrige el fin a las 08:50, ambas acciones pasan a 11:20–11:50. Si se omite la extracción, la toma sigue pendiente. Si el fin real es a las 00:10, la próxima ventana cae a las 02:40–03:10 del mismo día.
 
 ### Criterios iniciales de implementación para validar en uso
 

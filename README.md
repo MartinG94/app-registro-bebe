@@ -20,6 +20,20 @@ Los datos se guardan en el dispositivo. Esta versión no tiene cuentas, sincroni
 - En **Calendario**, usá las flechas para cambiar de mes. Un punto bajo el número indica que hay registros. Tocá una fecha para ver sus cuidados y **Hoy** para volver al día actual.
 - Desde el ícono de perfil en **Hoy** podés cambiar el intervalo, completar el perfil y activar avisos locales. Los horarios son orientativos. Android puede demorar las notificaciones.
 
+### Widget de Android
+
+Desde **Hoy → Perfil y ajustes**, tocá **Agregar widget a la pantalla de inicio** y confirmá en Android. También podés mantener presionado un espacio libre de la pantalla de inicio y buscar **Registro Bebé** en **Widgets**.
+
+El widget muestra la próxima ventana, el fin real de la última toma y la hora del último pañal. Durante una toma a pecho muestra el lado y el cronómetro, incluso en pausa. Tocá los horarios para volver a **Hoy** o **Pecho**, **Mamadera** o **Pañal** para abrir el formulario. Los horarios quedan visibles para quien vea la pantalla de inicio. El widget no muestra el nombre, las notas ni las fotos y funciona aunque desactives los avisos.
+
+### Avisos interactivos
+
+En **Perfil y ajustes**, activá **Avisos de tomas y extracciones**, concedé el permiso si Android lo solicita y guardá los ajustes. Desplegá la notificación para ver sus acciones.
+
+- **Registrar** abre el cuidado del turno. Para una toma podés elegir pecho o mamadera. **Cronómetro** empieza la toma al tocar el lado inicial.
+- Si también corresponde una extracción, aparecen **Toma** y **Extracción**. Para cronometrar desde un aviso combinado, elegí **Toma → Pecho → Registrar ahora**.
+- **En 10 min** pospone el aviso sin mover el turno ni crear un registro. Si cambiás el horario, completás u omitís el turno o desactivás los avisos, se descarta el recordatorio que ya no corresponde. Android puede demorar la entrega.
+
 ### Adjuntar una foto
 
 Al registrar un pañal u otro cuidado, elegí **Sacar foto** o **Galería** y guardá el registro. Podés agregar una foto después, incluso a una toma ya cronometrada. El ícono de imagen identifica los registros con foto. Abrí el registro y tocá la imagen para ampliarla.

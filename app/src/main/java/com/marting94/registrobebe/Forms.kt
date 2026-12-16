@@ -3,6 +3,8 @@ package com.marting94.registrobebe
 import android.Manifest
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -68,6 +70,23 @@ private fun Field(label: String, value: String, modifier: Modifier = Modifier, n
         if (!numeric || it.all(Char::isDigit)) change(it)
     }, label = { Text(label) }, singleLine = true, modifier = modifier.fillMaxWidth(),
         keyboardOptions = KeyboardOptions(keyboardType = if (numeric) KeyboardType.Number else KeyboardType.Text))
+}
+
+@Composable
+fun StartTimer(slot: Slot, data: Journal, model: JournalModel) {
+    Heading("Iniciar cronómetro")
+    Hint("Elegí el lado para empezar la toma de las ${slot.from.time()}.")
+    data.lastBreast?.let { Hint("Último pecho · ${it.lastSide}") }
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Kind.BREAST.options.forEach { side ->
+            Button(onClick = {
+                model.save(data.copy(timer = NursingTimer(System.currentTimeMillis(), side, slot = slot)))
+            }, enabled = !model.busy && data.timer == null,
+                modifier = Modifier.weight(1f).heightIn(min = 52.dp), contentPadding = PaddingValues(8.dp)) {
+                Text(side)
+            }
+        }
+    }
 }
 
 @Composable
@@ -227,6 +246,12 @@ fun SettingsForm(data: Journal, model: JournalModel) {
     }
     Hint(if (denied) "Podés habilitar las notificaciones en los ajustes de Android."
         else "Los avisos son orientativos. Android puede demorarlos para ahorrar batería.")
+    val widgets = context.getSystemService(AppWidgetManager::class.java)
+    if (widgets.isRequestPinAppWidgetSupported) {
+        OutlinedButton(onClick = {
+            widgets.requestPinAppWidget(ComponentName(context, CareWidget::class.java), null, null)
+        }, modifier = Modifier.fillMaxWidth()) { Text("Agregar widget a la pantalla de inicio") }
+    }
     Hint("Los registros se guardan solo en este celular. Si desinstalás la app, los perdés.")
     Primary("Guardar ajustes", enabled = valid && !model.busy) {
         model.save(data.copy(profile = Profile(name.trim(), birth, lower, upper, reminders)), "Ajustes guardados")

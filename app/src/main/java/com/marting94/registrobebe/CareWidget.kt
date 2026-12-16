@@ -1,0 +1,58 @@
+package com.marting94.registrobebe
+
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.os.Bundle
+import android.os.SystemClock
+import android.view.View
+import android.widget.RemoteViews
+import java.util.Locale
+
+class CareWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
+        refreshAsync(context)
+
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager,
+                                           id: Int, options: Bundle) = refreshAsync(context)
+}
+
+internal fun Context.updateCareWidgets(journal: Journal, plan: Plan) {
+    val manager = getSystemService(AppWidgetManager::class.java)
+    val ids = manager.getAppWidgetIds(ComponentName(this, CareWidget::class.java))
+    if (ids.isEmpty()) return
+    val now = System.currentTimeMillis()
+    val today = now.date()
+    val next = plan.next
+    val timer = journal.timer
+    val running = timer?.runningSince != null
+    val title = if (timer == null) {
+        val label = when {
+            journal.lastFeed == null -> "Toma de referencia"
+            next.to < now -> "Toma pendiente"
+            else -> "Próxima toma"
+        }
+        if (next.from.date() == today) label else "$label · ${next.from.dayLabel(today)}"
+    } else {
+        if (running) "Pecho · ${timer.side}" else "En pausa · ${timer.side}"
+    }
+    val (feed, diaper) = journal.widgetTimes(today)
+    val views = RemoteViews(packageName, R.layout.care_widget).apply {
+        setTextViewText(R.id.widget_heading, title)
+        setTextViewText(R.id.widget_last, feed)
+        setTextViewText(R.id.widget_change, diaper)
+        setViewVisibility(R.id.widget_window, if (running) View.GONE else View.VISIBLE)
+        setViewVisibility(R.id.widget_clock, if (running) View.VISIBLE else View.GONE)
+        val duration = timer?.activeTime(now)?.coerceAtLeast(0) ?: 0L
+        // The launcher ticks a running Chronometer. A paused timer stays fixed on reinflation.
+        setChronometer(R.id.widget_clock, SystemClock.elapsedRealtime() - duration, null, running)
+        setTextViewText(R.id.widget_window, if (timer == null) next.window else
+            "%02d:%02d".format(Locale.ROOT, duration / MINUTE, duration / 1000 % 60))
+        setOnClickPendingIntent(android.R.id.background, openApp(Shortcut.HOME))
+        setOnClickPendingIntent(R.id.widget_breast, openApp(Shortcut.BREAST))
+        setOnClickPendingIntent(R.id.widget_bottle, openApp(Shortcut.BOTTLE))
+        setOnClickPendingIntent(R.id.widget_diaper, openApp(Shortcut.DIAPER))
+    }
+    manager.updateAppWidget(ids, views)
+}

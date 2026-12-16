@@ -1,0 +1,11 @@
+<!-- Android 8–11 use minWidth/minHeight and initialLayout. Newer launchers also read the cell count and preview. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools" tools:targetApi="31"
+    android:minWidth="250dp" android:minHeight="120dp"
+    android:targetCellWidth="4" android:targetCellHeight="2"
+    android:minResizeWidth="250dp" android:minResizeHeight="120dp"
+    android:maxResizeHeight="220dp" android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen" android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/care_widget"
+    android:previewLayout="@layout/care_widget"
+    android:description="@string/widget_description" />

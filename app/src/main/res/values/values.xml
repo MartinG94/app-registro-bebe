@@ -1,5 +1,49 @@
 <resources>
     <string name="app_name">Registro Bebé</string>
+    <string name="widget_description">Próxima toma, últimos horarios y accesos para registrar cuidados.</string>
+    <string name="widget_next">Próxima toma</string>
+    <string name="widget_last_empty">Última toma · —</string>
+    <string name="widget_diaper_empty">Último pañal · —</string>
+    <string name="widget_empty">—</string>
+    <string name="widget_breast_button">Pecho</string>
+    <string name="widget_bottle_button">Mamadera</string>
+    <string name="widget_diaper_button">Pañal</string>
+    <style name="WidgetText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:textColor">#FFFFFF</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">10sp</item>
+        <item name="android:autoSizeMaxTextSize">14sp</item>
+        <item name="android:autoSizeStepGranularity">1sp</item>
+    </style>
+    <style name="WidgetText.Time">
+        <item name="android:autoSizeMaxTextSize">30sp</item>
+        <item name="android:textSize">30sp</item>
+        <item name="android:letterSpacing">-0.02</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+    </style>
+    <style name="WidgetText.Stat">
+        <item name="android:autoSizeMinTextSize">9sp</item>
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColor">#EDFAF5</item>
+    </style>
+    <style name="WidgetText.Button">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:paddingHorizontal">4dp</item>
+        <item name="android:focusable">true</item>
+        <item name="android:clickable">true</item>
+    </style>
     <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">#FAF9F6</item>
         <item name="android:windowLightStatusBar">true</item>

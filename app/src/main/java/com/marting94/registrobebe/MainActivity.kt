@@ -1,6 +1,7 @@
 package com.marting94.registrobebe
 
 import android.app.Application
+import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -36,7 +37,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        if (savedInstanceState == null) model.quickRequest = intent.quickRequest()
         setContent { DiaryTheme { App(model) } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.quickRequest()?.let { model.quickRequest = it }
     }
 }
 
@@ -50,6 +57,7 @@ sealed interface Sheet {
         val captureId: String? = null
     ) : Sheet
     data class Pick(val slot: Slot) : Sheet
+    data class Start(val slot: Slot) : Sheet
     data object Settings : Sheet
 }
 
@@ -78,6 +86,7 @@ class JournalModel(application: Application, private val state: SavedStateHandle
         }
     var error by mutableStateOf<String?>(null)
     var notice by mutableStateOf<String?>(null)
+    var quickRequest by mutableStateOf<QuickRequest?>(null)
 
     init { load() }
 
@@ -125,8 +134,12 @@ class JournalModel(application: Application, private val state: SavedStateHandle
     }
 
     private fun schedule(data: Journal) {
-        runCatching { getApplication<Application>().scheduleReminders(data) }
-            .onFailure { error = "El diario se guardó, pero no se pudo programar el aviso." }
+        viewModelScope.launch {
+            val app = getApplication<Application>()
+            withContext(updateDispatcher) {
+                app.refreshCare(data)
+            }?.let { error = it }
+        }
     }
 
     fun save(next: Journal, message: String? = null, close: Boolean = true) {
@@ -173,6 +186,17 @@ private fun App(model: JournalModel) {
     var calendarDay by rememberSaveable { mutableStateOf<Long?>(null) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(model.quickRequest, model.busy, data) {
+        val request = model.quickRequest ?: return@LaunchedEffect
+        if (data == null || model.busy) return@LaunchedEffect
+        model.quickRequest = null
+        if (model.sheet != null) {
+            model.error = "Hay un formulario abierto. Guardalo o cerralo antes de usar otro acceso."
+        } else {
+            tab = Tab.HOME
+            model.handleShortcut(request)
+        }
+    }
     LaunchedEffect(data?.timer?.start) {
         if (data?.timer != null) tab = Tab.HOME
     }
@@ -235,6 +259,7 @@ private fun App(model: JournalModel) {
                                 when (sheet) {
                                     is Sheet.Entry -> EntryForm(sheet, data, model)
                                     is Sheet.Pick -> PickFeed(sheet.slot, data, model)
+                                    is Sheet.Start -> StartTimer(sheet.slot, data, model)
                                     Sheet.Settings -> SettingsForm(data, model)
                                 }
                             }

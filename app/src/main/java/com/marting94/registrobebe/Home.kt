@@ -97,12 +97,7 @@ fun Home(data: Journal, plan: Plan, now: Long, model: JournalModel, go: (Tab) ->
                     Row(Modifier.fillMaxWidth()) {
                         group.forEach { kind ->
                             Action(kind, Modifier.weight(1f)) {
-                                val slot = when {
-                                    kind.isFeed -> next.takeUnless { it.key == timer?.slot?.key }
-                                    kind == Kind.PUMP -> pump?.takeIf { kotlin.math.abs(it.from - now) <= 60 * MINUTE }
-                                    else -> null
-                                }
-                                model.openEntry(kind, slot)
+                                model.openEntry(kind, data.slotFor(kind, plan, now))
                             }
                         }
                     }

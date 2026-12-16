@@ -11,73 +11,136 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import kotlin.concurrent.thread
+import android.os.Bundle
+import android.util.Log
+import androidx.core.content.edit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 private const val CHANNEL = "turnos"
 private const val ALARM = "com.marting94.registrobebe.REMINDER"
-private const val FLAGS = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+private const val SNOOZE = "com.marting94.registrobebe.SNOOZE"
+private const val NOTICE_ID = 1
+private const val SLOT_ID = "slot_id"
 
 fun Context.canNotify(): Boolean =
     (Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
         PackageManager.PERMISSION_GRANTED) &&
         getSystemService(NotificationManager::class.java).areNotificationsEnabled()
 
-fun Context.scheduleReminders(journal: Journal) {
-    val manager = getSystemService(AlarmManager::class.java)
+// Serialize app saves, alarm delivery and widget refreshes, even after a cold start.
+internal val updateDispatcher = Dispatchers.IO.limitedParallelism(1)
+
+internal fun BroadcastReceiver.refreshAsync(context: Context, intent: Intent? = null) {
+    val result = goAsync()
+    val app = context.applicationContext
+    CoroutineScope(updateDispatcher).launch {
+        try {
+            val journal = JournalStore(app).use { it.read() }
+            app.refreshCare(journal, intent)
+        } catch (e: Exception) {
+            Log.e("Registro", "No se pudo actualizar el diario", e)
+        } finally {
+            result.finish()
+        }
+    }
+}
+
+internal fun Context.refreshCare(journal: Journal, trigger: Intent? = null): String? {
     val plan = journal.plan()
-    val now = System.currentTimeMillis()
-    val upcoming = if (journal.profile.reminders && canNotify()) {
-        (plan.feeds + plan.pumps).map { it.from }.distinct().sorted().firstOrNull { it > now }
-    } else null
-    val intent = Intent(this, ReminderReceiver::class.java).setAction(ALARM)
-        .putExtra("time", upcoming ?: 0L)
-    val alarm = PendingIntent.getBroadcast(this, 0, intent, FLAGS)
-    manager.cancel(alarm)
-    if (upcoming != null) {
-        manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, upcoming, alarm)
+    val alarms = runCatching { scheduleReminders(journal, plan, trigger) }
+    val widgets = runCatching { updateCareWidgets(journal, plan) }
+    alarms.exceptionOrNull()?.let { Log.e("Registro", "Error de avisos", it) }
+    widgets.exceptionOrNull()?.let { Log.e("Registro", "Error de widget", it) }
+    return when {
+        alarms.isFailure -> "No se pudo programar el aviso. Tu diario se conservó."
+        widgets.isFailure -> "No se pudo actualizar el widget. Tu diario se conservó."
+        else -> null
     }
 }
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val pending = goAsync()
-        thread {
-            try {
-                val journal = JournalStore(context).use { it.read() }
-                if (intent.action == ALARM && journal.profile.reminders && context.canNotify()) {
-                    context.showReminder(journal, intent.getLongExtra("time", 0))
-                }
-                context.scheduleReminders(journal)
-            } finally {
-                pending.finish()
-            }
+        when (intent.action) {
+            ALARM, SNOOZE, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_MY_PACKAGE_REPLACED -> refreshAsync(context, intent)
         }
     }
+}
 
-    private fun Context.showReminder(journal: Journal, time: Long) {
-        val plan = journal.plan()
-        val feed = plan.feeds.find { it.from == time && it.key != journal.timer?.slot?.key }
-        val pump = plan.pumps.find { it.from == time }
-        val slot = feed ?: pump ?: return
-        val title = when {
-            feed != null && pump != null -> "Toma y extracción"
-            feed != null -> "Próxima toma"
-            else -> "Extracción"
-        }
-        val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Turnos del día",
-            NotificationManager.IMPORTANCE_DEFAULT))
-        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP), FLAGS)
-        val notification = Notification.Builder(this, CHANNEL)
-            .setContentTitle(title)
-            .setContentText("Horario orientativo · ${slot.window}")
-            .setSmallIcon(R.drawable.ic_notice)
-            .setContentIntent(open)
-            .setVisibility(Notification.VISIBILITY_PRIVATE)
-            .setAutoCancel(true)
-            .build()
-        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED ||
-            Build.VERSION.SDK_INT < 33) manager.notify(1, notification)
+private fun Context.scheduleReminders(journal: Journal, plan: Plan, trigger: Intent?) {
+    val manager = getSystemService(NotificationManager::class.java)
+    val alarms = getSystemService(AlarmManager::class.java)
+    val alarm = PendingIntent.getBroadcast(this, 0,
+        Intent(this, ReminderReceiver::class.java).setAction(ALARM), IMMUTABLE)
+    val prefs = getSharedPreferences("avisos", Context.MODE_PRIVATE)
+    if (!journal.profile.reminders || !canNotify()) {
+        alarms.cancel(alarm)
+        manager.cancel(NOTICE_ID)
+        prefs.edit { clear() }
+        return
+    }
+
+    val now = System.currentTimeMillis()
+    val reminders = journal.reminders(plan)
+    val active = manager.activeNotifications.find { it.id == NOTICE_ID }?.notification
+    val visible = active?.extras?.getString(SLOT_ID)
+    val current = reminders.find { it.slot.token == visible }
+    var later = prefs.getString("later", null)?.let { Wakeup(it, prefs.getLong("until", 0)) }
+    if (active != null && current == null) {
+        manager.cancel(NOTICE_ID)
+    } else if (current != null && trigger?.action == SNOOZE && trigger.data?.lastPathSegment == visible) {
+        later = Wakeup(current.slot.token, now + 10 * MINUTE)
+        manager.cancel(NOTICE_ID)
+    } else if (current != null && active?.extras?.getCharSequence(Notification.EXTRA_TITLE) != current.title) {
+        // A combined notice keeps just the remaining action, without sounding again.
+        showReminder(current, silent = true)
+    }
+
+    val queue = reminders.queue(now, prefs.getString("scheduled", null), later)
+    val next = queue.next
+    if (next == null) alarms.cancel(alarm)
+    else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.at, alarm)
+    prefs.edit {
+        putString("scheduled", next?.token)
+        putString("later", queue.snoozed?.token)
+        putLong("until", queue.snoozed?.at ?: 0L)
+    }
+    queue.due?.let { showReminder(it) }
+}
+
+private fun Context.showReminder(reminder: Reminder, silent: Boolean = false) {
+    val manager = getSystemService(NotificationManager::class.java)
+    manager.createNotificationChannel(NotificationChannel(CHANNEL, "Turnos del día",
+        NotificationManager.IMPORTANCE_DEFAULT))
+    val slot = reminder.slot
+    val snooze = PendingIntent.getBroadcast(this, 0,
+        Intent(this, ReminderReceiver::class.java).setAction(SNOOZE).forSlot(slot), IMMUTABLE)
+    val builder = Notification.Builder(this, CHANNEL)
+        .setContentTitle(reminder.title)
+        .setContentText("Horario orientativo · ${slot.window}")
+        .setSmallIcon(R.drawable.ic_notice)
+        .setCategory(Notification.CATEGORY_REMINDER)
+        .setOnlyAlertOnce(silent)
+        .setContentIntent(openApp(if (reminder.feed) Shortcut.FEED else Shortcut.PUMP, slot))
+        .setVisibility(Notification.VISIBILITY_PRIVATE)
+        .addExtras(Bundle().apply { putString(SLOT_ID, slot.token) })
+        .setAutoCancel(!reminder.feed || !reminder.pump)
+    fun action(label: String, intent: PendingIntent) {
+        builder.addAction(Notification.Action.Builder(null, label, intent).build())
+    }
+    if (reminder.feed) {
+        action(if (reminder.pump) "Toma" else "Registrar", openApp(Shortcut.FEED, slot))
+    }
+    if (reminder.pump) {
+        action(if (reminder.feed) "Extracción" else "Registrar", openApp(Shortcut.PUMP, slot))
+    } else {
+        action("Cronómetro", openApp(Shortcut.TIMER, slot))
+    }
+    action("En 10 min", snooze)
+    if (Build.VERSION.SDK_INT < 33 ||
+        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+        manager.notify(NOTICE_ID, builder.build())
     }
 }
