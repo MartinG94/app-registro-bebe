@@ -28,7 +28,10 @@ jobs:
           java-version: '21'
           cache: gradle
       - name: Preparar SDK
-        run: sdkmanager "platforms;android-37.0" "build-tools;$BUILD_TOOLS"
+        run: |
+          if [[ ! -f "$ANDROID_HOME/platforms/android-37.0/android.jar" || ! -x "$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;$BUILD_TOOLS"
+          fi
       - name: Probar y compilar
         run: |
           ./gradlew --no-daemon testDebugUnitTest lintDebug assembleRelease \
