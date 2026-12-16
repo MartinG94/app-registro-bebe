@@ -151,6 +151,7 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
         Field("Consistencia (opcional)", consistency) { consistency = it }
     }
     Field("Nota (opcional)", note) { note = it }
+    PhotoField(sheet, model)
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     Primary(if (edit == null) "Guardar" else "Guardar cambios", enabled = !model.busy) {
         val parts = when {
@@ -166,7 +167,7 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
         val value = (edit ?: Care(kind, start, slot = slot?.key, plannedFrom = slot?.from, plannedTo = slot?.to))
             .copy(start = start, end = if (kind == Kind.DIAPER) start else end, ml = ml.toIntOrNull(),
                 detail = detail, note = note.trim(), color = color.trim(), consistency = consistency.trim(),
-                segments = parts)
+                segments = parts, photoId = sheet.photoId)
         error = value.error(System.currentTimeMillis())
         if (error == null) model.save(data.record(value), "Registro guardado")
     }
@@ -174,7 +175,9 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
         TextButton(onClick = { deleting = true }, modifier = Modifier.fillMaxWidth()) {
             Text("Eliminar registro", color = MaterialTheme.colorScheme.error)
         }
-        if (deleting) Confirm("¿Eliminar registro?", "Se quitará del diario y se actualizará el plan.",
+        if (deleting) Confirm("¿Eliminar registro?",
+            if (edit.photoId != null) "También se eliminará la foto guardada en la app."
+            else "Se quitará del diario y se actualizará el plan.",
             "Eliminar", { deleting = false }) {
             model.save(data.copy(events = data.events - edit), "Registro eliminado")
         }

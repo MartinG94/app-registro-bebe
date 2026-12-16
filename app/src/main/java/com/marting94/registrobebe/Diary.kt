@@ -9,6 +9,8 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import java.time.LocalDate
@@ -23,7 +25,8 @@ fun PageTitle(text: String) {
 fun History(data: Journal, now: Long, model: JournalModel) {
     var filter by rememberSaveable { mutableStateOf("Todos") }
     val groups = remember(data, filter, now.date()) {
-        data.events.filter { filter == "Todos" || it.kind.title == filter }.groupBy { it.start.date() }
+        if (filter == "Todos") data.byDay()
+        else data.events.filter { it.kind.title == filter }.groupBy { it.start.date() }
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp)) {
         item {
@@ -54,7 +57,14 @@ fun EventRow(event: Care, model: JournalModel, today: LocalDate? = null) {
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         KindBadge(event.kind)
         Column(Modifier.weight(1f)) {
-            Text(event.kind.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(event.kind.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                if (event.photoId != null) {
+                    Box(Modifier.semantics { contentDescription = "Foto adjunta" }) {
+                        Symbol(Glyph.PHOTO, 18, MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
             Hint(detail)
             if (today == null) {
                 val extra = listOf(event.color, event.consistency, event.note).filter { it.isNotBlank() }

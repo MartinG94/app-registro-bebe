@@ -16,6 +16,7 @@ La pregunta principal al abrir la app es «¿Cuándo terminó de comer y cuándo
 | F4 · Ficha de seguimiento aportada, pág. 1 | Cronograma orientativo de nueve turnos, intervalo de 2 h 30 a 3 h y tres extracciones asociadas. |
 | F4 · Pág. 2 | Horarios, cantidades, duración, observaciones y detalles de los pañales. |
 | F5 · Decisiones del propietario durante la revisión | Entregas por etapas, elección manual del tipo, cálculo desde el fin, omisiones, extracciones independientes, campos opcionales, avisos y publicación. Prevalecen sobre los supuestos iniciales. |
+| F6 · Ampliación del diario | Consultar un calendario por mes y día, y documentar un cuidado, en particular un pañal, con una foto. |
 
 La ficha es una referencia personal para organizar horarios. El original y sus datos identificatorios quedan fuera del repositorio. Las metas impresas y los consejos clínicos no se convierten en diagnósticos, límites ni alertas de salud.
 
@@ -29,6 +30,8 @@ La ficha es una referencia personal para organizar horarios. El original y sus d
 | Registrar **Extracción** | Indicar izquierdo, derecho o ambos, inicio, fin y volumen total en ml. Puede vincularse a un turno o quedar libre. Se admite registrar 0 ml. |
 | Registrar **Pañal** | Elegir pis, caca o ambos. Fecha y hora editables. Color, consistencia y nota opcionales. |
 | Consultar el **Diario** | Ver los eventos en orden inverso de inicio real, filtrarlos por tipo y abrir uno para corregirlo o eliminarlo con confirmación. Todos admiten una nota. |
+| Consultar **Calendario** | Recorrer los meses, identificar los días con registros y seleccionar una fecha para ver, corregir o eliminar sus eventos. |
+| Adjuntar una foto | Tomar una foto con la cámara o elegir una de la galería. Verla ampliada, cambiarla o quitarla al editar. Se puede guardar el cuidado sin foto. |
 | Consultar el **Plan** | Elegir pecho o mamadera por turno, registrar una acción, marcarla como omitida o consultar las próximas ventanas. La extracción tiene su propio estado. |
 | Configurar | Nombre o apodo, fecha de nacimiento, intervalo mínimo y máximo, y notificaciones locales opcionales. Sin permiso siguen disponibles el indicador y el registro. |
 
@@ -74,6 +77,8 @@ Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se
 | RN-08 | Fin igual o posterior al inicio, con fecha completa. Los tramos de pecho se ordenan sin superponerse. Un cronómetro en curso no cuenta como toma finalizada. | Derivada de F2 y F3 |
 | RN-09 | Crear, corregir, borrar, consultar y calcular funcionan sin conexión. La propagación entre dispositivos se difiere a la etapa web. | F2, F5 |
 | RN-10 | Los avisos son opcionales. Se solicita permiso al activarlos. Las acciones simultáneas comparten aviso y el plan se actualiza con los cambios. | F5 |
+| RN-11 | Un día se marca si existe al menos un evento real cuyo inicio corresponda a esa fecha local. Los turnos pendientes, las omisiones y el cronómetro sin finalizar no cuentan. Al cambiar de fecha o borrar el último evento se actualizan las marcas. | F6, derivada de RN-07 y RN-08 |
+| RN-12 | Se admite una foto opcional por evento. Cancelar una captura o descartar una edición conserva la foto anterior. Al guardar un reemplazo, quitar la foto o eliminar el evento se elimina la copia privada que dejó de usarse. El original de la galería se conserva. | F6, criterio de implementación |
 
 **Ejemplo.** Una toma de las 08:00 termina a las 08:25. La ventana siguiente es 10:55–11:25 e incluye la extracción de media mañana. Si se corrige el fin a las 08:50, ambas pasan a 11:20–11:50. Si se omite la extracción, la toma sigue pendiente. Si el fin real es a las 00:10, la próxima ventana cae a las 02:40–03:10 del mismo día.
 
@@ -94,7 +99,7 @@ Un **esquema** define el intervalo y la secuencia de referencia. Un **turno** es
 | Bebe | Sujeto único del diario, con perfil opcional. | F2, F5 |
 | EsquemaDeLactancia | Referencias diarias e intervalo configurable para proyectar las ventanas. | F3–F5 |
 | TurnoPlanificado | Una toma de tipo elegible o una extracción. Distingue posición de referencia, ventana prevista y estado. | F3–F5 |
-| EventoDeCuidado | Inicio real y nota de un cuidado. | F1, F2 |
+| EventoDeCuidado | Inicio real, nota y foto opcional del cuidado. | F1, F2, F6 |
 | TomaDeLeche | Una toma a pecho o una mamadera, con fin real propio. | F2, F5 |
 | SegmentoPecho | Tramo activo de una toma a pecho, con lado e inicio y fin. | F2 |
 | DetalleMamadera | Tipo de leche y volumen ingerido en una toma de mamadera. | F2 |
@@ -127,6 +132,7 @@ classDiagram
     class EventoDeCuidado {
         inicioReal
         nota
+        fotoOpcional
     }
     class TomaDeLeche {
         modalidad

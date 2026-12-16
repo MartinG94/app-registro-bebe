@@ -1,6 +1,7 @@
 package com.marting94.registrobebe
 
 import android.app.Application
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -15,13 +16,20 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import java.util.UUID
 
 class MainActivity : ComponentActivity() {
     private val model by viewModels<JournalModel>()
@@ -33,18 +41,41 @@ class MainActivity : ComponentActivity() {
 }
 
 sealed interface Sheet {
-    data class Entry(val kind: Kind, val slot: Slot? = null, val edit: Care? = null) : Sheet
+    @Serializable
+    data class Entry(
+        val kind: Kind,
+        val slot: Slot? = null,
+        val edit: Care? = null,
+        val photoId: String? = edit?.photoId,
+        val captureId: String? = null
+    ) : Sheet
     data class Pick(val slot: Slot) : Sheet
     data object Settings : Sheet
 }
 
-class JournalModel(application: Application) : AndroidViewModel(application) {
+class JournalModel(application: Application, private val state: SavedStateHandle) : AndroidViewModel(application) {
     private val store = JournalStore(application)
+    val photos = PhotoStore(application)
     var journal by mutableStateOf<Journal?>(null)
         private set
     var busy by mutableStateOf(false)
         private set
-    var sheet by mutableStateOf<Sheet?>(null)
+    // The external camera may outlive this process. Restore the form before receiving its result.
+    private var activeSheet by mutableStateOf<Sheet?>(
+        state.get<String>("entry")?.let { Json.decodeFromString<Sheet.Entry>(it) }
+    )
+    var sheet: Sheet?
+        get() = activeSheet
+        set(value) {
+            val before = activeSheet as? Sheet.Entry
+            val after = value as? Sheet.Entry
+            activeSheet = value
+            state["entry"] = after?.let { Json.encodeToString(it) }
+            before?.captureId?.takeIf { it != after?.captureId }?.let(photos::discardCapture)
+            before?.photoId?.takeIf { id ->
+                id != after?.photoId && id != before.edit?.photoId && journal?.events?.none { it.photoId == id } == true
+            }?.let(photos::discardPhoto)
+        }
     var error by mutableStateOf<String?>(null)
     var notice by mutableStateOf<String?>(null)
 
@@ -53,10 +84,42 @@ class JournalModel(application: Application) : AndroidViewModel(application) {
     fun load() {
         viewModelScope.launch {
             busy = true
-            runCatching { withContext(Dispatchers.IO) { store.read() } }.onSuccess {
+            val draft = sheet as? Sheet.Entry
+            runCatching {
+                withContext(Dispatchers.IO) { store.read().also { photos.recover(it, draft) } }
+            }.onSuccess {
                 journal = it
                 schedule(it)
             }.onFailure { error = "No se pudo abrir el diario. Tus datos se conservaron." }
+            busy = false
+        }
+    }
+
+    fun prepareCapture(): Uri {
+        val entry = sheet as Sheet.Entry
+        val id = UUID.randomUUID().toString()
+        sheet = entry.copy(captureId = id)
+        return photos.cameraUri(id)
+    }
+
+    fun cancelCapture() {
+        val entry = sheet as? Sheet.Entry ?: return
+        sheet = entry.copy(captureId = null)
+    }
+
+    fun attachPhoto(selected: Uri? = null) {
+        val entry = sheet as? Sheet.Entry ?: return
+        if (busy) return
+        busy = true
+        viewModelScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) { photos.importPhoto(entry.captureId, selected) }
+            }.onSuccess {
+                sheet = entry.copy(photoId = it, captureId = null)
+            }.onFailure {
+                cancelCapture()
+                error = "No se pudo leer la foto. Probá con otra imagen o guardá sin foto."
+            }
             busy = false
         }
     }
@@ -71,7 +134,13 @@ class JournalModel(application: Application) : AndroidViewModel(application) {
         if (busy) return
         busy = true
         viewModelScope.launch {
-            runCatching { withContext(Dispatchers.IO) { store.save(previous, next) } }
+            runCatching { withContext(Dispatchers.IO) {
+                store.save(previous, next)
+                // Keep the old file if the database transaction fails or the edit is cancelled.
+                if (previous.events !== next.events) {
+                    previous.detachedPhotos(next).forEach(photos::discardPhoto)
+                }
+            } }
                 .onSuccess {
                     journal = next
                     if (close) sheet = null
@@ -92,7 +161,8 @@ class JournalModel(application: Application) : AndroidViewModel(application) {
 }
 
 enum class Tab(val title: String, val glyph: Glyph) {
-    HOME("Hoy", Glyph.HOME), PLAN("Plan", Glyph.CLOCK), HISTORY("Diario", Glyph.BOOK)
+    HOME("Hoy", Glyph.HOME), PLAN("Plan", Glyph.CLOCK), HISTORY("Diario", Glyph.BOOK),
+    CALENDAR("Calendario", Glyph.CALENDAR)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -100,6 +170,7 @@ enum class Tab(val title: String, val glyph: Glyph) {
 private fun App(model: JournalModel) {
     val data = model.journal
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
+    var calendarDay by rememberSaveable { mutableStateOf<Long?>(null) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(data?.timer?.start) {
@@ -121,10 +192,17 @@ private fun App(model: JournalModel) {
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
-                Tab.entries.forEach { item ->
-                    NavigationBarItem(selected = tab == item, onClick = { tab = item },
-                        icon = { Symbol(item.glyph) }, label = { Text(item.title) })
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val compact = maxWidth.value / LocalDensity.current.fontScale < 344
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
+                    Tab.entries.forEach { item ->
+                        NavigationBarItem(selected = tab == item, onClick = { tab = item },
+                            icon = { Symbol(item.glyph) }, label = {
+                                if (compact && item == Tab.CALENDAR) {
+                                    Text("Mes", Modifier.semantics { contentDescription = item.title })
+                                } else Text(item.title)
+                            })
+                    }
                 }
             }
         }
@@ -140,6 +218,7 @@ private fun App(model: JournalModel) {
                         Tab.HOME -> Home(data, plan, now, model) { tab = it }
                         Tab.PLAN -> PlanScreen(data, plan, now, model)
                         Tab.HISTORY -> History(data, now, model)
+                        Tab.CALENDAR -> CalendarScreen(data, now.date(), calendarDay, model) { calendarDay = it }
                     }
                 }
                 val sheet = model.sheet
@@ -149,7 +228,7 @@ private fun App(model: JournalModel) {
                         onDismissRequest = { if (!model.busy) model.sheet = null },
                         containerColor = MaterialTheme.colorScheme.surface
                     ) {
-                        key(sheet) {
+                        key(if (sheet is Sheet.Entry) sheet.kind else sheet) {
                             Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState())
                                 .padding(start = 22.dp, end = 22.dp, bottom = 26.dp),
                                 verticalArrangement = Arrangement.spacedBy(14.dp)) {

@@ -57,7 +57,8 @@ data class Care(
     val slot: Long? = null,
     val plannedFrom: Long? = null,
     val plannedTo: Long? = null,
-    val id: String = UUID.randomUUID().toString()
+    val id: String = UUID.randomUUID().toString(),
+    val photoId: String? = null
 ) {
     val duration get() = if (segments.isEmpty()) end - start else segments.sumOf { it.duration }
     val lastSide get() = segments.lastOrNull()?.side ?: detail
@@ -120,4 +121,7 @@ data class Journal(
     val lastFeed get() = events.filter { it.kind.isFeed }.maxByOrNull { it.end }
     val lastBreast get() = events.filter { it.kind == Kind.BREAST }.maxByOrNull { it.end }
     fun today(date: LocalDate) = events.filter { it.start.date() == date }
+    fun byDay() = events.groupBy { it.start.date() }
+    fun detachedPhotos(updated: Journal): Set<String> =
+        events.mapNotNull { it.photoId }.toSet() - updated.events.mapNotNull { it.photoId }.toSet()
 }

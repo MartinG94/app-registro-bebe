@@ -1,0 +1,157 @@
+package com.marting94.registrobebe
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlinx.coroutines.launch
+
+private val spanish = Locale.forLanguageTag("es-AR")
+private val monthTitle = DateTimeFormatter.ofPattern("MMMM uuuu", spanish)
+private val fullDate = DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", spanish)
+
+internal fun monthWeeks(month: YearMonth): List<List<LocalDate?>> {
+    val offset = month.atDay(1).dayOfWeek.value - 1
+    val weeks = (offset + month.lengthOfMonth() + 6) / 7
+    return List(weeks * 7) { cell ->
+        val number = cell - offset + 1
+        if (number in 1..month.lengthOfMonth()) month.atDay(number) else null
+    }.chunked(7)
+}
+
+private fun recordCount(count: Int) = when (count) {
+    0 -> "Sin registros"
+    1 -> "1 registro"
+    else -> "$count registros"
+}
+
+@Composable
+fun CalendarScreen(data: Journal, today: LocalDate, selection: Long?, model: JournalModel, select: (Long?) -> Unit) {
+    val selected = selection?.let(LocalDate::ofEpochDay) ?: today
+    val month = YearMonth.from(selected)
+    val weeks = remember(month) { monthWeeks(month) }
+    val grouped = remember(data.events, ZoneId.systemDefault()) { data.byDay() }
+    val entries = grouped[selected].orEmpty()
+    val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+
+    fun showDay(day: LocalDate) {
+        select(if (day == today) null else day.toEpochDay())
+        scope.launch {
+            // Once the selected day recomposes, reveal its heading and first entry on short screens.
+            withFrameNanos { }
+            val layout = list.layoutInfo
+            val grid = layout.visibleItemsInfo.firstOrNull { it.index == 0 } ?: return@launch
+            val detail = with(density) { (if (grouped[day].isNullOrEmpty()) 100.dp else 180.dp).toPx() }
+            val overflow = grid.offset + grid.size + detail - layout.viewportEndOffset
+            if (overflow > 0) list.animateScrollBy(overflow)
+        }
+    }
+
+    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                PageTitle("Calendario")
+                TextButton(onClick = { select(null) }, enabled = selected != today) { Text("Hoy") }
+            }
+            Spacer(Modifier.height(8.dp))
+            Surface(shape = RoundedCornerShape(24.dp)) {
+                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { select(selected.minusMonths(1).toEpochDay()) },
+                            modifier = Modifier.semantics { contentDescription = "Mes anterior" }) {
+                            Symbol(Glyph.PREVIOUS)
+                        }
+                        Text(month.format(monthTitle).replaceFirstChar { it.uppercase() },
+                            Modifier.weight(1f).semantics { heading() }, textAlign = TextAlign.Center,
+                            fontWeight = FontWeight.SemiBold, fontSize = 19.sp)
+                        IconButton(onClick = { select(selected.plusMonths(1).toEpochDay()) },
+                            modifier = Modifier.semantics { contentDescription = "Mes siguiente" }) {
+                            Symbol(Glyph.NEXT)
+                        }
+                    }
+                    Row(Modifier.padding(vertical = 6.dp).clearAndSetSemantics {}) {
+                        listOf("L", "M", "X", "J", "V", "S", "D").forEach {
+                            Text(it, Modifier.weight(1f), textAlign = TextAlign.Center,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                        }
+                    }
+                    weeks.forEach { week ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            week.forEach { day ->
+                                if (day == null) Spacer(Modifier.weight(1f))
+                                else DayCell(day, day == selected, day == today, grouped[day].orEmpty().size,
+                                    Modifier.weight(1f)) { showDay(day) }
+                            }
+                        }
+                    }
+                    Row(Modifier.align(Alignment.CenterHorizontally).padding(vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(7.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
+                        Spacer(Modifier.width(7.dp))
+                        Hint("Día con registros")
+                    }
+                }
+            }
+        }
+        item {
+            Spacer(Modifier.height(20.dp))
+            Heading(selected.format(fullDate).replaceFirstChar { it.uppercase() },
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            Hint(if (entries.isEmpty()) "No hay registros para este día." else recordCount(entries.size),
+                Modifier.padding(top = 4.dp, bottom = 6.dp))
+        }
+        items(entries, key = { it.id }) { EventRow(it, model) }
+    }
+}
+
+@Composable
+private fun DayCell(day: LocalDate, selected: Boolean, today: Boolean, count: Int,
+                    modifier: Modifier, choose: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(15.dp)
+    val label = (if (today) "Hoy, " else "") + day.format(fullDate) + " de ${day.year}, " + recordCount(count)
+    Box(modifier.heightIn(min = 48.dp).clip(shape)
+        .selectable(selected = selected, role = Role.Button, onClick = choose)
+        .semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
+        Column(Modifier.padding(2.dp).widthIn(max = 50.dp).fillMaxWidth()
+            .then(if (today && !selected) Modifier.border(1.dp, colors.primary, shape) else Modifier)
+            .background(if (selected) colors.primary else Color.Transparent, shape)
+            .padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(day.dayOfMonth.toString(), Modifier.clearAndSetSemantics {}, fontSize = 16.sp,
+                lineHeight = 23.sp, fontWeight = if (selected || count > 0) FontWeight.Bold else FontWeight.Normal,
+                color = if (selected) colors.onPrimary else colors.onSurface)
+            Spacer(Modifier.height(3.dp))
+            val dot = if (selected) colors.onPrimary else colors.primary
+            Box(Modifier.size(6.dp).background(if (count == 0) Color.Transparent else dot, CircleShape))
+        }
+    }
+}
