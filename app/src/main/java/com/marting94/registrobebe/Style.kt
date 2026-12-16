@@ -1,0 +1,113 @@
+package com.marting94.registrobebe
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+val pine = Color(0xFF205D51)
+private val light = lightColorScheme(
+    primary = pine, onPrimary = Color.White,
+    primaryContainer = Color(0xFFD8EFE5), onPrimaryContainer = Color(0xFF16463B),
+    secondaryContainer = Color(0xFFD9EEE4), onSecondaryContainer = pine,
+    background = Color(0xFFF9F9F5), surface = Color(0xFFFFFFFF),
+    onSurface = Color(0xFF172F2B), onBackground = Color(0xFF172F2B),
+    onSurfaceVariant = Color(0xFF536663), surfaceVariant = Color(0xFFEDF1EC),
+    outline = Color(0xFF697C77), outlineVariant = Color(0xFFDEE5DE)
+)
+private val dark = darkColorScheme(
+    primary = Color(0xFFA1DDC5), onPrimary = Color(0xFF103C32),
+    primaryContainer = Color(0xFF275748), onPrimaryContainer = Color(0xFFD8F4E6),
+    secondaryContainer = Color(0xFF316654), onSecondaryContainer = Color(0xFFC3F3DB),
+    background = Color(0xFF101C1B), surface = Color(0xFF1D2B29),
+    onSurface = Color(0xFFF2F6EF), onBackground = Color(0xFFF2F6EF),
+    onSurfaceVariant = Color(0xFFC0CFC9), surfaceVariant = Color(0xFF2B3B38),
+    outline = Color(0xFF9AAFA6), outlineVariant = Color(0xFF394A45)
+)
+@Composable fun DiaryTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) dark else light, content = content)
+}
+
+enum class Glyph(val path: String) {
+    HOME("M3 10L12 3L21 10V19Q21 21 19 21H15V14H9V21H5Q3 21 3 19Z"),
+    CLOCK("M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M12 7V12L15 14"),
+    BOOK("M7 3H18Q20 3 20 5V21H7Q4 21 4 18V6Q4 3 7 3M4 18Q4 16 7 16H20M9 8H15M9 11H13"),
+    PERSON("M16 8A4 4 0 1 1 8 8A4 4 0 1 1 16 8M4 21V19Q4 15 12 15Q20 15 20 19V21"),
+    BREAST("M12 2C10 6 5 10 5 14A7 7 0 0 0 19 14C19 10 14 6 12 2ZM12 17L9.4 14.5C7.6 12.5 10.3 10.8 12 12.6C13.7 10.8 16.4 12.5 14.6 14.5Z"),
+    BOTTLE("M9 9H15Q17 9 17 12V19Q17 22 14 22H10Q7 22 7 19V12Q7 9 9 9ZM7 9V6H17V9H7M9 6L10.4 4V3A1.6 1.6 0 0 1 13.6 3V4L15 6M7 13H11M7 17H10"),
+    PUMP("M4 3V12L11 9V6L4 3ZM11 7H15Q17 7 17 10V12M12 12H21V14H12ZM13 14V20Q13 22 15 22H18Q20 22 20 20V14M13 18H16M15 7L19 3H21"),
+    DIAPER("M2 5H22V11C22 16 17 20 12 20C7 20 2 16 2 11ZM2 10Q9 10 9 19M22 10Q15 10 15 19M3 8H6M18 8H21"),
+    NEXT("M9 6L15 12L9 18"),
+    PAUSE("M9 6V18M15 6V18"),
+    PLAY("M7 4L19 12L7 20Z"),
+    PLUS("M12 4V20M4 12H20")
+}
+
+@Composable
+fun Symbol(glyph: Glyph, size: Int = 24, color: Color = LocalContentColor.current) {
+    val path = remember(glyph) { PathParser().parsePathString(glyph.path).toPath() }
+    Canvas(Modifier.size(size.dp)) {
+        scale(this.size.width / 24f, pivot = Offset.Zero) {
+            drawPath(path, color, style = Stroke(1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
+val Kind.glyph get() = Glyph.valueOf(name)
+val Kind.colors get() = when (this) {
+    Kind.BREAST -> Color(0xFFFCE3D8) to Color(0xFFA14831)
+    Kind.BOTTLE -> Color(0xFFE8E4FC) to Color(0xFF615099)
+    Kind.PUMP -> Color(0xFFD7EEE6) to Color(0xFF206453)
+    Kind.DIAPER -> Color(0xFFFFEDC5) to Color(0xFF855816)
+}
+
+@Composable
+fun KindBadge(kind: Kind, large: Boolean = false) {
+    Surface(shape = RoundedCornerShape(if (large) 21.dp else 15.dp), color = kind.colors.first) {
+        Box(Modifier.padding(if (large) 15.dp else 10.dp)) {
+            Symbol(kind.glyph, if (large) 29 else 22, kind.colors.second)
+        }
+    }
+}
+
+@Composable
+fun Heading(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold,
+        letterSpacing = (-0.4).sp)
+}
+
+@Composable
+fun Hint(text: String, modifier: Modifier = Modifier) {
+    Text(text, modifier, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, lineHeight = 20.sp)
+}
+
+@Composable
+fun Primary(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, action: () -> Unit) {
+    Button(onClick = action, enabled = enabled, modifier = modifier.fillMaxWidth().heightIn(min = 52.dp),
+        shape = RoundedCornerShape(18.dp)) {
+        Text(text, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun Options(labels: List<String>, selected: String?, onSelect: (String) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        labels.forEach { label ->
+            FilterChip(selected = label == selected, onClick = { onSelect(label) },
+                label = { Text(label, fontSize = 15.sp) }, shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.heightIn(min = 48.dp))
+        }
+    }
+}

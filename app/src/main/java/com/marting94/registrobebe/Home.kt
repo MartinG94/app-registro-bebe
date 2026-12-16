@@ -1,0 +1,222 @@
+package com.marting94.registrobebe
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.*
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.*
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+@Composable
+fun Home(data: Journal, plan: Plan, now: Long, model: JournalModel, go: (Tab) -> Unit) {
+    val date = now.date()
+    val today = remember(data, date) { data.today(date) }
+    val next = plan.next
+    val pump = plan.pumps.firstOrNull()
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+        Row(Modifier.padding(top = 16.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Hint(date.format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Locale.forLanguageTag("es-AR")))
+                    .replaceFirstChar { it.uppercase() })
+                Text(data.profile.name.ifEmpty { "Hoy" }, fontSize = 32.sp, lineHeight = 38.sp,
+                    fontWeight = FontWeight.Bold, letterSpacing = (-1).sp)
+            }
+            FilledTonalIconButton(onClick = { model.sheet = Sheet.Settings },
+                modifier = Modifier.semantics { contentDescription = "Perfil y ajustes" }) {
+                Symbol(Glyph.PERSON)
+            }
+        }
+        val timer = data.timer
+        if (timer == null) {
+            Surface(onClick = { model.sheet = Sheet.Pick(next) }, color = pine,
+                contentColor = Color.White, shape = RoundedCornerShape(26.dp)) {
+                BoxWithConstraints(Modifier.fillMaxWidth().background(Brush.horizontalGradient(
+                    listOf(Color(0xFF194F47), Color(0xFF28695D))))) {
+                    val space = maxWidth.value / LocalDensity.current.fontScale
+                    val art = when {
+                        space >= 310 -> 116.dp
+                        space >= 245 -> 82.dp
+                        else -> 0.dp
+                    }
+                    if (art > 0.dp) Box(Modifier.align(Alignment.BottomEnd)) { SleepingSun(art) }
+                    Column(Modifier.padding(start = 20.dp, top = 20.dp, bottom = 20.dp,
+                        end = art.coerceAtLeast(20.dp))) {
+                        val whenLabel = when {
+                            data.lastFeed == null -> "Toma de referencia"
+                            next.to < now -> "Toma pendiente"
+                            else -> "Próxima toma"
+                        }
+                        Text(whenLabel, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Color(0xFFD4F0E6))
+                        if (next.from.date() != date) Text(next.from.dayLabel(date), fontSize = 14.sp)
+                        Text(next.window, style = TextStyle(fontSize = if (space < 310) 27.sp else 30.sp, fontWeight = FontWeight.SemiBold,
+                            letterSpacing = (-0.9).sp, fontFeatureSettings = "tnum"), modifier = Modifier.padding(vertical = 6.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(data.choices[next.key]?.feed?.title ?: "Elegir tipo de toma", fontSize = 14.sp)
+                            Symbol(Glyph.NEXT, 17)
+                        }
+                    }
+                }
+            }
+        } else TimerCard(timer, data, model, now)
+        Spacer(Modifier.height(14.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Stat("Última toma", data.lastFeed?.let { "Hace ${elapsed(now - it.end)}" } ?: "Sin registro", Modifier.weight(1f))
+            Stat("Último pecho", data.lastBreast?.lastSide ?: "Sin registro", Modifier.weight(1f))
+        }
+        if (pump != null) {
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { go(Tab.PLAN) }
+                .heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                Symbol(Glyph.PUMP, 19, MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.width(7.dp))
+                val day = if (pump.from.date() == date) "" else pump.from.dayLabel(date) + " "
+                Hint("Extracción · $day${pump.window}", Modifier.weight(1f))
+                Symbol(Glyph.NEXT, 18)
+            }
+        }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Spacer(Modifier.height(18.dp))
+        Heading("Registrar")
+        Spacer(Modifier.height(10.dp))
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val columns = if (maxWidth.value / LocalDensity.current.fontScale < 316) 2 else 4
+            Column {
+                Kind.entries.chunked(columns).forEach { group ->
+                    Row(Modifier.fillMaxWidth()) {
+                        group.forEach { kind ->
+                            Action(kind, Modifier.weight(1f)) {
+                                val slot = when {
+                                    kind.isFeed -> next.takeUnless { it.key == timer?.slot?.key }
+                                    kind == Kind.PUMP -> pump?.takeIf { kotlin.math.abs(it.from - now) <= 60 * MINUTE }
+                                    else -> null
+                                }
+                                model.openEntry(kind, slot)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(20.dp))
+        Heading("Resumen de hoy")
+        Spacer(Modifier.height(12.dp))
+        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                val pumps = today.filter { it.kind == Kind.PUMP }
+                Count(today.count { it.kind.isFeed }.toString(), "Tomas", Modifier.weight(1f))
+                VerticalDivider(Modifier.height(34.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                Count("${pumps.sumOf { it.ml ?: 0 }} ml", "Extraídos", Modifier.weight(1f))
+                VerticalDivider(Modifier.height(34.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                Count(today.count { it.kind == Kind.DIAPER }.toString(), "Pañales", Modifier.weight(1f))
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Heading("Últimos registros", Modifier.weight(1f))
+            TextButton(onClick = { go(Tab.HISTORY) }) { Text("Ver diario") }
+        }
+        if (data.events.isEmpty()) Hint("Tus registros van a aparecer acá.")
+        data.events.take(3).forEach { EventRow(it, model, date) }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable private fun Action(kind: Kind, modifier: Modifier, onClick: () -> Unit) {
+    Column(modifier.clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick).padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        KindBadge(kind, true)
+        Spacer(Modifier.height(7.dp))
+        Text(kind.title, fontWeight = FontWeight.Medium, fontSize = 13.sp,
+            textAlign = TextAlign.Center, lineHeight = 17.sp, letterSpacing = (-0.25).sp)
+    }
+}
+
+@Composable private fun Stat(label: String, value: String, modifier: Modifier) {
+    Column(modifier) {
+        Hint(label)
+        Text(value, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+    }
+}
+
+@Composable private fun Count(value: String, label: String, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+        Hint(label)
+    }
+}
+
+@Composable
+private fun SleepingSun(art: Dp) {
+    Canvas(Modifier.size(art)) {
+        scale(size.width / 116f, pivot = Offset.Zero) {
+            val sun = Color(0xFFFFD4A1)
+            drawCircle(sun, 34f, Offset(66f, 63f))
+            for (eye in listOf(47f, 67f)) {
+                drawPath(Path().apply { moveTo(eye, 60f); quadraticTo(eye+4f,66f,eye+8f,60f) },
+                    Color(0xFF614838), style = Stroke(2f, cap = StrokeCap.Round))
+            }
+            drawCircle(Color(0xFFEB9E7D), 4f, Offset(43f, 68f))
+            drawCircle(Color(0xFFEB9E7D), 4f, Offset(78f, 68f))
+            for ((x,y) in listOf(26f to 27f, 94f to 15f, 13f to 66f)) {
+                drawPath(Path().apply {
+                    moveTo(x,y-6); quadraticTo(x,y,x+5,y); quadraticTo(x,y,x,y+6)
+                    quadraticTo(x,y,x-5,y); quadraticTo(x,y,x,y-6)
+                }, Color(0xFFFFEABF))
+            }
+            drawPath(Path().apply {
+                moveTo(0f,116f); cubicTo(18f,77f,45f,58f,116f,100f); lineTo(116f,116f)
+            }, Color(0xFF508C7B))
+            drawPath(Path().apply {
+                moveTo(32f,116f); quadraticTo(59f,79f,116f,72f); lineTo(116f,116f)
+            }, Color(0xFF90C1A7))
+        }
+    }
+}
+
+@Composable private fun TimerCard(timer: NursingTimer, data: Journal, model: JournalModel, now: Long) {
+    var discard by remember { mutableStateOf(false) }
+    val seconds = timer.activeTime(now).coerceAtLeast(0) / 1000
+    val paused = timer.runningSince == null
+    Surface(shape = RoundedCornerShape(24.dp), color = pine, contentColor = Color.White) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Pecho · ${timer.side}", Modifier.weight(1f))
+                TextButton(onClick = { discard = true }) { Text("Descartar", color = Color.White) }
+            }
+            Text("%02d:%02d".format(Locale.ROOT, seconds / 60, seconds % 60),
+                style = TextStyle(fontFeatureSettings = "tnum", fontSize = 38.sp, fontWeight = FontWeight.Medium))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(onClick = {
+                    val time = System.currentTimeMillis()
+                    model.save(data.copy(timer = if (paused) timer.resume(time) else timer.pause(time)))
+                }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(6.dp)) {
+                    Text(if (paused) "Reanudar" else "Pausar")
+                }
+                FilledTonalButton(onClick = {
+                    model.save(data.copy(timer = timer.change(System.currentTimeMillis())))
+                }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(6.dp)) { Text("Cambiar lado") }
+            }
+            Button(onClick = {
+                val event = timer.finish(System.currentTimeMillis())
+                val error = event.error(System.currentTimeMillis())
+                if (error != null) model.error = error
+                else model.save(data.record(event, closeTimer = true), "Toma guardada")
+            }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(
+                containerColor = Color.White, contentColor = pine)) { Text("Finalizar y guardar") }
+        }
+    }
+    if (discard) Confirm("¿Descartar esta toma?", "Se perderá el tiempo registrado.", "Descartar",
+        { discard = false }) { model.save(data.copy(timer = null)) }
+}

@@ -1,127 +1,109 @@
-# Alcance y Modelo de Dominio — App Registro Bebé
+# Registro Bebé · Alcance y modelo de dominio
 
-Documento de referencia del **alcance funcional del MVP** y del **modelo conceptual de dominio** para la aplicación web y móvil (APK) de registro y planificación de lactancia, extracciones y pañales en maternidad.
+## 1. Para qué sirve
 
----
+La persona que cuida al bebé necesita anotar qué pasó, consultar la última toma y organizar las próximas horas. Puede hacerlo con una mano, de madrugada o sin señal. La primera versión funciona en **un celular Android, para un bebé, sin cuenta y sin conexión**.
 
-## 1. Propósito y contexto de uso
+La pregunta principal al abrir la app es «¿Cuándo terminó de comer y cuándo toca la próxima toma?». El diario muestra lo ocurrido. El plan muestra horarios orientativos que se ajustan al registrar lo que pasó. Una estimación nunca cuenta como un cuidado realizado.
 
-- **Propósito:** Asistir a la usuaria principal durante la maternidad (desde los primeros días en clínica y continuidad en casa) combinando el **registro cronológico real** de tomas de leche, sacadas de leche y pañales con un **cronograma dinámico proyectado hacia adelante** que se recalcula automáticamente a partir de lo ocurrido.
-- **Contexto de uso:** Personal (un único bebé en el MVP; no institucional ni multi-paciente).
-- **Condición operativa transversal:** Operación **offline-first** (registro y corrección sin conectividad) con **sincronización automática entre dispositivos** (web y celular/APK) al recuperar señal.
+## 2. Fuentes y decisiones
 
----
+| Fuente | Aporte |
+| --- | --- |
+| F1 · Pedido inicial | Registrar tomas, extracciones y cambios de pañal. La visión original incluye web y celular. |
+| F2 · Delimitación inicial | Un bebé, trabajo sin conexión, cronómetro, último pecho, tipos de leche y registro manual. |
+| F3 · Relato de la usuaria | Registrar el fin real, indicar si se realizó un turno y recalcular los siguientes. La primera idea vinculaba una extracción previa a cada mamadera. |
+| F4 · Ficha de seguimiento aportada, pág. 1 | Cronograma orientativo de nueve turnos, intervalo de 2 h 30 a 3 h y tres extracciones asociadas. |
+| F4 · Pág. 2 | Horarios, cantidades, duración, observaciones y detalles de los pañales. |
+| F5 · Decisiones del propietario durante la revisión | Entregas por etapas, elección manual del tipo, cálculo desde el fin, omisiones, extracciones independientes, campos opcionales, avisos y publicación. Prevalecen sobre los supuestos iniciales. |
 
-## 2. Fuentes y trazabilidad
+La ficha es una referencia personal para organizar horarios. El original y sus datos identificatorios quedan fuera del repositorio. Las metas impresas y los consejos clínicos no se convierten en diagnósticos, límites ni alertas de salud.
 
-| ID | Fuente | Aporte principal |
-|---|---|---|
-| `F1` | Pedido inicial del propietario del proyecto | App web y APK móvil para registrar tomas de leche, pañales y sacadas de leche para la maternidad. |
-| `F2` | Definiciones de acotamiento del MVP | Uso personal (un solo bebé); sincronización multi-dispositivo con soporte offline; tomas completas (pecho con lado izq/der, cronómetro y memoria de último pecho + mamadera con tipo de leche y `ml`); acotar el MVP estrictamente a los 3 pilares (tomas, pañales y extracciones). |
-| `F3` | Relevamiento de voz de la usuaria principal (madre) | Necesidad de anotar cuándo terminó de comer, si se realizó o no cada toma y a qué hora; generación automática del cronograma hacia adelante según intervalo aproximado de `2h 30m` a `3h` para producción de leche y apetito del bebé; indicación explícita de extracción previa ante cada toma de mamadera; existencia de una guía/cronograma pediátrico pendiente de incorporar. |
+## 3. Qué incluye la primera versión
 
----
+| Tarea | Comportamiento esperado |
+| --- | --- |
+| Abrir **Hoy** | Consultar la próxima ventana, el tiempo desde el fin de la última toma, el último pecho, la extracción pendiente y los registros recientes. Empezar sin completar el perfil. |
+| Registrar **Pecho** | Elegir izquierdo o derecho. Iniciar, pausar, reanudar, cambiar de lado y finalizar. Recuperar el cronómetro al volver. También se puede cargar a mano, con un cambio de lado. |
+| Registrar **Mamadera** | Elegir leche materna o fórmula, ingresar los ml tomados y confirmar inicio y fin. Si también hubo pecho, guardar dos tomas. |
+| Registrar **Extracción** | Indicar izquierdo, derecho o ambos, inicio, fin y volumen total en ml. Puede vincularse a un turno o quedar libre. Se admite registrar 0 ml. |
+| Registrar **Pañal** | Elegir pis, caca o ambos. Fecha y hora editables. Color, consistencia y nota opcionales. |
+| Consultar el **Diario** | Ver los eventos en orden inverso de inicio real, filtrarlos por tipo y abrir uno para corregirlo o eliminarlo con confirmación. Todos admiten una nota. |
+| Consultar el **Plan** | Elegir pecho o mamadera por turno, registrar una acción, marcarla como omitida o consultar las próximas ventanas. La extracción tiene su propio estado. |
+| Configurar | Nombre o apodo, fecha de nacimiento, intervalo mínimo y máximo, y notificaciones locales opcionales. Sin permiso siguen disponibles el indicador y el registro. |
 
-## 3. Frontera de alcance (MVP vs. Fuera de alcance)
+El resumen de **Hoy** cuenta tomas, ml extraídos y cambios iniciados en el día calendario local. Un pañal con pis y caca cuenta como un cambio. Una toma que cruza la medianoche pertenece al día en que empezó. Su fin conserva la fecha del día siguiente.
 
-### 3.1 Dentro del alcance (MVP)
+### Más adelante
 
-#### A. Motor de cronograma dinámico *(núcleo diferenciador — `F3`)*
-- **Esquema / pauta de lactancia:** parámetros configurables basados en la guía pediátrica (ventana temporal objetivo, ej. `2h 30m` a `3h`, punto de referencia del cálculo, secuencia de turnos y anticipación de extracción previa).
-- **Proyección hacia adelante:** genera los próximos turnos esperados (teta, mamadera y extracciones previas requeridas) con horario estimado.
-- **Confirmación y desvíos (Plan vs. Ejecución):** permite marcar sobre cada turno proyectado si se cumplió o no y registrar la hora real en que ocurrió.
-- **Recálculo automático en cascada:** cuando se registra el fin real de una toma (o se edita/corrige un horario), la app recalcula los turnos pendientes futuros y sus extracciones previas asociadas.
-- **Extracción previa acoplada a mamadera:** cada turno proyectado de mamadera incluye la indicación de sacarse leche previamente para disponer de leche para esa toma y sostener la producción.
+- Web y sincronización entre dispositivos. Cada cuidador tendrá su propia cuenta y figurará por nombre en el registro. Habrá que definir invitaciones, permisos, conflictos y el tratamiento de las correcciones y bajas sin conexión.
+- Quedan fuera de esta entrega el banco de leche, peso y crecimiento, objetivos clínicos, reportes, sueño, medicación, otros cuidados, múltiples bebés y uso institucional.
+- Los datos solo viven en el celular. Descargar otra APK no transfiere el diario. Desinstalar o borrar los datos de la aplicación elimina los registros locales.
 
-#### B. Registro de ejecución real *(los 3 pilares — `F1`, `F2`, `F3`)*
-- **Tomas de leche (`TomaDeLeche`):**
-  - **Pecho (lactancia directa):** lado (`Izquierdo` / `Derecho`), soporte para registrar ambos lados en una sesión, cronómetro en vivo (inicio, pausa/reanudación, cambio de lado, fin), carga manual/retroactiva y **memoria inmediata del último pecho usado**.
-  - **Mamadera:** tipo de leche (`Leche materna` o `Fórmula`), volumen en `ml` y horarios de inicio/fin.
-  - Nota libre breve opcional.
-- **Sacadas de leche / Extracciones (`ExtraccionDeLeche`):**
-  - Pueden registrarse en cumplimiento de una extracción proyectada previa a una mamadera o de manera libre.
-  - Lado (`Izquierdo`, `Derecho`, `Ambos`), duración (cronómetro opcional o carga manual), volumen obtenido en `ml` y nota breve opcional.
-- **Pañales (`CambioDePanal`):**
-  - Registro rápido de fecha/hora, tipo de contenido (`Pis`, `Caca`, `Ambos`) y nota libre breve opcional.
-  - Acompaña el diario cronológico sin bloquear el motor de recálculo de tomas.
+## 4. Cómo se calcula el plan
 
-#### C. Diario cronológico, estado actual y operación offline *(transversal — `F2`, `F3`)*
-- **Perfil mínimo del bebé:** nombre/apodo y fecha de nacimiento.
-- **Línea de tiempo unificada:** historial cronológico inverso con filtros por tipo de evento y capacidad de **editar** o **eliminar** registros pasados para corregir errores de carga.
-- **Estado actual visible:** tiempo transcurrido desde la última toma, último pecho usado, próximo turno proyectado y próxima extracción requerida.
-- **Offline-first y sincronización multi-dispositivo:** toda operación funciona sin conexión conservando la hora real del evento y sincronizando cambios y eliminaciones al recuperar conectividad.
+### La ficha como punto de partida
 
-### 3.2 Fuera del alcance en el MVP *(candidatos a Fase 2)*
+Se conserva la posición de cada turno aunque cambie su hora. La columna de la ficha sirve para reconocer el turno original. La persona elige el tipo de cada toma en la app.
 
-- **Banco de leche / inventario:** control de lotes en heladera/freezer, fechas de vencimiento y descuento automático de stock al registrar mamaderas (`F2`).
-- **Detalle clínico estructurado de pañales:** catálogos de color (meconio, transición, mostaza), consistencia, abundancia o dermatitis (`F2`).
-- **Reportes exportables y analítica histórica avanzada** (PDF/CSV para pediatría) (`F2`).
-- **Módulos de cuidado adicionales:** sueño/siestas, crecimiento (peso, talla, percentiles), salud (temperatura, medicación, vitaminas, vacunas), baños o hitos (`F2`).
-- **Múltiples bebés** (mellizos/hermanos) y **uso institucional** (clínicas, personal de enfermería, múltiples pacientes) (`F2`).
+| Hora de referencia | Toma en la ficha | Extracción asociada |
+| --- | --- | --- |
+| 08:00 | Pecho | — |
+| 10:30 | Pecho | 10–15 min |
+| 13:00–13:30 | Pecho | — |
+| 16:00 | Pecho | — |
+| 18:30–19:00 | Pecho | — |
+| 21:00 | Pecho | — |
+| 23:30 | Pecho, fin aproximado a medianoche | — |
+| 02:30 del día siguiente | Mamadera | Doble, 15–20 min |
+| 05:00–05:30 del día siguiente | Mamadera | Doble, 15–20 min |
 
-> **Nota sobre notificaciones/alertas:** originalmente quedaron fuera en `F2`, pero tras `F3` (aviso de extracción previa a cada mamadera y cronograma hacia adelante) pasan a estado `TBD-07` para validar si se incorporan alertas locales en la APK dentro del MVP.
+Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se desplaza con su toma. Cambiar el tipo de toma mantiene esa asociación. Una mamadera elegida en otro horario no agrega una extracción automática. Cada acción se registra o se omite por separado. Siempre se puede anotar una extracción libre.
 
----
+### Reglas y ejemplos
 
-## 4. Vocabulario ubicuo
+| Regla | Criterio verificable | Fuente |
+| --- | --- | --- |
+| RN-01 | La toma finalizada con el fin real más reciente determina la siguiente ventana. Agregar, corregir o eliminar una toma vuelve a evaluar cuál es la última. Pañales y extracciones no desplazan el plan. | F3, F5 |
+| RN-02 | Próxima ventana = fin real + intervalo mínimo hasta fin real + intervalo máximo. Los valores iniciales son 150 y 180 minutos y se pueden cambiar. | F4 pág. 1, F5 |
+| RN-03 | Solo las tres posiciones de referencia incluyen extracción. El estado y volumen de esa extracción son independientes de la toma. Reemplaza la regla inicial de extracción previa a toda mamadera. | F4 pág. 1, F5 |
+| RN-04 | Un turno está pendiente, cumplido con un registro vinculado u omitido explícitamente. «No se hizo» avanza al siguiente turno sin crear un evento ni modificar el último fin real. El mero paso del tiempo no confirma ni omite. | F3, F5 |
+| RN-05 | El último pecho corresponde al último tramo cerrado de la toma a pecho finalizada más reciente. Las pausas no suman duración activa. Una mamadera posterior conserva ese dato. | F2 |
+| RN-06 | Cada toma tiene una sola modalidad. La mamadera requiere tipo de leche y volumen mayor que cero. Los ml extraídos se informan aparte. | F2, F5 |
+| RN-07 | La hora del evento se puede corregir o cargar a posteriori. Si se vinculó a un turno, la ventana prevista queda separada de las horas reales. | F2, F3 |
+| RN-08 | Fin igual o posterior al inicio, con fecha completa. Los tramos de pecho se ordenan sin superponerse. Un cronómetro en curso no cuenta como toma finalizada. | Derivada de F2 y F3 |
+| RN-09 | Crear, corregir, borrar, consultar y calcular funcionan sin conexión. La propagación entre dispositivos se difiere a la etapa web. | F2, F5 |
+| RN-10 | Los avisos son opcionales. Se solicita permiso al activarlos. Las acciones simultáneas comparten aviso y el plan se actualiza con los cambios. | F5 |
 
-| Término | Definición en este dominio |
-|---|---|
-| **Toma de leche** | Evento real de alimentación del bebé, ya sea a pecho directo, con mamadera o (si se valida) combinado. |
-| **Segmento de pecho** | Tramo continuo de succión en un pecho específico (`Izquierdo` o `Derecho`) dentro de una toma a pecho. |
-| **Último pecho usado** | Lado del último segmento de pecho cerrado en la toma a pecho más reciente; sirve de referencia para alternar en la siguiente toma. |
-| **Extracción / Sacada de leche** | Evento real en el que la madre extrae leche de uno o ambos pechos, registrando tiempo y volumen (`ml`). |
-| **Cambio de pañal** | Evento puntual que registra el estado del pañal cambiado (`Pis`, `Caca` o `Ambos`). |
-| **Esquema de lactancia** | Conjunto de reglas configurables (basadas en la guía pediátrica) que rigen la proyección de horarios futuros. |
-| **Turno planificado** | Acción futura proyectada por el esquema (dar teta, dar mamadera o sacarse leche) con horario estimado y estado de cumplimiento. |
-| **Extracción previa acoplada** | Turno planificado de extracción asociado obligatoriamente antes de un turno planificado de mamadera. |
-| **Recálculo en cascada** | Actualización automática de los horarios estimados de los turnos futuros pendientes a partir de un evento real confirmado o editado. |
+**Ejemplo.** Una toma de las 08:00 termina a las 08:25. La ventana siguiente es 10:55–11:25 e incluye la extracción de media mañana. Si se corrige el fin a las 08:50, ambas pasan a 11:20–11:50. Si se omite la extracción, la toma sigue pendiente. Si el fin real es a las 00:10, la próxima ventana cae a las 02:40–03:10 del mismo día.
 
----
+### Criterios iniciales de implementación para validar en uso
 
-## 5. Reglas de negocio e invariantes
+- Sin tomas todavía, se parte del turno de referencia más cercano al primer uso. Se muestran nueve tomas pendientes. El diario empieza vacío.
+- Para estimar ventanas posteriores sin conocer la duración de la toma anterior, se suma el intervalo mínimo al comienzo estimado anterior y se conserva el ancho de la ventana. Se usa el mismo avance al omitir. Estas proyecciones son provisionales hasta que haya un nuevo fin real.
+- Una toma libre también mueve el cálculo si es la más reciente. Su posición se aproxima por el inicio real más cercano a la ficha. Se puede desvincular un registro manual del turno ofrecido.
+- La duración manual sale de inicio y fin. El cronómetro guarda cada tramo. Si se finaliza en pausa, se toma como fin el instante de la pausa.
+- Si se elimina un registro, el plan se reconstruye con los restantes. Una omisión se puede recuperar mientras el turno siga vigente. Los avisos se programan para el comienzo de las ventanas futuras y Android puede demorarlos.
 
-| ID | Regla / Invariante | Evidencia | Estado |
-|---|---|---|---|
-| `RN-01` | Al finalizar una toma real (o modificar su horario de cierre), los turnos futuros pendientes del cronograma se recalculan automáticamente hacia adelante. | `F3` | Confirmado |
-| `RN-02` | El intervalo base entre tomas es configurable, con rango inicial orientativo de `2h 30m` a `3h`. | `F3` | Confirmado (valor exacto sujeto a guía pediátrica) |
-| `RN-03` | Cada turno planificado de mamadera genera o señaliza un turno de extracción previo para preparar la leche antes de la toma. | `F3` | Confirmado (anticipación exacta `TBD-05`) |
-| `RN-04` | Todo turno planificado permite registrar si se realizó o no (`Pendiente`, `Cumplido`, `Omitido`) y la marca horaria real en caso de cumplimiento. | `F3` | Confirmado |
-| `RN-05` | El **último pecho usado** corresponde al lado del último segmento finalizado de la toma a pecho más reciente. | `F2` | Confirmado |
-| `RN-06` | Una toma con mamadera exige indicar tipo de leche (`Leche materna` o `Fórmula`) y volumen positivo en `ml`. | `F2` | Confirmado |
-| `RN-07` | Todo evento real posee `fechaHoraInicio` editable para permitir carga retroactiva y corrección de errores. | `F2`, `F3` | Derivado — pendiente validar |
-| `RN-08` | En eventos con duración (`TomaDeLeche`, `SegmentoPecho`, `ExtraccionDeLeche`), `fechaHoraFin >= fechaHoraInicio`. Mientras un cronómetro corre, el evento permanece en estado `EnCurso`. | `F2`, `F3` | Derivado — pendiente validar |
-| `RN-09` | Las altas, ediciones y bajas realizadas sin conexión conservan la hora real del evento y se propagan al sincronizar evitando reaparición de registros eliminados. | `F2` | Derivado — pendiente validar |
+## 5. Modelo conceptual
 
----
+Un **esquema** define el intervalo y la secuencia de referencia. Un **turno** es una acción esperada con una ventana y un estado. Un **evento de cuidado** es lo que ocurrió. Un **segmento** representa el tiempo activo continuo en un lado. El diario y el resumen se obtienen de los eventos.
 
-## 6. Modelo conceptual de dominio
+| Concepto | Qué representa | Evidencia |
+| --- | --- | --- |
+| Bebe | Sujeto único del diario, con perfil opcional. | F2, F5 |
+| EsquemaDeLactancia | Referencias diarias e intervalo configurable para proyectar las ventanas. | F3–F5 |
+| TurnoPlanificado | Una toma de tipo elegible o una extracción. Distingue posición de referencia, ventana prevista y estado. | F3–F5 |
+| EventoDeCuidado | Inicio real y nota de un cuidado. | F1, F2 |
+| TomaDeLeche | Una toma a pecho o una mamadera, con fin real propio. | F2, F5 |
+| SegmentoPecho | Tramo activo de una toma a pecho, con lado e inicio y fin. | F2 |
+| DetalleMamadera | Tipo de leche y volumen ingerido en una toma de mamadera. | F2 |
+| ExtraccionDeLeche | Lado, fin y volumen total obtenido, con o sin turno. | F2, F4, F5 |
+| CambioDePanal | Evento puntual con contenido, color y consistencia. | F2, F4 pág. 2, F5 |
 
-### 6.1 Catálogo de clases
+### Diagrama de clases
 
-| Clase | Propósito | Atributos / responsabilidades conceptuales | Patrón | Evidencia | Estado |
-|---|---|---|---|---|---|
-| `Bebe` | Sujeto único del seguimiento y la planificación en el MVP. | `nombre`, `fechaNacimiento` / conocer último pecho usado, consultar historial y esquema vigente. | — | `F1`, `F2` | Confirmado |
-| `EsquemaDeLactancia` | Define la pauta pediátrica vigente para proyectar turnos hacia adelante. | `intervaloMinimo`, `intervaloMaximo`, `puntoDeReferencia`, `anticipacionExtraccion` / proyectar turnos futuros, recalcular cronograma. | Plan–Ejecución (rol Plan) | `F3` | Confirmado (parámetros detallados `TBD`) |
-| `TurnoPlanificado` | Representa cada acción futura sugerida en el cronograma (teta, mamadera o extracción previa). | `tipoAccion`, `fechaHoraEstimada`, `estado` / marcar cumplido, marcar omitido, reajustar horario estimado. | Plan–Ejecución (rol Paso del plan) + Transacción previa | `F3` | Confirmado |
-| `EventoDeCuidado` | Abstracción común de cualquier hecho real registrado en el diario cronológico del bebé. | `fechaHoraInicio`, `nota` / corregir marca temporal, cancelar/eliminar registro. | Plan–Ejecución (rol Ejecución) | `F1`, `F2`, `F3` | Derivado |
-| `TomaDeLeche` | Registro real de alimentación del bebé (pecho y/o mamadera). | `modalidad`, `fechaHoraFin`, `estado` / iniciar toma, finalizar toma, calcular duración total, informar último pecho. | Transacción–Detalle (encabezado) | `F1`, `F2`, `F3` | Confirmado |
-| `SegmentoPecho` | Tramo específico de amamantamiento en un lado dentro de una toma a pecho. | `lado`, `fechaHoraInicio`, `fechaHoraFin` / iniciar lado, pausar/cerrar lado, calcular duración del segmento. | Transacción–Detalle (detalle) | `F2` | Derivado — pendiente validar |
-| `DetalleMamadera` | Información propia de la ingesta por mamadera dentro de una toma. | `tipoLeche`, `volumenMl` / validar volumen positivo. | Transacción–Detalle (detalle) | `F2`, `F3` | Derivado — pendiente validar |
-| `ExtraccionDeLeche` | Registro real de una sacada de leche. | `lado`, `fechaHoraFin`, `volumenMl`, `estado` / iniciar extracción, finalizar extracción, registrar volumen. | — | `F1`, `F2`, `F3` | Confirmado |
-| `CambioDePanal` | Registro puntual del cambio de pañal del bebé. | `tipoContenido` / registrar cambio. | — | `F1`, `F2` | Confirmado |
-
-### 6.2 Patrones de dominio aplicados
-
-| Patrón | Clases en sus roles | Evidencia | Consecuencia de aplicarlo | Estado |
-|---|---|---|---|---|
-| **Plan–Ejecución del plan** (y Paso del plan–Ejecución) | Plan: `EsquemaDeLactancia`; Paso del plan: `TurnoPlanificado`; Ejecución: `EventoDeCuidado` (`TomaDeLeche`, `ExtraccionDeLeche`). | `F3` (proyectar cronograma adelante y marcar si se cumplió o no y a qué hora real). | Separa lo estimado de lo efectivamente ocurrido; permite registrar omisiones, desvíos y recálculos sin alterar el historial real. | Confirmado |
-| **Transacción previa–Transacción** (encadenamiento causal en plan) | Previa: `TurnoPlanificado` (extracción); Subsiguiente: `TurnoPlanificado` (mamadera). | `F3` ("en cada toma de mamadera me indique que también tengo que sacarme la leche antes"). | Cuando se reprograma una mamadera en cascada, su extracción previa asociada se desplaza de forma consistente. | Confirmado |
-| **Transacción–Detalle** | Encabezado: `TomaDeLeche`; Detalles: `SegmentoPecho`, `DetalleMamadera`. | `F2` (pecho izq/der con cronómetro + último lado; mamadera con tipo y `ml`). | Permite alternar ambos pechos dentro de una misma sesión de lactancia y soporta tanto tomas simples como eventuales tomas mixtas. | Derivado — pendiente validar (`TBD-02`) |
-
-### 6.3 Diagrama conceptual
-
-> **Nota de notación:** El siguiente `classDiagram` de Mermaid es una **representación conceptual de análisis** (no un archivo UML interoperable ni un diseño de base de datos o arquitectura). No incluye tipos técnicos, visibilidad ni claves foráneas. Las multiplicidades aún no sustentadas se omiten del diagrama y figuran en la sección de `TBD`.
+Representación conceptual en Mermaid. Los datos opcionales y las restricciones por modalidad se aclaran debajo del diagrama.
 
 ```mermaid
 classDiagram
@@ -129,89 +111,76 @@ classDiagram
         nombre
         fechaNacimiento
     }
-
     class EsquemaDeLactancia {
         intervaloMinimo
         intervaloMaximo
-        puntoDeReferencia
-        anticipacionExtraccion
+        secuenciaDeReferencia
     }
-
     class TurnoPlanificado {
-        tipoAccion
-        fechaHoraEstimada
+        accion
+        posicionDeReferencia
+        modalidadElegida
+        desde
+        hasta
         estado
     }
-
     class EventoDeCuidado {
-        fechaHoraInicio
+        inicioReal
         nota
     }
-
     class TomaDeLeche {
         modalidad
-        fechaHoraFin
+        finReal
         estado
     }
-
     class SegmentoPecho {
         lado
-        fechaHoraInicio
-        fechaHoraFin
+        inicio
+        fin
     }
-
     class DetalleMamadera {
-        tipoLeche
+        tipoDeLeche
         volumenMl
     }
-
     class ExtraccionDeLeche {
         lado
-        fechaHoraFin
-        volumenMl
-        estado
+        finReal
+        volumenTotalMl
     }
-
     class CambioDePanal {
-        tipoContenido
+        contenido
+        color
+        consistencia
     }
-
-    Bebe "1" --> "0..1" EsquemaDeLactancia : sigue
+    Bebe "1" --> "1" EsquemaDeLactancia : sigue
+    Bebe "1" --> "0..*" EventoDeCuidado : tiene
     EsquemaDeLactancia "1" --> "0..*" TurnoPlanificado : proyecta
-    TurnoPlanificado --> TurnoPlanificado : requiereExtraccionPrevia
-    TurnoPlanificado --> EventoDeCuidado : seCumpleCon
-    Bebe "1" --> "0..*" EventoDeCuidado : registra
+    TurnoPlanificado "0..1" --> "0..1" TurnoPlanificado : acompaña
+    TurnoPlanificado "0..1" --> "0..1" EventoDeCuidado : se cumple con
     EventoDeCuidado <|-- TomaDeLeche
     EventoDeCuidado <|-- ExtraccionDeLeche
     EventoDeCuidado <|-- CambioDePanal
-    TomaDeLeche *-- SegmentoPecho : incluye pecho
-    TomaDeLeche *-- DetalleMamadera : incluye mamadera
+    TomaDeLeche "1" *-- "0..*" SegmentoPecho : contiene
+    TomaDeLeche "1" *-- "0..1" DetalleMamadera : detalla
 ```
 
-### 6.4 Relaciones y multiplicidades
+### Relaciones y restricciones
 
-| Origen | Relación | Destino | Multiplicidad | Justificación / evidencia | Estado |
-|---|---|---|---|---|---|
-| `Bebe` | Asociación (`sigue`) | `EsquemaDeLactancia` | `1` a `0..1` | En el MVP se sigue a un único bebé (`F2`), que puede tener un esquema de lactancia activo o aún no configurado (`F3`). | Derivado — pendiente validar |
-| `EsquemaDeLactancia` | Asociación (`proyecta`) | `TurnoPlanificado` | `1` a `0..*` | Un esquema genera cero o más turnos proyectados hacia adelante (`F3`). | Confirmado |
-| `TurnoPlanificado` | Asociación (`requiereExtraccionPrevia`) | `TurnoPlanificado` | `TBD` | Cada mamadera proyectada requiere una extracción previa (`F3`), pero resta definir si siempre es `1:1` o si se puede reutilizar una extracción anterior (`TBD-05`). | Pendiente (`TBD-05`) |
-| `TurnoPlanificado` | Asociación (`seCumpleCon`) | `EventoDeCuidado` | `TBD` | Un turno proyectado puede quedar sin ejecutar (`0`) o cumplirse con un evento real (`F3`), y eventos espontáneos como pañales no nacen de un turno; resta validar tomas mixtas (`TBD-02`). | Pendiente (`TBD-02`) |
-| `Bebe` | Asociación (`registra`) | `EventoDeCuidado` | `1` a `0..*` | El bebé comienza sin registros y acumula eventos reales de cuidado (`F1`, `F2`). | Confirmado |
-| `EventoDeCuidado` | Generalización | `TomaDeLeche` / `ExtraccionDeLeche` / `CambioDePanal` | — | Los tres pilares comparten fecha/hora y nota en la línea de tiempo unificada (`F1`, `F2`). | Derivado |
-| `TomaDeLeche` | Composición (`incluye pecho`) | `SegmentoPecho` | `TBD` | Una toma a pecho agrupa segmentos por lado sin vida independiente (`F2`); su multiplicidad depende de si se admiten tomas mixtas o registros sin detalle de lado (`TBD-02`). | Pendiente (`TBD-02`) |
-| `TomaDeLeche` | Composición (`incluye mamadera`) | `DetalleMamadera` | `TBD` | Los datos de biberón pertenecen a la toma (`F2`); multiplicidad sujeta a definición de tomas mixtas (`TBD-02`). | Pendiente (`TBD-02`) |
+- **Plan y ejecución** (F3–F5). El bebé sigue un esquema inicial editable. Cada turno pertenece al esquema. Una toma planificada puede tener una extracción asociada. Ambas son turnos diferentes y cada una puede cumplirse con un único evento de la clase correspondiente. Los pañales y los eventos libres no cumplen turnos.
+- **Transacción y detalle** (F2, F5). Cada tramo o detalle pertenece a una sola toma. Una toma a pecho finalizada tiene uno o más segmentos y ningún detalle de mamadera. Una mamadera tiene exactamente un detalle y ningún segmento. El cronómetro puede tener un segmento abierto durante la toma.
+- **Derivaciones**. Los turnos simultáneos sustituyen la dependencia previa del modelo anterior. El estado cumplido se deduce del vínculo con un evento. El perfil, los registros y el esquema existen aunque no se haya ingresado el nombre.
 
----
+## 6. Resultado de la revisión
 
-## 7. TBD y preguntas pendientes de validación
+| Pregunta original | Resolución |
+| --- | --- |
+| TBD-01 · Acceso | Un celular sin cuenta ahora. Cuentas individuales con nombre de cuidador al sincronizar. |
+| TBD-02 · Toma mixta | Dos registros independientes. |
+| TBD-03 · Secuencia | Tipo elegido manualmente por turno, con la ficha como referencia. |
+| TBD-04 · Cálculo | Desde el fin real más reciente. |
+| TBD-05 · Extracción | Simultánea en los tres turnos de referencia, desplazable y omitible por separado. |
+| TBD-06 · Omisión | Avanzar al siguiente turno sin registrar una toma ficticia. |
+| TBD-07 · Avisos | Indicador en pantalla y notificaciones locales opcionales. |
+| TBD-08 · Detalle | Resumen de hoy, total extraído en ml, color y consistencia de pañal opcionales. |
 
-| ID | Elemento afectado | Dato faltante / conflicto | Pregunta de validación |
-|---|---|---|---|
-| `TBD-01` | Acceso multi-dispositivo (`F2`) | Tensión entre uso individual (1 persona) y sincronización en vivo entre varios dispositivos (ej. mamá + papá). | ¿Se modela una **única cuenta personal** abierta en varios dispositivos, o **cuidadores separados** con trazabilidad de quién registró cada evento? |
-| `TBD-02` | `TomaDeLeche`, `SegmentoPecho`, `DetalleMamadera` | No está definido si pecho + complemento de mamadera se registran en una misma toma o por separado. | ¿Se admiten **tomas mixtas** (pecho + mamadera en un mismo evento) o se registran como dos eventos separados? |
-| `TBD-03` | `EsquemaDeLactancia` (`F3`) | Falta la guía/cronograma de pediatría mencionada por la usuaria principal. | ¿Qué secuencia exacta define la guía entre **teta** y **mamadera** (alternada, por franja horaria día/noche, o elegida manualmente en cada turno)? |
-| `TBD-04` | `EsquemaDeLactancia.puntoDeReferencia` (`F3`) | La usuaria indicó calcular desde que **terminó** de comer; conviene contrastarlo con la guía pediátrica. | ¿El intervalo (`2h 30m–3h`) se cuenta siempre desde el **fin** de la toma, desde el **inicio**, o debe ser configurable? |
-| `TBD-05` | `TurnoPlanificado` (`requiereExtraccionPrevia`) | No está definida la ventana previa de extracción ni el caso de leche ya extraída previamente. | ¿Con cuánta **anticipación** antes de la mamadera debe indicarse la extracción (ej. 30 min, 1 h, turno previo)? Si ya hay leche lista, ¿puede omitirse esa extracción? |
-| `TBD-06` | `TurnoPlanificado.estado` (`Omitido`) | La usuaria pidió anotar si le dio o no, pero no se definió la regla de replanificación ante un "No". | Al marcar un turno como **no realizado / omitido**, ¿se pospone X minutos, se pasa al siguiente bloque o queda en espera de la próxima toma real? |
-| `TBD-07` | Alcance MVP — Notificaciones (`F2` vs `F3`) | En `F2` no se seleccionaron alertas, pero `F3` pide que la app le indique cuándo sacarse leche antes de la mamadera y el cronograma adelante. | ¿Se incluyen **notificaciones locales en la APK** para avisar extracciones previas y próximas tomas, o alcanza con el indicador en pantalla? |
-| `TBD-08` | `ExtraccionDeLeche` y vista diaria | Detalle fino de carga y vista de cabecera. | En extracciones dobles, ¿alcanza con **volumen total (`ml`)** o se requiere desglose por pecho (`ml` izq / `ml` der)? ¿Se incluye un **resumen numérico simple del día de hoy** en la pantalla principal? |
+La distribución de la APK se documenta en el [README](../README.md). Las decisiones de sincronización, permisos entre cuidadores y recuperación en otro celular pertenecen a la etapa siguiente.

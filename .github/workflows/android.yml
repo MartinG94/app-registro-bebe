@@ -1,0 +1,68 @@
+name: Publicar APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    env:
+      VERSION: 0.1.${{ github.run_number }}
+      BUILD_TOOLS: 36.0.0
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - name: Preparar SDK
+        run: sdkmanager "platforms;android-37.0" "build-tools;$BUILD_TOOLS"
+      - name: Probar y compilar
+        run: |
+          ./gradlew --no-daemon testDebugUnitTest lintDebug assembleRelease \
+            -PversionCode="$GITHUB_RUN_NUMBER" -PversionName="$VERSION"
+      - name: Firmar y comprobar el certificado
+        env:
+          STORE: ${{ secrets.REGISTRO_KEYSTORE }}
+          PASSWORD: ${{ secrets.REGISTRO_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key="$RUNNER_TEMP/registro.p12"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$STORE" | tr -d '\r\n' | base64 --decode > "$key"
+          signer="$ANDROID_HOME/build-tools/$BUILD_TOOLS/apksigner"
+          "$signer" sign --ks "$key" --ks-key-alias registro --ks-pass env:PASSWORD \
+            --out RegistroBebe.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          "$signer" verify --print-certs RegistroBebe.apk | tee certificado.txt
+          grep -Fq '16c9ce74a71c2c9f1f210f2b3a1252cbc7221bc174d9e0216dcdd5d0aebd387d' certificado.txt
+          sha256sum RegistroBebe.apk > RegistroBebe.apk.sha256
+      - name: Publicar en GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "La versión $tag ya está publicada."
+            exit 0
+          fi
+          latest=true
+          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
+            latest=false
+          fi
+          gh release create "$tag" RegistroBebe.apk RegistroBebe.apk.sha256 \
+            --target "$GITHUB_SHA" --latest="$latest" --title "Registro Bebé $VERSION" \
+            --notes "Descargá RegistroBebe.apk para Android 8.0 o posterior. Para actualizar, instalá sobre la versión anterior sin desinstalar. Los datos se guardan en el celular."

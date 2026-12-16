@@ -1,0 +1,123 @@
+package com.marting94.registrobebe
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.UUID
+import kotlinx.serialization.Serializable
+
+enum class Kind(val title: String, val options: List<String>) {
+    BREAST("Pecho", listOf("Izquierdo", "Derecho")),
+    BOTTLE("Mamadera", listOf("Materna", "Fórmula")),
+    PUMP("Extracción", listOf("Izquierdo", "Derecho", "Ambos")),
+    DIAPER("Pañal", listOf("Pis", "Caca", "Ambos"));
+
+    val isFeed get() = this == BREAST || this == BOTTLE
+    val hasVolume get() = this == BOTTLE || this == PUMP
+}
+
+const val MINUTE = 60_000L
+fun Long.local() = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault())
+fun Long.time() = local().format(DateTimeFormatter.ofPattern("HH:mm"))
+fun Long.date() = local().toLocalDate()
+fun Long.dayLabel(today: LocalDate) = when (val date = date()) {
+    today -> "Hoy"
+    today.minusDays(1) -> "Ayer"
+    today.plusDays(1) -> "Mañana"
+    else -> date.format(DateTimeFormatter.ofPattern(if (date.year == today.year) "dd/MM" else "dd/MM/uuuu"))
+}
+
+fun elapsed(ms: Long): String {
+    val minutes = ms.coerceAtLeast(0) / MINUTE
+    return when {
+        minutes == 0L -> "menos de 1 min"
+        minutes < 60 -> "$minutes min"
+        minutes % 60 == 0L -> "${minutes / 60} h"
+        else -> "${minutes / 60} h ${minutes % 60} min"
+    }
+}
+
+@Serializable
+data class Segment(val side: String, val start: Long, val end: Long) {
+    val duration get() = end - start
+}
+
+@Serializable
+data class Care(
+    val kind: Kind,
+    val start: Long,
+    val end: Long = start,
+    val detail: String = "",
+    val ml: Int? = null,
+    val note: String = "",
+    val color: String = "",
+    val consistency: String = "",
+    val segments: List<Segment> = emptyList(),
+    val slot: Long? = null,
+    val plannedFrom: Long? = null,
+    val plannedTo: Long? = null,
+    val id: String = UUID.randomUUID().toString()
+) {
+    val duration get() = if (segments.isEmpty()) end - start else segments.sumOf { it.duration }
+    val lastSide get() = segments.lastOrNull()?.side ?: detail
+
+    fun error(now: Long): String? = when {
+        end < start -> "El fin debe ser igual o posterior al inicio."
+        end > now -> "Elegí una hora real que ya haya pasado."
+        detail !in kind.options -> "Elegí una de las opciones para continuar."
+        kind == Kind.BOTTLE && (ml == null || ml <= 0) -> "Ingresá la cantidad de leche en ml, mayor que cero."
+        kind == Kind.PUMP && (ml == null || ml < 0) -> "Ingresá el volumen total extraído en ml."
+        kind == Kind.BREAST && (segments.isEmpty() || segments.any {
+            it.start < start || it.end > end || it.start > it.end || it.side !in kind.options
+        } || segments.zipWithNext().any { (a, b) -> a.end > b.start }) ->
+            "Revisá los tramos de pecho. Los horarios no pueden superponerse."
+        else -> null
+    }
+}
+
+@Serializable
+data class NursingTimer(
+    val start: Long,
+    val side: String,
+    val runningSince: Long? = start,
+    val segments: List<Segment> = emptyList(),
+    val slot: Slot? = null
+) {
+    fun activeTime(now: Long) = segments.sumOf { it.duration } + (runningSince?.let { now - it } ?: 0L)
+    fun pause(now: Long): NursingTimer {
+        val since = runningSince ?: return this
+        return copy(runningSince = null, segments = segments + Segment(side, since, now.coerceAtLeast(since)))
+    }
+    fun resume(now: Long) = if (runningSince == null) copy(runningSince = now) else this
+    fun change(now: Long) = pause(now).copy(
+        side = Kind.BREAST.options.first { it != side }, runningSince = now
+    )
+    fun finish(now: Long): Care {
+        val closed = pause(now).segments
+        return Care(Kind.BREAST, start, closed.last().end, closed.last().side, segments = closed,
+            slot = slot?.key, plannedFrom = slot?.from, plannedTo = slot?.to)
+    }
+}
+
+@Serializable
+data class Profile(
+    val name: String = "",
+    val birth: String = "",
+    val minMinutes: Int = 150,
+    val maxMinutes: Int = 180,
+    val reminders: Boolean = false
+)
+
+@Serializable
+data class Journal(
+    val firstSlot: Long,
+    val events: List<Care> = emptyList(),
+    val choices: Map<Long, Choice> = emptyMap(),
+    val profile: Profile = Profile(),
+    val timer: NursingTimer? = null
+) {
+    val lastFeed get() = events.filter { it.kind.isFeed }.maxByOrNull { it.end }
+    val lastBreast get() = events.filter { it.kind == Kind.BREAST }.maxByOrNull { it.end }
+    fun today(date: LocalDate) = events.filter { it.start.date() == date }
+}

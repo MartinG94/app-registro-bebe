@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Registro Bebé</string>
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#FAF9F6</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>
