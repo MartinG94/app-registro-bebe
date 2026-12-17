@@ -6,12 +6,16 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,6 +44,8 @@ private val dark = darkColorScheme(
 }
 
 enum class Glyph(val path: String) {
+    BACKUP("M4 3H20Q21 3 21 4V8H3V4Q3 3 4 3ZM5 8V20Q5 21 6 21H18Q19 21 19 20V8M10 12H14"),
+    RESTORE("M3 10A9 9 0 1 1 5 18M3 4V10H9M12 7V12L16 14"),
     BOOKMARK("M6 3H18Q19 3 19 4V21L12 16L5 21V4Q5 3 6 3Z"),
     DOCUMENT("M5 2H14L19 7V22H5V2ZM14 2V8H19M9 12H15M9 16H15"),
     SHARE("M9 11L16 7M9 13L16 17M9 12A3 3 0 1 1 3 12A3 3 0 1 1 9 12M21 5A3 3 0 1 1 15 5A3 3 0 1 1 21 5M21 19A3 3 0 1 1 15 19A3 3 0 1 1 21 19"),
@@ -88,6 +94,18 @@ fun KindBadge(kind: Kind, large: Boolean = false) {
         Box(Modifier.padding(if (large) 15.dp else 10.dp)) {
             Symbol(kind.glyph, if (large) 29 else 22, kind.colors.second)
         }
+    }
+}
+
+@Composable
+internal fun PageHeader(title: String, back: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = back, modifier = Modifier.semantics { contentDescription = "Volver" }) {
+            Symbol(Glyph.PREVIOUS)
+        }
+        Text(title, Modifier.weight(1f).semantics { heading() }, fontWeight = FontWeight.Bold,
+            fontSize = 23.sp, lineHeight = 27.sp, letterSpacing = (-0.5).sp)
     }
 }
 

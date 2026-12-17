@@ -10,7 +10,7 @@ Diario para Android que funciona sin conexión en un solo celular. Permite regis
 2. Abrí el enlace de descarga y elegí `RegistroBebe.apk`. Si Android lo solicita, autorizá la instalación desde el navegador utilizado.
 3. Para actualizar, instalá la nueva APK sobre la anterior. **No desinstales la app ni borres sus datos** si querés conservar el diario.
 
-Los datos se guardan en el dispositivo. Esta versión no tiene cuentas, sincronización ni copia de seguridad. La descarga de una actualización requiere conexión. El diario funciona sin internet.
+El diario y las copias locales funcionan sin internet ni cuentas. La descarga de una actualización requiere conexión. Para cambiar de celular, guardá una copia de seguridad y restaurala en el nuevo dispositivo. La app no sincroniza los celulares.
 
 ## Uso
 
@@ -21,6 +21,20 @@ Los datos se guardan en el dispositivo. Esta versión no tiene cuentas, sincroni
 - En **Calendario**, usá las flechas para cambiar de mes. Un punto bajo el número indica que hay registros. Tocá una fecha para ver sus cuidados y **Hoy** para volver al día actual.
 - En **Datos** o desde **Hoy → Estadísticas**, consultá el gráfico diario y compará períodos de 7, 15 o 30 días.
 - Desde el ícono de perfil en **Hoy** podés cambiar el intervalo, completar el perfil y activar avisos locales. Los horarios son orientativos. Android puede demorar las notificaciones.
+
+### Copias de seguridad
+
+Entrá en **Hoy → Perfil y ajustes → Copias de seguridad**. Si editaste el perfil, guardá los ajustes antes de entrar.
+
+1. Tocá **Crear copia**. Elegí una contraseña de al menos 8 caracteres y repetila. Guardala aparte. La app no puede recuperarla.
+2. Tocá **Preparar copia** y después **Elegir dónde guardar**. Guardá el archivo `.rbb` en una carpeta del celular o en Google Drive si aparece en el selector de Android. Esperá el mensaje de confirmación. Si elegís Drive, verificá la subida desde Drive.
+3. Conservá otra copia fuera del celular para poder recuperarla si perdés el equipo. Para comprobarla, abrila desde **Restaurar una copia**, ingresá la contraseña, tocá **Verificar copia** y cancelá al ver el resumen.
+
+La copia incluye perfil, ajustes, plan, omisiones, registros, notas, marcas de consulta y fotos. Si hay una toma en curso, se conserva en pausa con el tiempo acumulado hasta la copia. La toma original continúa. Los informes PDF se pueden volver a generar desde el diario.
+
+**Para restaurar**, instalá la app en el celular de destino, abrí **Restaurar una copia**, elegí el archivo y verificá la contraseña. Revisá la fecha y las cantidades de registros y fotos. **Restaurar esta copia → Reemplazar** sustituye el diario completo del celular de destino. Si querés conservar lo que ya había, cancelá y hacé otra copia primero. El permiso de notificaciones y el widget se configuran en cada celular.
+
+En **Recordatorio de copia** podés elegir cada 7 o 30 días y conceder el permiso de notificaciones. Se propone **No** al empezar. El aviso abre la pantalla de copias para que vos elijas la contraseña y el destino. No se hacen subidas automáticas.
 
 ### Estadísticas y evolución
 

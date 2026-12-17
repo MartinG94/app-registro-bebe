@@ -31,6 +31,7 @@ fun JournalModel.handleShortcut(request: QuickRequest) {
     val expired = "Ese turno cambió. Revisá el plan antes de registrar."
     when (request.shortcut) {
         Shortcut.HOME -> Unit
+        Shortcut.BACKUP -> openBackups()
         Shortcut.BREAST, Shortcut.BOTTLE, Shortcut.DIAPER -> {
             val kind = Kind.valueOf(request.shortcut.name)
             if (kind != Kind.BREAST || data.timer == null) {

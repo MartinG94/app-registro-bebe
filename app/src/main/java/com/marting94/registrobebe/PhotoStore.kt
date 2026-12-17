@@ -47,6 +47,40 @@ class PhotoStore(private val context: Context) {
 
     fun read(id: String, maxEdge: Int): Bitmap = decode(maxEdge) { image(photos, id).inputStream() }
 
+    internal fun backupBytes(id: String): ByteArray {
+        val file = image(photos, id)
+        if (file.length() > MAX_PHOTO_BYTES) throw BackupTooLarge()
+        return file.readBytes().also(::checkPhoto)
+    }
+
+    private fun checkPhoto(bytes: ByteArray) {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        // JPEG subsampling can round an odd edge up by one pixel.
+        require(bounds.outMimeType == "image/jpeg" && bounds.outWidth in 1..2049 && bounds.outHeight in 1..2049)
+        require(bytes[bytes.lastIndex - 1] == 0xff.toByte() && bytes.last() == 0xd9.toByte())
+        decode(256) { bytes.inputStream() }.recycle()
+    }
+
+    // Never overwrite a photo referenced by the current database, even when importing its own copy.
+    internal fun stagePhoto(bytes: ByteArray): String {
+        checkPhoto(bytes)
+        photos.mkdirs()
+        val id = UUID.randomUUID().toString()
+        val target = image(photos, id)
+        check(target.createNewFile())
+        try {
+            target.outputStream().use { stream ->
+                stream.write(bytes)
+                stream.fd.sync()
+            }
+            return id
+        } catch (e: Exception) {
+            target.delete()
+            throw e
+        }
+    }
+
     fun importPhoto(captureId: String?, selected: Uri?): String {
         val input = {
             if (selected != null) {

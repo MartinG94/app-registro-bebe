@@ -20,6 +20,7 @@ La pregunta principal al abrir la app es «¿Cuándo terminó de comer y cuándo
 | F7 · Accesos desde Android | Consultar horarios y abrir cuidados desde un widget e interactuar con los avisos del plan. |
 | F8 · Estadísticas y evolución | Ver la actividad por día y comparar períodos de 7, 15 o 30 días. La evaluación describe diferencias entre registros, sin interpretar la salud del bebé. |
 | F9 · Consulta pediátrica e informes | Reunir registros para una consulta y generar un PDF del período elegido. |
+| F10 · Copias de seguridad | Conservar el diario con fotos y ajustes en un archivo protegido por contraseña. Permitir restaurarlo en otro celular y programar recordatorios. |
 
 La ficha es una referencia personal para organizar horarios. El original y sus datos identificatorios quedan fuera del repositorio. Las metas impresas y los consejos clínicos no se convierten en diagnósticos, límites ni alertas de salud.
 
@@ -40,16 +41,18 @@ La ficha es una referencia personal para organizar horarios. El original y sus d
 | Adjuntar una foto | Tomar una foto con la cámara o elegir una de la galería. Verla ampliada, cambiarla o quitarla al editar. Se puede guardar el cuidado sin foto. |
 | Consultar el **Plan** | Elegir pecho o mamadera por turno, registrar una acción, marcarla como omitida o consultar las próximas ventanas. La extracción tiene su propio estado. |
 | Configurar | Nombre o apodo, fecha de nacimiento, intervalo mínimo y máximo, y notificaciones locales opcionales. Sin permiso siguen disponibles el indicador y el registro. |
+| Abrir **Copias de seguridad** | Desde Perfil y ajustes, crear una copia cifrada, verificarla y restaurarla en este u otro celular. Elegir una ubicación con el selector de Android, incluido Google Drive si está disponible. |
 | Usar el **widget** | Ver próxima toma o cronómetro, fin de la última toma y último pañal. Abrir Hoy, Pecho, Mamadera o Pañal. Se agrega desde Android o desde los ajustes si el sistema lo admite. |
 | Responder a un **aviso** | Abrir el turno para registrar la toma o la extracción. Si el aviso es solo de toma, elegir el pecho inicial desde Cronómetro. Posponer el aviso 10 minutos. |
 
 El resumen de **Hoy** cuenta tomas, ml extraídos y cambios iniciados en el día calendario local. Un pañal con pis y caca cuenta como un cambio. Una toma que cruza la medianoche pertenece al día en que empezó. Su fin conserva la fecha del día siguiente.
 
+El diario se guarda en el celular. Descargar otra APK no transfiere el diario. Desinstalar o borrar los datos de la aplicación elimina los registros locales. Una copia `.rbb` permite recuperarlos hasta el momento en que se creó. Un PDF sirve para consultar los datos incluidos.
+
 ### Más adelante
 
 - Web y sincronización entre dispositivos. Cada cuidador tendrá su propia cuenta y figurará por nombre en el registro. Habrá que definir invitaciones, permisos, conflictos y el tratamiento de las correcciones y bajas sin conexión.
 - Quedan fuera de esta entrega el banco de leche, peso y crecimiento, objetivos clínicos, sueño, medicación, otros cuidados, múltiples bebés y uso institucional.
-- El diario se guarda en el celular. Descargar otra APK no transfiere el diario. Desinstalar o borrar los datos de la aplicación elimina los registros locales. Un informe exportado permite leer los datos incluidos, sin posibilidad de restaurar el diario desde ese archivo.
 
 ## 4. Cómo se calcula el plan
 
@@ -97,6 +100,11 @@ Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se
 | RN-20 | El resumen incluye todos los eventos del período por fecha local de inicio, con ambos extremos incluidos. Usa los mismos cálculos que Datos y lista los días con registros. Se requiere al menos un evento. | F9, RN-15 a RN-18 |
 | RN-21 | El detalle puede incluir los pendientes del período con sus notas (opción inicial), todos los eventos con sus notas o ninguno. El perfil es opcional y cada foto se elige expresamente entre las del período. Cambiar las fechas limpia la selección de fotos. | F9, criterio de implementación |
 | RN-22 | La generación y vista previa funcionan sin conexión. Para exportar, la persona elige una ubicación o una aplicación. Se entrega una copia del PDF y las modificaciones posteriores del diario no alteran las copias exportadas. | F9, RN-09 |
+| RN-23 | La copia contiene el perfil y sus preferencias, el plan con sus elecciones y omisiones, los eventos con tramos, notas, marcas de consulta y fotos. Un cronómetro en marcha se guarda en pausa, sin modificar la toma original. | F10, RN-08 |
+| RN-24 | Cada copia requiere una contraseña de al menos 8 caracteres. La app cifra el archivo antes de abrir el selector de destino. El guardado es manual y se confirma al terminar la escritura. La contraseña no se guarda ni se puede recuperar desde la app. | F10, criterio de implementación |
+| RN-25 | La app verifica la contraseña, el contenido completo y las fotos antes de mostrar la fecha de la copia y las cantidades. Cancelar, ingresar otra contraseña, abrir un archivo incompleto o fallar al escribir el diario conserva el estado anterior. | F10 |
+| RN-26 | Restaurar requiere confirmar el reemplazo del diario completo. Se recalculan el plan, las estadísticas, el widget y los avisos. Los permisos de Android y los widgets instalados corresponden a cada celular. No se fusionan diarios. | F10, criterio de implementación |
+| RN-27 | El recordatorio se ofrece desactivado, cada 7 o cada 30 días. Guardar o restaurar reinicia el plazo. El aviso abre Copias de seguridad y funciona independientemente de las notificaciones del plan, sujeto al permiso de Android. | F10, criterio de implementación |
 
 **Ejemplo.** Una toma de las 08:00 termina a las 08:25. La ventana siguiente es 10:55–11:25 e incluye la extracción de media mañana. Si se pospone el aviso a las 10:55, se programa de nuevo para las 11:05 y la ventana sigue siendo 10:55–11:25. Si se corrige el fin a las 08:50, ambas acciones pasan a 11:20–11:50. Si se omite la extracción, la toma sigue pendiente. Si el fin real es a las 00:10, la próxima ventana cae a las 02:40–03:10 del mismo día.
 
@@ -120,6 +128,16 @@ Desde el Diario se proponen los últimos 7 días, ampliados hasta el pendiente m
 
 La app guarda la vista previa en su caché privada. Al cerrarla elimina el archivo salvo que se haya abierto el menú para compartir. En ese caso lo conserva para que la aplicación elegida pueda leerlo. Al iniciar la app o generar otro PDF se eliminan los informes temporales de más de 24 horas.
 
+### Transferir el diario
+
+La app genera un archivo cifrado temporal en su caché privada y lo entrega al destino que elige la persona. El nombre sugerido solo contiene el nombre de la app y el momento de creación. Los permisos, los avisos pospuestos, las capturas sin guardar, la caché de PDF y las fechas de recordatorios del dispositivo anterior quedan fuera de la copia.
+
+Al restaurar, cada foto recibe un identificador nuevo para que pueda coexistir con las fotos anteriores. La app comprueba el archivo y solicita confirmación. Una transacción de SQLite reemplaza los registros y verifica que puedan volver a leerse antes de confirmar los cambios. Una vez confirmados, se eliminan las fotos que quedaron sin referencias. Si la app se interrumpe, en el próximo inicio se conservan las fotos asociadas al diario persistido.
+
+El formato `.rbb` versión 1 usa una cabecera `RBBK`, versión, sal aleatoria de 16 bytes y un prefijo aleatorio de 8 bytes. La clave de 256 bits se deriva con PBKDF2-HMAC-SHA256 y 600 000 iteraciones. Cada bloque se cifra con AES-GCM, etiqueta de 128 bits, cabecera autenticada y un valor único formado por el prefijo y un contador de 32 bits que comienza en cero. Se escribe el tamaño de cada bloque cifrado en 4 bytes. Los enteros se escriben en orden de mayor a menor peso.
+
+El primer bloque contiene la fecha, la configuración del diario y el número de eventos. Sigue un bloque JSON por evento y, cuando corresponde, su JPEG. Se verifica la secuencia completa y el fin del archivo. Para limitar el consumo de memoria se procesan las fotos de a una y se admiten hasta 100 000 eventos, 1 MiB por bloque JSON, 48 MiB de JSON en total y 8 MiB por foto. Los cambios incompatibles requieren una versión de formato nueva y deben conservar la lectura de versiones anteriores.
+
 ## 5. Modelo conceptual
 
 Un **esquema** define el intervalo y la secuencia de referencia. Un **turno** es una acción esperada con una ventana y un estado. Un **evento de cuidado** es lo que ocurrió. Un **segmento** representa el tiempo activo continuo en un lado. El diario y el resumen se obtienen de los eventos.
@@ -131,6 +149,7 @@ Un **esquema** define el intervalo y la secuencia de referencia. Un **turno** es
 | TurnoPlanificado | Una toma de tipo elegible o una extracción. Distingue posición de referencia, ventana prevista y estado. | F3–F5 |
 | EventoDeCuidado | Inicio real, nota y foto opcionales y marca de consulta. | F1, F2, F6, F9 |
 | InformeDeConsulta | Resumen derivado del diario en un período. Puede incluir el perfil, detalles y fotos seleccionadas. | F9 |
+| CopiaDeSeguridad | Archivo cifrado del estado del diario en una fecha. Permite reemplazar el diario completo en otro celular o en el mismo. | F10 |
 | TomaDeLeche | Una toma a pecho o una mamadera, con fin real propio. | F2, F5 |
 | SegmentoPecho | Tramo activo de una toma a pecho, con lado e inicio y fin. | F2 |
 | DetalleMamadera | Tipo de leche y volumen ingerido en una toma de mamadera. | F2 |
@@ -173,6 +192,11 @@ classDiagram
         incluirPerfil
         fotosSeleccionadas
     }
+    class CopiaDeSeguridad {
+        version
+        fechaCreacion
+        cantidadEventos
+    }
     class TomaDeLeche {
         modalidad
         finReal
@@ -200,6 +224,9 @@ classDiagram
     Bebe "1" --> "1" EsquemaDeLactancia : sigue
     Bebe "1" --> "0..*" EventoDeCuidado : tiene
     InformeDeConsulta ..> EventoDeCuidado : resume
+    CopiaDeSeguridad ..> Bebe : incluye perfil
+    CopiaDeSeguridad ..> EventoDeCuidado : conserva
+    CopiaDeSeguridad ..> EsquemaDeLactancia : incluye
     EsquemaDeLactancia "1" --> "0..*" TurnoPlanificado : proyecta
     TurnoPlanificado "0..1" --> "0..1" TurnoPlanificado : acompaña
     TurnoPlanificado "0..1" --> "0..1" EventoDeCuidado : se cumple con
@@ -229,4 +256,4 @@ classDiagram
 | TBD-07 · Avisos | Indicador en pantalla y notificaciones locales opcionales. |
 | TBD-08 · Detalle | Resumen de hoy, total extraído en ml, color y consistencia de pañal opcionales. |
 
-La distribución de la APK se documenta en el [README](../README.md). Las decisiones de sincronización, permisos entre cuidadores y recuperación en otro celular pertenecen a la etapa siguiente.
+La distribución de la APK y la restauración en otro celular se documentan en el [README](../README.md). La sincronización y los permisos entre cuidadores pertenecen a la etapa siguiente.

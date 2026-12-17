@@ -34,20 +34,35 @@ class JournalStore(context: Context) : SQLiteOpenHelper(context, "diario.db", nu
         return settings.copy(events = events.sortedByDescending { it.start })
     }
 
+    // Verify even the read-back inside the transaction, before detaching any original photos.
+    internal fun replace(before: Journal, restored: Journal) {
+        val db = writableDatabase
+        db.transaction {
+            val current = read()
+            check(current.copy(events = emptyList()) == before.copy(events = emptyList()) &&
+                current.events.associateBy { it.id } == before.events.associateBy { it.id })
+            db.delete("events", null, null)
+            write(db, emptyList(), restored)
+            check(read() == restored)
+        }
+    }
+
     // The timer, plan and corresponding care event change together, even after an interruption.
     fun save(before: Journal, after: Journal) {
         val db = writableDatabase
-        val remaining = before.events.associateBy { it.id }.toMutableMap()
-        db.transaction {
-            for (event in after.events) {
-                if (remaining.remove(event.id) != event) {
-                    db.execSQL("INSERT OR REPLACE INTO events VALUES (?, ?)",
-                        arrayOf(event.id, json.encodeToString(event)))
-                }
+        db.transaction { write(db, before.events, after) }
+    }
+
+    private fun write(db: SQLiteDatabase, previous: List<Care>, after: Journal) {
+        val remaining = previous.associateBy { it.id }.toMutableMap()
+        for (event in after.events) {
+            if (remaining.remove(event.id) != event) {
+                db.execSQL("INSERT OR REPLACE INTO events VALUES (?, ?)",
+                    arrayOf(event.id, json.encodeToString(event)))
             }
-            remaining.keys.forEach { db.delete("events", "id=?", arrayOf(it)) }
-            db.execSQL("UPDATE settings SET data=? WHERE id=1",
-                arrayOf(json.encodeToString(after.copy(events = emptyList()))))
         }
+        remaining.keys.forEach { db.delete("events", "id=?", arrayOf(it)) }
+        db.execSQL("UPDATE settings SET data=? WHERE id=1",
+            arrayOf(json.encodeToString(after.copy(events = emptyList()))))
     }
 }

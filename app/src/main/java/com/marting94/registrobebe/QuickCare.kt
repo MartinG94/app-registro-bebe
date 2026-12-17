@@ -10,7 +10,7 @@ fun Journal.slotFor(kind: Kind, plan: Plan, now: Long): Slot? = when {
     else -> null
 }
 
-enum class Shortcut { HOME, BREAST, BOTTLE, DIAPER, FEED, PUMP, TIMER }
+enum class Shortcut { HOME, BREAST, BOTTLE, DIAPER, FEED, PUMP, TIMER, BACKUP }
 
 data class QuickRequest(val shortcut: Shortcut, val token: String? = null)
 

@@ -50,11 +50,13 @@ internal fun BroadcastReceiver.refreshAsync(context: Context, intent: Intent? = 
 internal fun Context.refreshCare(journal: Journal, trigger: Intent? = null): String? {
     val plan = journal.plan()
     val alarms = runCatching { scheduleReminders(journal, plan, trigger) }
+    val backup = runCatching { scheduleBackupReminder(journal.profile.backupDays) }
     val widgets = runCatching { updateCareWidgets(journal, plan) }
     alarms.exceptionOrNull()?.let { Log.e("Registro", "Error de avisos", it) }
     widgets.exceptionOrNull()?.let { Log.e("Registro", "Error de widget", it) }
     return when {
         alarms.isFailure -> "No se pudo programar el aviso. Tu diario se conservó."
+        backup.isFailure -> "No se pudo programar el recordatorio de copia."
         widgets.isFailure -> "No se pudo actualizar el widget. Tu diario se conservó."
         else -> null
     }
@@ -63,10 +65,15 @@ internal fun Context.refreshCare(journal: Journal, trigger: Intent? = null): Str
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            ALARM, SNOOZE, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_TIME_CHANGED,
+            ALARM, BACKUP_ALARM, SNOOZE, Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_MY_PACKAGE_REPLACED -> refreshAsync(context, intent)
         }
     }
+}
+
+internal fun Context.clearPreviousReminders() {
+    getSharedPreferences("avisos", Context.MODE_PRIVATE).edit { clear() }
+    getSystemService(NotificationManager::class.java).cancel(NOTICE_ID)
 }
 
 private fun Context.scheduleReminders(journal: Journal, plan: Plan, trigger: Intent?) {

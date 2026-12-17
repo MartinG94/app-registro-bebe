@@ -27,18 +27,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun ConsultationHeader(title: String, back: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = back, modifier = Modifier.semantics { contentDescription = "Volver" }) {
-            Symbol(Glyph.PREVIOUS)
-        }
-        Text(title, Modifier.weight(1f).semantics { heading() }, fontWeight = FontWeight.Bold,
-            fontSize = 23.sp, lineHeight = 27.sp, letterSpacing = (-0.5).sp)
-    }
-}
-
-@Composable
 fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
                        initialStart: Long?, initialEnd: Long?, exit: () -> Unit) {
     val pending = remember(data.events) { data.events.filter { it.consult } }
@@ -74,7 +62,7 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
     BackHandler(model.sheet == null) { back() }
     Column(Modifier.fillMaxSize()) {
         if (!prepare) {
-            ConsultationHeader("Consulta pediátrica", ::back)
+            PageHeader("Consulta pediátrica", ::back)
             PendingList(pending, data, model) { prepare = true }
             return@Column
         }
@@ -82,14 +70,14 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
         val period = remember(data.events, start, end, zone) { data.carePeriod(start, end, zone) }
         val photos = remember(period) { period.records.filter { it.photoId != null }.reversed() }
         if (picking) {
-            ConsultationHeader("Elegir fotos", ::back)
+            PageHeader("Elegir fotos", ::back)
             PhotoChoices(photos, selected, model.photos, { id ->
                 selected = if (id in selected) selected - id else selected + id
             }) { picking = false }
             return@Column
         }
 
-        ConsultationHeader("Informe PDF", ::back)
+        PageHeader("Informe PDF", ::back)
         if (generating) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {

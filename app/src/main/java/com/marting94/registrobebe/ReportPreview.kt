@@ -52,7 +52,7 @@ internal fun ReportPreview(model: JournalModel, id: String, filename: String, pa
     }
     BackHandler { leave() }
     Column(Modifier.fillMaxSize()) {
-        ConsultationHeader("Vista previa", ::leave)
+        PageHeader("Vista previa", ::leave)
         key(page) {
             val result by produceState<Result<ImageBitmap>?>(null, id, page) {
                 value = withContext(Dispatchers.IO) {

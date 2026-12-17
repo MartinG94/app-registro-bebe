@@ -1,0 +1,128 @@
+package com.marting94.registrobebe
+
+import java.io.ByteArrayOutputStream
+import java.util.UUID
+import javax.crypto.BadPaddingException
+import kotlinx.serialization.json.Json
+import org.junit.Assert.*
+import org.junit.Test
+
+class BackupTest {
+    private val password = "prueba áñ con espacios".toCharArray()
+    private val photo = "foto simulada confidencial".encodeToByteArray()
+    private val imageId = UUID.randomUUID().toString()
+    private val slot = reference(180_002)
+    private val date = slot.from + 100 * MINUTE
+    private val diaper = Care(Kind.DIAPER, slot.from + 50 * MINUTE, detail = "Ambos",
+        color = "Verde", consistency = "Blanda", note = "Detalle privado", consult = true, photoId = imageId)
+    private val journal = Journal(slot.key, profile = Profile("Perfil privado", "2024-01-05", 80, 90, true, 7))
+        .record(Care(Kind.BOTTLE, slot.from, slot.from + MINUTE, "Materna", 60, slot = slot.key))
+        .record(Care(Kind.PUMP, slot.from + MINUTE, detail = "Ambos", ml = 0))
+        .record(diaper)
+        .skip(reference(slot.key + 1), pump = false)
+        .skip(reference(slot.key + 1), pump = true)
+
+    private fun encode(data: Journal = journal, secret: CharArray = password): ByteArray {
+        val out = ByteArrayOutputStream()
+        data.writeBackup(out, secret, date) { id -> check(id == imageId); photo }
+        return out.toByteArray()
+    }
+
+    @Test fun roundTripIncludesProfileSettingsPlanEventsFlagsAndPhotos() {
+        val bytes = encode()
+        val text = bytes.toString(Charsets.ISO_8859_1)
+        for (value in listOf("Perfil privado", "Detalle privado", imageId, photo.decodeToString())) {
+            assertFalse(text.contains(value))
+        }
+        assertFalse(bytes.contentEquals(encode()))
+        val result = readBackup(bytes.inputStream(), password) { id, image ->
+            assertArrayEquals(photo, image)
+            id
+        }
+        assertEquals(date, result.createdAt)
+        assertEquals(journal, result.journal)
+        assertEquals(journal.plan(), result.journal.plan())
+        assertEquals(1, result.photoCount)
+    }
+
+    @Test fun invalidPasswordDoesNotExposeRecords() {
+        val input = encode().inputStream()
+        assertThrows(BadPaddingException::class.java) {
+            readBackup(input, "otra-clave".toCharArray()) { _, _ -> error("No debe crear fotos") }
+        }
+    }
+
+    @Test fun tamperedPhotoFailsAuthenticationBeforeStaging() {
+        val bytes = encode(journal.copy(events = listOf(diaper)))
+        bytes[bytes.lastIndex] = (bytes.last().toInt() xor 1).toByte()
+        assertThrows(BadPaddingException::class.java) {
+            readBackup(bytes.inputStream(), password) { _, _ -> error("No debe crear fotos") }
+        }
+    }
+
+    @Test fun invalidVersionsLengthsAndFilesFailClosed() {
+        val bytes = encode()
+        fun read(value: ByteArray) = readBackup(value.inputStream(), password) { id, _ -> id }
+        assertThrows(UnknownBackupVersion::class.java) { read(bytes.clone().apply { this[4] = 2 }) }
+        assertThrows(InvalidBackupFile::class.java) { read("not a backup".encodeToByteArray()) }
+        assertThrows(IllegalArgumentException::class.java) { read(bytes.clone().apply { this[29] = 127 }) }
+        assertThrows(IllegalArgumentException::class.java) { read(bytes + 42.toByte()) }
+    }
+
+    @Test fun existingDiariesHaveRemindersOffAndEmptyJournalCanMove() {
+        val old = Json.decodeFromString<Journal>("""{"firstSlot":180002,"profile":{"name":"Bebé"}}""")
+        assertEquals(0, old.profile.backupDays)
+        assertEquals(old, readBackup(encode(old).inputStream(), password) { id, _ -> id }.journal)
+    }
+
+    @Test fun transferPausesTheTimerOnlyInTheBackup() {
+        val timer = NursingTimer(date - 10 * MINUTE, "Izquierdo").change(date - 4 * MINUTE)
+        val result = readBackup(encode(journal.copy(timer = timer)).inputStream(), password) { id, _ -> id }
+        assertEquals(timer.pause(date), result.journal.timer)
+        assertEquals(10 * MINUTE, result.journal.timer!!.activeTime(date + 60 * MINUTE))
+        assertNotNull(timer.runningSince)
+    }
+
+    @Test fun invalidOrAmbiguousRecordsCannotBeExported() {
+        assertThrows(IllegalArgumentException::class.java) { encode(secret = "    ".toCharArray()) }
+        assertThrows(IllegalArgumentException::class.java) { encode(journal.copy(events = listOf(diaper, diaper))) }
+        assertThrows(IllegalArgumentException::class.java) {
+            encode(journal.copy(events = listOf(diaper.copy(photoId = "../otro"))))
+        }
+        assertThrows(IllegalArgumentException::class.java) { encode(journal.copy(profile = Profile(minMinutes = 0))) }
+    }
+
+    @Test fun failedImportCancelAndFailedTransactionOnlyDeleteStagedPhotos() {
+        val files = mutableSetOf(imageId)
+        val bytes = encode()
+        fun stage(content: ByteArray) = StagedBackup.read(content.inputStream(), password,
+            { "new".also(files::add) }, { files.remove(it) })
+        assertThrows(java.io.EOFException::class.java) { stage(bytes.copyOf(bytes.size - 1)) }
+        assertEquals(setOf(imageId), files)
+        val cancelled = stage(bytes)
+        assertEquals(setOf(imageId, "new"), files)
+        cancelled.cancel()
+        assertEquals(setOf(imageId), files)
+        assertThrows(IllegalStateException::class.java) { cancelled.commit { fail("Cancelled") } }
+        assertThrows(IllegalStateException::class.java) { stage(bytes).commit { error("Failed transaction") } }
+        assertEquals(setOf(imageId), files)
+        val restored = stage(bytes)
+        restored.commit { assertEquals("new", it.events.first().photoId) }
+        assertThrows(IllegalStateException::class.java) { restored.commit { fail("Already applied") } }
+        restored.cancel()
+        assertEquals(setOf(imageId, "new"), files)
+    }
+
+    @Test fun reminderDoesNotMoveWhenOpeningAppAndDoesNotRepeatOnDelay() {
+        val first = backupAlarm(7, date, 0, 0)!!
+        assertFalse(first.due)
+        assertEquals(date + 7 * 1440 * MINUTE, first.at)
+        assertEquals(first, backupAlarm(7, date + MINUTE, 7, first.at))
+        val late = backupAlarm(7, first.at + MINUTE, 7, first.at)!!
+        assertTrue(late.due)
+        assertFalse(backupAlarm(7, first.at + MINUTE, 7, late.at)!!.due)
+        assertNull(backupAlarm(0, date, 7, first.at))
+        assertEquals(date + 30 * 1440 * MINUTE, backupAlarm(30, date, 7, first.at)!!.at)
+        assertFalse(backupAlarm(7, date, 7, 0)!!.due)
+    }
+}

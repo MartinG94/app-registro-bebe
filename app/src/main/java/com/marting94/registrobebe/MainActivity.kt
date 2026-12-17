@@ -67,6 +67,8 @@ class JournalModel(application: Application, private val state: SavedStateHandle
     private val store = JournalStore(application)
     val photos = PhotoStore(application)
     val reports = ReportFiles(application)
+    private val backupFiles = BackupFiles(application, photos)
+    internal val backups = BackupController(this, store, backupFiles)
     var journal by mutableStateOf<Journal?>(null)
         private set
     var busy by mutableStateOf(false)
@@ -102,6 +104,7 @@ class JournalModel(application: Application, private val state: SavedStateHandle
                     store.read().also {
                         photos.recover(it, draft)
                         reports.removeExpired()
+                        backupFiles.clean()
                     }
                 }
             }.onSuccess {
@@ -110,6 +113,18 @@ class JournalModel(application: Application, private val state: SavedStateHandle
             }.onFailure { error = "No se pudo abrir el diario. Tus datos se conservaron." }
             busy = false
         }
+    }
+
+    internal fun openBackups() {
+        if (busy || backups.open || (sheet != null && sheet != Sheet.Settings)) return
+        sheet = null
+        backups.show()
+    }
+
+    internal fun restored(data: Journal) {
+        journal = data
+        schedule(data)
+        notice = "Diario restaurado"
     }
 
     fun prepareCapture(): Uri {
@@ -208,7 +223,9 @@ private fun App(model: JournalModel) {
         val request = model.quickRequest ?: return@LaunchedEffect
         if (data == null || model.busy) return@LaunchedEffect
         model.quickRequest = null
-        if (consultation) {
+        if (model.backups.open) {
+            if (request.shortcut != Shortcut.BACKUP) model.error = "Cerrá Copias de seguridad antes de usar este acceso."
+        } else if (consultation) {
             model.error = "Volvé al diario o a las estadísticas para usar este acceso."
         } else if (model.sheet != null) {
             model.error = "Hay un formulario abierto. Guardalo o cerralo antes de usar otro acceso."
@@ -232,14 +249,14 @@ private fun App(model: JournalModel) {
             model.notice = null
         }
     }
-    BackHandler(tab != Tab.HOME && model.sheet == null && !consultation) {
+    BackHandler(tab != Tab.HOME && model.sheet == null && !consultation && !model.backups.open) {
         tab = if (tab == Tab.CALENDAR && calendarFromStats) Tab.STATS else Tab.HOME
         calendarFromStats = false
     }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            if (!consultation) BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (!consultation && !model.backups.open) BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val compact = maxWidth.value / LocalDensity.current.fontScale < 380
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
                     Tab.entries.forEach { item ->
@@ -264,7 +281,9 @@ private fun App(model: JournalModel) {
             } else {
                 val plan = remember(data, now.date()) { data.plan() }
                 Box(Modifier.widthIn(max = 620.dp).fillMaxSize()) {
-                    if (consultation) {
+                    if (model.backups.open) {
+                        BackupScreen(data, model)
+                    } else if (consultation) {
                         ConsultationScreen(data, model, now.date(), reportStart, reportEnd) { consultation = false }
                     } else when (tab) {
                         Tab.HOME -> Home(data, plan, now, model) { tab = it }

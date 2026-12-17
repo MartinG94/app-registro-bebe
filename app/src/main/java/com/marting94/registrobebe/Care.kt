@@ -108,7 +108,8 @@ data class Profile(
     val birth: String = "",
     val minMinutes: Int = 150,
     val maxMinutes: Int = 180,
-    val reminders: Boolean = false
+    val reminders: Boolean = false,
+    val backupDays: Int = 0
 )
 
 @Serializable

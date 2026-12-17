@@ -228,6 +228,15 @@ fun SettingsForm(data: Journal, model: JournalModel) {
         denied = !it
     }
     Heading("Perfil y ajustes")
+    val edited = name != p.name || birth != p.birth || min != p.minMinutes.toString() ||
+        max != p.maxMinutes.toString() || reminders != (p.reminders && context.canNotify())
+    OutlinedButton(onClick = { model.openBackups() }, enabled = !edited && !model.busy,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        Symbol(Glyph.BACKUP, 20)
+        Spacer(Modifier.width(8.dp))
+        Text("Copias de seguridad")
+    }
+    if (edited) Hint("Guardá los ajustes antes de abrir las copias de seguridad.")
     Field("Nombre o apodo", name) { name = it }
     val date = birth.takeIf { it.isNotEmpty() }?.let { LocalDate.parse(it) }
     Hint("Fecha de nacimiento")
@@ -262,8 +271,9 @@ fun SettingsForm(data: Journal, model: JournalModel) {
             widgets.requestPinAppWidget(ComponentName(context, CareWidget::class.java), null, null)
         }, modifier = Modifier.fillMaxWidth()) { Text("Agregar widget a la pantalla de inicio") }
     }
-    Hint("Los registros se guardan solo en este celular. Si desinstalás la app, los perdés.")
+    Hint("El diario se guarda en este celular. Hacé una copia antes de desinstalar la app o cambiar de celular.")
     Primary("Guardar ajustes", enabled = valid && !model.busy) {
-        model.save(data.copy(profile = Profile(name.trim(), birth, lower, upper, reminders)), "Ajustes guardados")
+        model.save(data.copy(profile = p.copy(name = name.trim(), birth = birth, minMinutes = lower,
+            maxMinutes = upper, reminders = reminders)), "Ajustes guardados")
     }
 }
