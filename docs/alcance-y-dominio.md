@@ -18,6 +18,7 @@ La pregunta principal al abrir la app es «¿Cuándo terminó de comer y cuándo
 | F5 · Decisiones del propietario durante la revisión | Entregas por etapas, elección manual del tipo, cálculo desde el fin, omisiones, extracciones independientes, campos opcionales, avisos y publicación. Prevalecen sobre los supuestos iniciales. |
 | F6 · Ampliación del diario | Consultar un calendario por mes y día, y documentar un cuidado, en particular un pañal, con una foto. |
 | F7 · Accesos desde Android | Consultar horarios y abrir cuidados desde un widget e interactuar con los avisos del plan. |
+| F8 · Estadísticas y evolución | Ver la actividad por día y comparar períodos de 7, 15 o 30 días. La evaluación describe diferencias entre registros, sin interpretar la salud del bebé. |
 
 La ficha es una referencia personal para organizar horarios. El original y sus datos identificatorios quedan fuera del repositorio. Las metas impresas y los consejos clínicos no se convierten en diagnósticos, límites ni alertas de salud.
 
@@ -32,6 +33,7 @@ La ficha es una referencia personal para organizar horarios. El original y sus d
 | Registrar **Pañal** | Elegir pis, caca o ambos. Fecha y hora editables. Color, consistencia y nota opcionales. |
 | Consultar el **Diario** | Ver los eventos en orden inverso de inicio real, filtrarlos por tipo y abrir uno para corregirlo o eliminarlo con confirmación. Todos admiten una nota. |
 | Consultar **Calendario** | Recorrer los meses, identificar los días con registros y seleccionar una fecha para ver, corregir o eliminar sus eventos. |
+| Consultar **Datos** | Elegir un período y un indicador, recorrer el gráfico diario, abrir el calendario en el día elegido y comparar dos períodos de la misma duración. |
 | Adjuntar una foto | Tomar una foto con la cámara o elegir una de la galería. Verla ampliada, cambiarla o quitarla al editar. Se puede guardar el cuidado sin foto. |
 | Consultar el **Plan** | Elegir pecho o mamadera por turno, registrar una acción, marcarla como omitida o consultar las próximas ventanas. La extracción tiene su propio estado. |
 | Configurar | Nombre o apodo, fecha de nacimiento, intervalo mínimo y máximo, y notificaciones locales opcionales. Sin permiso siguen disponibles el indicador y el registro. |
@@ -84,6 +86,10 @@ Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se
 | RN-12 | Se admite una foto opcional por evento. Cancelar una captura o descartar una edición conserva la foto anterior. Al guardar un reemplazo, quitar la foto o eliminar el evento se elimina la copia privada que dejó de usarse. El original de la galería se conserva. | F6, criterio de implementación |
 | RN-13 | El widget comparte los horarios y el cronómetro con Hoy y funciona sin permiso de notificaciones. Los accesos abren formularios sin guardar eventos ni reemplazar un borrador abierto. Quedan fuera del widget los nombres, fotos y notas. | F7 |
 | RN-14 | Posponer cambia solo el aviso. Se conserva la ventana original y se comprueba que todavía corresponda al mismo turno. Al completar u omitir una de dos acciones, el aviso pospuesto conserva solo la pendiente. Corregir la ventana o desactivar avisos invalida el anterior. | F7, derivada de RN-04 y RN-10 |
+| RN-15 | Las estadísticas agrupan los eventos guardados por fecha local de inicio. La primera ventana termina hoy y la anterior termina el día previo a su comienzo. Ambas incluyen la misma cantidad de fechas. Una corrección o baja recalcula los resultados. | F8, RN-11 |
+| RN-16 | Se cuentan las tomas de pecho y las mamaderas por separado. Los ml ingeridos se suman solo de las mamaderas. Cada extracción cuenta una vez, incluso con 0 ml. Cada pañal cuenta una vez en el total y en cada desglose que corresponda. | F8, RN-06 |
+| RN-17 | El intervalo se asigna al día de inicio de la segunda toma, incluso si la primera empezó antes del período. Se mide desde el último fin real hasta el inicio siguiente, sin incluir diferencias negativas. Se promedian todos los intervalos individuales con el mismo peso. | F8, criterio de implementación |
+| RN-18 | Un guion representa falta de datos. Se distingue de un cero medido o de una categoría sin casos dentro de un grupo con registros. La diferencia se expresa en las unidades del indicador cuando hay valores en ambos períodos. La pantalla muestra los días con datos y avisa cuando incluye hoy. | F8, criterio de implementación |
 
 **Ejemplo.** Una toma de las 08:00 termina a las 08:25. La ventana siguiente es 10:55–11:25 e incluye la extracción de media mañana. Si se pospone el aviso a las 10:55, se programa de nuevo para las 11:05 y la ventana sigue siendo 10:55–11:25. Si se corrige el fin a las 08:50, ambas acciones pasan a 11:20–11:50. Si se omite la extracción, la toma sigue pendiente. Si el fin real es a las 00:10, la próxima ventana cae a las 02:40–03:10 del mismo día.
 
@@ -94,6 +100,12 @@ Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se
 - Una toma libre también mueve el cálculo si es la más reciente. Su posición se aproxima por el inicio real más cercano a la ficha. Se puede desvincular un registro manual del turno ofrecido.
 - La duración manual sale de inicio y fin. El cronómetro guarda cada tramo. Si se finaliza en pausa, se toma como fin el instante de la pausa.
 - Si se elimina un registro, el plan se reconstruye con los restantes. Una omisión se puede recuperar mientras el turno siga vigente. Los avisos se programan para el comienzo de las ventanas futuras y Android puede demorarlos.
+
+### Ejemplo de comparación
+
+Si hoy es 16 de diciembre, la vista de 7 días compara del 10 al 16 con el 3 al 9. Una toma que termina a las 08:25 y otra que comienza a las 10:55 aportan un intervalo de 2 h 30 min. Omitir o posponer un aviso no agrega una toma. Si se olvidó registrar una toma, el intervalo observado puede ser mayor.
+
+Los gráficos y totales se calculan a partir del diario local. No se guardan copias de las estadísticas, fotos ni notas en una tabla adicional.
 
 ## 5. Modelo conceptual
 

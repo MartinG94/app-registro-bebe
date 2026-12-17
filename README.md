@@ -18,7 +18,18 @@ Los datos se guardan en el dispositivo. Esta versión no tiene cuentas, sincroni
 - En **Plan**, elegí el tipo de cada toma. Las extracciones de media mañana y madrugada se registran u omiten por separado. Marcar «No se hizo» no agrega un registro al diario.
 - En **Diario**, filtrá por cuidado y tocá un registro para editarlo o eliminarlo.
 - En **Calendario**, usá las flechas para cambiar de mes. Un punto bajo el número indica que hay registros. Tocá una fecha para ver sus cuidados y **Hoy** para volver al día actual.
+- En **Datos** o desde **Hoy → Estadísticas**, consultá el gráfico diario y compará períodos de 7, 15 o 30 días.
 - Desde el ícono de perfil en **Hoy** podés cambiar el intervalo, completar el perfil y activar avisos locales. Los horarios son orientativos. Android puede demorar las notificaciones.
+
+### Estadísticas y evolución
+
+Elegí la cantidad de días y usá las flechas junto a las fechas para recorrer períodos anteriores. Tocá el nombre del indicador o una fila de la comparación para cambiar el gráfico. Para consultar un día, tocá una barra, deslizá el dedo o usá las flechas inferiores. Tocá la fecha bajo el gráfico para abrir ese día en el calendario. Con **Atrás** volvés al gráfico.
+
+La tabla compara los registros del período elegido con los de los días inmediatamente anteriores. Mirá **Días con datos** antes de comparar, sobre todo cuando una semana tiene menos anotaciones o incluye el día en curso. Un guion indica que faltan datos. La información se calcula en el celular.
+
+- **Tomas** incluye pecho y mamadera por separado. Los ml tomados corresponden a las mamaderas. El intervalo medio se calcula desde el fin de una toma hasta el inicio de la siguiente.
+- **Extracciones** muestra la cantidad de sesiones y los ml extraídos. Una extracción de 0 ml cuenta como sesión.
+- **Pañales** cuenta cada cambio una vez. Un cambio con ambos contenidos aparece en los dos desgloses.
 
 ### Widget de Android
 

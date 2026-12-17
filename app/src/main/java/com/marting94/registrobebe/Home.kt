@@ -104,9 +104,17 @@ fun Home(data: Journal, plan: Plan, now: Long, model: JournalModel, go: (Tab) ->
                 }
             }
         }
-        Spacer(Modifier.height(20.dp))
-        Heading("Resumen de hoy")
         Spacer(Modifier.height(12.dp))
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically) {
+            Heading("Resumen de hoy")
+            TextButton(onClick = { go(Tab.STATS) }) {
+                Symbol(Glyph.CHART, 18)
+                Spacer(Modifier.width(5.dp))
+                Text("Estadísticas")
+            }
+        }
+        Spacer(Modifier.height(4.dp))
         Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
             Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 val pumps = today.filter { it.kind == Kind.PUMP }

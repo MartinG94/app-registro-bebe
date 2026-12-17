@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -175,7 +176,7 @@ class JournalModel(application: Application, private val state: SavedStateHandle
 
 enum class Tab(val title: String, val glyph: Glyph) {
     HOME("Hoy", Glyph.HOME), PLAN("Plan", Glyph.CLOCK), HISTORY("Diario", Glyph.BOOK),
-    CALENDAR("Calendario", Glyph.CALENDAR)
+    CALENDAR("Calendario", Glyph.CALENDAR), STATS("Datos", Glyph.CHART)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -184,6 +185,8 @@ private fun App(model: JournalModel) {
     val data = model.journal
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     var calendarDay by rememberSaveable { mutableStateOf<Long?>(null) }
+    var calendarFromStats by rememberSaveable { mutableStateOf(false) }
+    val statsState = rememberSaveableStateHolder()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(model.quickRequest, model.busy, data) {
@@ -212,15 +215,21 @@ private fun App(model: JournalModel) {
             model.notice = null
         }
     }
-    BackHandler(tab != Tab.HOME && model.sheet == null) { tab = Tab.HOME }
+    BackHandler(tab != Tab.HOME && model.sheet == null) {
+        tab = if (tab == Tab.CALENDAR && calendarFromStats) Tab.STATS else Tab.HOME
+        calendarFromStats = false
+    }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val compact = maxWidth.value / LocalDensity.current.fontScale < 344
+                val compact = maxWidth.value / LocalDensity.current.fontScale < 380
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
                     Tab.entries.forEach { item ->
-                        NavigationBarItem(selected = tab == item, onClick = { tab = item },
+                        NavigationBarItem(selected = tab == item, onClick = {
+                            calendarFromStats = false
+                            tab = item
+                        },
                             icon = { Symbol(item.glyph) }, label = {
                                 if (compact && item == Tab.CALENDAR) {
                                     Text("Mes", Modifier.semantics { contentDescription = item.title })
@@ -243,6 +252,13 @@ private fun App(model: JournalModel) {
                         Tab.PLAN -> PlanScreen(data, plan, now, model)
                         Tab.HISTORY -> History(data, now, model)
                         Tab.CALENDAR -> CalendarScreen(data, now.date(), calendarDay, model) { calendarDay = it }
+                        Tab.STATS -> statsState.SaveableStateProvider("statistics") {
+                            StatisticsScreen(data, now.date()) { day ->
+                                calendarDay = day.toEpochDay()
+                                calendarFromStats = true
+                                tab = Tab.CALENDAR
+                            }
+                        }
                     }
                 }
                 val sheet = model.sheet
