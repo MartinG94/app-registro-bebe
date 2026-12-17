@@ -59,7 +59,9 @@ data class Care(
     val plannedTo: Long? = null,
     val id: String = UUID.randomUUID().toString(),
     val photoId: String? = null,
-    val consult: Boolean = false
+    val consult: Boolean = false,
+    val milkStorage: MilkStorage? = null,
+    val milkUsed: Map<String, Int> = emptyMap()
 ) {
     val duration get() = if (segments.isEmpty()) end - start else segments.sumOf { it.duration }
     val lastSide get() = segments.lastOrNull()?.side ?: detail
@@ -118,7 +120,8 @@ data class Journal(
     val events: List<Care> = emptyList(),
     val choices: Map<Long, Choice> = emptyMap(),
     val profile: Profile = Profile(),
-    val timer: NursingTimer? = null
+    val timer: NursingTimer? = null,
+    val existingMilk: List<ExistingMilk> = emptyList()
 ) {
     val lastFeed get() = events.filter { it.kind.isFeed }.maxByOrNull { it.end }
     val lastBreast get() = events.filter { it.kind == Kind.BREAST }.maxByOrNull { it.end }

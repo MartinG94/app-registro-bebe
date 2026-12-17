@@ -59,6 +59,7 @@ fun EventRow(event: Care, model: JournalModel, today: LocalDate? = null) {
         if (event.kind == Kind.BREAST) add(event.segments.map { it.side }.distinct().joinToString(" y "))
         else add(event.detail)
         event.ml?.let { add("$it ml") }
+        event.bankLabel()?.let { add(it) }
         if (event.duration > 0) add(elapsed(event.duration))
     }.joinToString(" · ")
     Row(Modifier.fillMaxWidth().clickable { model.sheet = Sheet.Entry(event.kind, edit = event) }

@@ -22,7 +22,7 @@ private const val MAX_ROW_BYTES = 1024 * 1024
 private const val MAX_JSON_BYTES = 48 * 1024 * 1024
 private const val MAX_EVENTS = 100_000
 private const val MAGIC = 0x5242424B // RBBK
-private const val VERSION = 1
+private const val VERSION = 2
 private const val TAG_BYTES = 16
 private val backupJson = Json { encodeDefaults = true }
 
@@ -37,7 +37,7 @@ internal data class BackupContent(val createdAt: Long, val journal: Journal) {
     val photoCount get() = journal.events.count { it.photoId != null }
 }
 
-// V1 authenticates the index, each event and its optional JPEG independently. The index fixes
+// Both versions authenticate the index, each event and its optional JPEG independently. The index fixes
 // the record count. An implicit sequence number binds every record to its position in this file.
 private class BackupCipher(password: CharArray, private val header: ByteArray) {
     private val key: SecretKeySpec
@@ -105,6 +105,7 @@ internal fun Journal.writeBackup(
 ) {
     require(password.size >= MIN_BACKUP_PASSWORD && password.any { !it.isWhitespace() })
     if (events.size > MAX_EVENTS) throw BackupTooLarge()
+    require(milkError() == null)
     // Only the snapshot is paused. Resuming after a transfer must not count the intervening hours.
     val settings = copy(events = emptyList(), timer = timer?.pause(createdAt))
     settings.checkSettings()
@@ -142,8 +143,10 @@ internal fun Journal.writeBackup(
 internal fun readBackup(input: InputStream, password: CharArray, stage: (String, ByteArray) -> String): BackupContent {
     val source = DataInputStream(input)
     if (source.readInt() != MAGIC) throw InvalidBackupFile()
-    if (source.readUnsignedByte() != VERSION) throw UnknownBackupVersion()
-    val header = ByteBuffer.allocate(29).putInt(MAGIC).put(VERSION.toByte()).array()
+    val version = source.readUnsignedByte()
+    if (version !in 1..VERSION) throw UnknownBackupVersion()
+    // The original version byte is part of the authenticated data, including for 0.1.8 backups.
+    val header = ByteBuffer.allocate(29).putInt(MAGIC).put(version.toByte()).array()
     source.readFully(header, 5, 24)
     val cipher = BackupCipher(password, header)
     val checks = BackupChecks()
@@ -170,6 +173,7 @@ internal fun readBackup(input: InputStream, password: CharArray, stage: (String,
     }
     require(source.read() == -1)
     val journal = index.settings.copy(events = records.sortedByDescending { it.start })
+    require(journal.milkError() == null)
     journal.plan()
     return BackupContent(index.createdAt, journal)
 }

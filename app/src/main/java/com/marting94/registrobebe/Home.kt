@@ -21,7 +21,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-fun Home(data: Journal, plan: Plan, now: Long, model: JournalModel, go: (Tab) -> Unit) {
+fun Home(data: Journal, plan: Plan, now: Long, model: JournalModel, openMilk: () -> Unit, go: (Tab) -> Unit) {
     val date = now.date()
     val today = remember(data, date) { data.today(date) }
     val next = plan.next
@@ -105,6 +105,8 @@ fun Home(data: Journal, plan: Plan, now: Long, model: JournalModel, go: (Tab) ->
             }
         }
         Spacer(Modifier.height(12.dp))
+        MilkShortcut(remember(data) { data.milkBank().total }, openMilk)
+        Spacer(Modifier.height(8.dp))
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             itemVerticalAlignment = Alignment.CenterVertically) {
             Heading("Resumen de hoy")

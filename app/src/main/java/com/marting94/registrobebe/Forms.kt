@@ -47,7 +47,7 @@ private fun DayButton(date: LocalDate?, label: String, modifier: Modifier, chang
 }
 
 @Composable
-private fun Moment(label: String, time: Long, change: (Long) -> Unit) {
+internal fun Moment(label: String, time: Long, change: (Long) -> Unit) {
     val context = LocalContext.current
     val value = time.local()
     Column {
@@ -66,7 +66,7 @@ private fun Moment(label: String, time: Long, change: (Long) -> Unit) {
 }
 
 @Composable
-private fun Field(label: String, value: String, modifier: Modifier = Modifier, numeric: Boolean = false,
+internal fun Field(label: String, value: String, modifier: Modifier = Modifier, numeric: Boolean = false,
                   change: (String) -> Unit) {
     OutlinedTextField(value = value, onValueChange = {
         if (!numeric || it.all(Char::isDigit)) change(it)
@@ -97,7 +97,16 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
     val edit = sheet.edit
     val breast = kind == Kind.BREAST
     var manual by rememberSaveable { mutableStateOf(edit != null || !breast) }
-    var detail by rememberSaveable { mutableStateOf(edit?.detail.orEmpty()) }
+    var detail by rememberSaveable { mutableStateOf(edit?.detail ?: if (sheet.fromMilk != null) "Materna" else "") }
+    var destination by rememberSaveable { mutableStateOf(edit?.milkStorage?.initial) }
+    var label by rememberSaveable { mutableStateOf(edit?.milkStorage?.label.orEmpty()) }
+    var useBank by rememberSaveable { mutableStateOf(sheet.fromMilk != null || !edit?.milkUsed.isNullOrEmpty()) }
+    var selected by rememberSaveable {
+        val previous = edit?.milkUsed.orEmpty()
+        mutableStateOf(sheet.fromMilk?.let { mapOf(it to "") } ?: previous.mapValues {
+            if (previous.size == 1) "" else it.value.toString()
+        })
+    }
     var ml by rememberSaveable { mutableStateOf(edit?.ml?.toString().orEmpty()) }
     var note by rememberSaveable { mutableStateOf(edit?.note.orEmpty()) }
     var consult by rememberSaveable { mutableStateOf(edit?.consult ?: false) }
@@ -111,7 +120,9 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
     val original = edit?.segments.orEmpty()
     val multiple = original.size > 1
     var resetSegments by rememberSaveable { mutableStateOf(false) }
-    var error by remember(detail, ml, start, end, split, resetSegments) { mutableStateOf<String?>(null) }
+    var error by remember(detail, ml, start, end, split, resetSegments, destination, useBank, selected) {
+        mutableStateOf<String?>(null)
+    }
     val preserve = multiple && !resetSegments
     val slot = sheet.slot?.takeIf { linked }
 
@@ -151,6 +162,20 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
     }
     if (kind.hasVolume) Field(if (kind == Kind.PUMP) "Total extraído (ml)" else "Cantidad (ml)", ml,
         numeric = true) { ml = it }
+    val stored = if (kind == Kind.PUMP) destination?.let {
+        MilkStorage(it, label.trim(), edit?.milkStorage?.changes.orEmpty())
+    } else null
+    if (kind == Kind.PUMP) {
+        MilkDestination(destination, { destination = it }, label, { label = it },
+            edit?.milkStorage?.takeIf { it.changes.isNotEmpty() })
+    }
+    val maternal = kind == Kind.BOTTLE && detail == "Materna"
+    val bank = remember(data, edit?.id, maternal) { if (maternal) data.milkBank(edit?.id) else null }
+    val portions = if (bank != null && useBank) bank.portions(ml.toIntOrNull() ?: 0, selected) else emptyMap()
+    if (bank != null && (bank.available.isNotEmpty() || useBank)) {
+        MilkSource(bank, start, ml.toIntOrNull() ?: 0, useBank, { useBank = it },
+            selected, portions) { selected = it }
+    }
     Moment(if (kind == Kind.DIAPER) "Fecha y hora" else "Inicio", start) {
         val same = start == end
         start = it
@@ -196,18 +221,31 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
         val value = (edit ?: Care(kind, start, slot = slot?.key, plannedFrom = slot?.from, plannedTo = slot?.to))
             .copy(start = start, end = if (kind == Kind.DIAPER) start else end, ml = ml.toIntOrNull(),
                 detail = detail, note = note.trim(), color = color.trim(), consistency = consistency.trim(),
-                segments = parts, photoId = sheet.photoId, consult = consult)
+                segments = parts, photoId = sheet.photoId, consult = consult, milkStorage = stored, milkUsed = portions)
         error = value.error(System.currentTimeMillis())
-        if (error == null) model.save(data.record(value), "Registro guardado")
+        if (error == null && maternal && useBank && portions.isEmpty()) error = "Elegí al menos un recipiente del banco."
+        if (error == null && portions.any { it.value <= 0 }) error = "Asigná ml a cada recipiente elegido o quitá el que no usaste."
+        val next = data.record(value)
+        if (error == null) error = next.milkChangeError(data)
+        if (error == null) model.save(next, when {
+            edit != null && (stored != null || portions.isNotEmpty() || edit.bankLabel() != null) -> "Registro y banco actualizados"
+            stored != null -> "Se guardaron ${value.ml} ml en ${stored.place.title.lowercase()}"
+            portions.isNotEmpty() -> "Se descontaron ${value.ml} ml del banco"
+            else -> "Registro guardado"
+        })
     }
     if (edit != null) {
         TextButton(onClick = { deleting = true }, modifier = Modifier.fillMaxWidth()) {
             Text("Eliminar registro", color = MaterialTheme.colorScheme.error)
         }
-        if (deleting) Confirm("¿Eliminar registro?",
-            if (edit.photoId != null) "También se eliminará la foto guardada en la app."
-            else "Se quitará del diario y se actualizará el plan.",
+        if (deleting) Confirm("¿Eliminar registro?", buildString {
+            append("Se quitará del diario y se actualizará el plan.")
+            if (edit.photoId != null) append(" También se eliminará la foto guardada en la app.")
+            if (edit.milkUsed.isNotEmpty()) append(" Se devolverán ${edit.ml} ml a sus recipientes.")
+            if (edit.milkStorage != null) append(" También se quitará su recipiente del banco.")
+        },
             "Eliminar", { deleting = false }) {
+            deleting = false
             model.save(data.copy(events = data.events - edit), "Registro eliminado")
         }
     }

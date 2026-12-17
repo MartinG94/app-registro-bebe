@@ -21,6 +21,7 @@ La pregunta principal al abrir la app es «¿Cuándo terminó de comer y cuándo
 | F8 · Estadísticas y evolución | Ver la actividad por día y comparar períodos de 7, 15 o 30 días. La evaluación describe diferencias entre registros, sin interpretar la salud del bebé. |
 | F9 · Consulta pediátrica e informes | Reunir registros para una consulta y generar un PDF del período elegido. |
 | F10 · Copias de seguridad | Conservar el diario con fotos y ajustes en un archivo protegido por contraseña. Permitir restaurarlo en otro celular y programar recordatorios. |
+| F11 · Banco de leche materna | Guardar todo el volumen de una extracción en un solo destino. Elegir los recipientes usados en cada mamadera y descontar los ml al guardar. |
 
 La ficha es una referencia personal para organizar horarios. El original y sus datos identificatorios quedan fuera del repositorio. Las metas impresas y los consejos clínicos no se convierten en diagnósticos, límites ni alertas de salud.
 
@@ -32,6 +33,7 @@ La ficha es una referencia personal para organizar horarios. El original y sus d
 | Registrar **Pecho** | Elegir izquierdo o derecho. Iniciar, pausar, reanudar, cambiar de lado y finalizar. Recuperar el cronómetro al volver. También se puede cargar a mano, con un cambio de lado. |
 | Registrar **Mamadera** | Elegir leche materna o fórmula, ingresar los ml tomados y confirmar inicio y fin. Si también hubo pecho, guardar dos tomas. |
 | Registrar **Extracción** | Indicar izquierdo, derecho o ambos, inicio, fin y volumen total en ml. Puede vincularse a un turno o quedar libre. Se admite registrar 0 ml. |
+| Abrir **Banco de leche** desde **Hoy** | Consultar los ml por ubicación y los recipientes ordenados por fecha de extracción. Cargar una reserva, preparar el registro de una mamadera, trasladar un recipiente, descartar leche o consultar los movimientos. |
 | Registrar **Pañal** | Elegir pis, caca o ambos. Fecha y hora editables. Color, consistencia y nota opcionales. |
 | Consultar el **Diario** | Ver los eventos en orden inverso de inicio real, filtrarlos por tipo y abrir uno para corregirlo o eliminarlo con confirmación. Todos admiten una nota. |
 | Consultar **Calendario** | Recorrer los meses, identificar los días con registros y seleccionar una fecha para ver, corregir o eliminar sus eventos. |
@@ -52,7 +54,7 @@ El diario se guarda en el celular. Descargar otra APK no transfiere el diario. D
 ### Más adelante
 
 - Web y sincronización entre dispositivos. Cada cuidador tendrá su propia cuenta y figurará por nombre en el registro. Habrá que definir invitaciones, permisos, conflictos y el tratamiento de las correcciones y bajas sin conexión.
-- Quedan fuera de esta entrega el banco de leche, peso y crecimiento, objetivos clínicos, sueño, medicación, otros cuidados, múltiples bebés y uso institucional.
+- Quedan fuera de esta entrega el cálculo de vencimientos, peso y crecimiento, objetivos clínicos, sueño, medicación, otros cuidados, múltiples bebés y uso institucional.
 
 ## 4. Cómo se calcula el plan
 
@@ -105,6 +107,13 @@ Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se
 | RN-25 | La app verifica la contraseña, el contenido completo y las fotos antes de mostrar la fecha de la copia y las cantidades. Cancelar, ingresar otra contraseña, abrir un archivo incompleto o fallar al escribir el diario conserva el estado anterior. | F10 |
 | RN-26 | Restaurar requiere confirmar el reemplazo del diario completo. Se recalculan el plan, las estadísticas, el widget y los avisos. Los permisos de Android y los widgets instalados corresponden a cada celular. No se fusionan diarios. | F10, criterio de implementación |
 | RN-27 | El recordatorio se ofrece desactivado, cada 7 o cada 30 días. Guardar o restaurar reinicia el plazo. El aviso abre Copias de seguridad y funciona independientemente de las notificaciones del plan, sujeto al permiso de Android. | F10, criterio de implementación |
+| RN-28 | Cada extracción tiene un solo destino. Uso inmediato deja el volumen fuera del banco. Heladera o Freezer genera un recipiente por el total positivo a la hora de fin real. La etiqueta es opcional. | F11 |
+| RN-29 | Una reserva manual ingresa con su fecha de extracción, volumen y ubicación. No agrega un cuidado, no cumple turnos y no afecta las estadísticas. Las extracciones anteriores a la actualización conservan sus datos sin generar reservas. | F11, criterio de implementación |
+| RN-30 | Solo una mamadera de leche materna puede usar el banco. La persona elige uno o más recipientes existentes al inicio de la toma. Cada porción debe ser positiva, caber en el saldo correspondiente y, junto a las demás, sumar los ml de la mamadera. | F11 |
+| RN-31 | La toma y sus porciones se guardan juntas. Al editar una toma se liberan sus porciones para calcular el nuevo reparto. Eliminarla devuelve esas cantidades al saldo de cada recipiente. Cancelar deja los saldos intactos. | F11 |
+| RN-32 | Un traslado cambia de ubicación todo el saldo y conserva la fecha de extracción. Un descarte resta parte o todo el saldo sin contar como toma. Se puede deshacer el último traslado o descarte del recipiente. | F11, criterio de implementación |
+| RN-33 | No se puede eliminar un origen con porciones o movimientos vinculados, reducir su volumen por debajo de lo utilizado y descartado ni fecharlo después de su primer uso o movimiento. | F11, criterio de implementación |
+| RN-34 | La copia guarda las reservas, los destinos, los movimientos y las porciones. Al restaurar se comprueban las referencias y los saldos antes de reemplazar los datos del celular. Las copias de la versión 0.1.8 dejan el banco vacío. | F10, F11 |
 
 **Ejemplo.** Una toma de las 08:00 termina a las 08:25. La ventana siguiente es 10:55–11:25 e incluye la extracción de media mañana. Si se pospone el aviso a las 10:55, se programa de nuevo para las 11:05 y la ventana sigue siendo 10:55–11:25. Si se corrige el fin a las 08:50, ambas acciones pasan a 11:20–11:50. Si se omite la extracción, la toma sigue pendiente. Si el fin real es a las 00:10, la próxima ventana cae a las 02:40–03:10 del mismo día.
 
@@ -128,13 +137,19 @@ Desde el Diario se proponen los últimos 7 días, ampliados hasta el pendiente m
 
 La app guarda la vista previa en su caché privada. Al cerrarla elimina el archivo salvo que se haya abierto el menú para compartir. En ese caso lo conserva para que la aplicación elegida pueda leerlo. Al iniciar la app o generar otro PDF se eliminan los informes temporales de más de 24 horas.
 
+### Banco de leche
+
+El saldo del recipiente se obtiene restando del volumen inicial las porciones de las mamaderas y los descartes. Los recipientes con saldo positivo se ordenan del más antiguo al más reciente. Los vacíos se pueden consultar en Movimientos. La ubicación indica dónde se registró la leche. La app no evalúa su conservación.
+
+Para una mamadera de 130 ml se eligen una bolsa con 80 ml y un frasco con 120 ml. La app propone 80 ml y 50 ml, en orden de selección. Si se ingresan 60 ml para la bolsa y se deja el otro campo vacío, propone 70 ml para el frasco. Al guardar queda una sola toma, con un saldo de 20 ml en la bolsa y 50 ml en el frasco.
+
 ### Transferir el diario
 
 La app genera un archivo cifrado temporal en su caché privada y lo entrega al destino que elige la persona. El nombre sugerido solo contiene el nombre de la app y el momento de creación. Los permisos, los avisos pospuestos, las capturas sin guardar, la caché de PDF y las fechas de recordatorios del dispositivo anterior quedan fuera de la copia.
 
 Al restaurar, cada foto recibe un identificador nuevo para que pueda coexistir con las fotos anteriores. La app comprueba el archivo y solicita confirmación. Una transacción de SQLite reemplaza los registros y verifica que puedan volver a leerse antes de confirmar los cambios. Una vez confirmados, se eliminan las fotos que quedaron sin referencias. Si la app se interrumpe, en el próximo inicio se conservan las fotos asociadas al diario persistido.
 
-El formato `.rbb` versión 1 usa una cabecera `RBBK`, versión, sal aleatoria de 16 bytes y un prefijo aleatorio de 8 bytes. La clave de 256 bits se deriva con PBKDF2-HMAC-SHA256 y 600 000 iteraciones. Cada bloque se cifra con AES-GCM, etiqueta de 128 bits, cabecera autenticada y un valor único formado por el prefijo y un contador de 32 bits que comienza en cero. Se escribe el tamaño de cada bloque cifrado en 4 bytes. Los enteros se escriben en orden de mayor a menor peso.
+La app escribe archivos `.rbb` de versión 2 y lee versiones 1 y 2. La versión 2 incorpora las reservas manuales en la configuración del diario y los datos del banco asociados a cada evento. Ambas versiones usan una cabecera `RBBK`, versión, sal aleatoria de 16 bytes y un prefijo aleatorio de 8 bytes. La clave de 256 bits se deriva con PBKDF2-HMAC-SHA256 y 600 000 iteraciones. Cada bloque se cifra con AES-GCM, etiqueta de 128 bits, cabecera autenticada y un valor único formado por el prefijo y un contador de 32 bits que comienza en cero. Se escribe el tamaño de cada bloque cifrado en 4 bytes. Los enteros se escriben en orden de mayor a menor peso.
 
 El primer bloque contiene la fecha, la configuración del diario y el número de eventos. Sigue un bloque JSON por evento y, cuando corresponde, su JPEG. Se verifica la secuencia completa y el fin del archivo. Para limitar el consumo de memoria se procesan las fotos de a una y se admiten hasta 100 000 eventos, 1 MiB por bloque JSON, 48 MiB de JSON en total y 8 MiB por foto. Los cambios incompatibles requieren una versión de formato nueva y deben conservar la lectura de versiones anteriores.
 
@@ -152,8 +167,11 @@ Un **esquema** define el intervalo y la secuencia de referencia. Un **turno** es
 | CopiaDeSeguridad | Archivo cifrado del estado del diario en una fecha. Permite reemplazar el diario completo en otro celular o en el mismo. | F10 |
 | TomaDeLeche | Una toma a pecho o una mamadera, con fin real propio. | F2, F5 |
 | SegmentoPecho | Tramo activo de una toma a pecho, con lado e inicio y fin. | F2 |
-| DetalleMamadera | Tipo de leche y volumen ingerido en una toma de mamadera. | F2 |
-| ExtraccionDeLeche | Lado, fin y volumen total obtenido, con o sin turno. | F2, F4, F5 |
+| DetalleMamadera | Tipo de leche, volumen ingerido y, si corresponde, porciones del banco. | F2, F11 |
+| ExtraccionDeLeche | Lado, fin, volumen total obtenido y destino, con o sin turno. | F2, F4, F5, F11 |
+| Recipiente | Leche de una extracción o de una reserva manual. Tiene identidad propia, etiqueta opcional, fecha, volumen inicial y ubicación. | F11 |
+| PorcionDeLeche | Ml utilizados de un recipiente concreto en una mamadera. | F11 |
+| CambioDeRecipiente | Traslado a otra ubicación o descarte de una cantidad, con fecha y motivo opcional del descarte. | F11 |
 | CambioDePanal | Evento puntual con contenido, color y consistencia. | F2, F4 pág. 2, F5 |
 
 ### Diagrama de clases
@@ -215,6 +233,23 @@ classDiagram
         lado
         finReal
         volumenTotalMl
+        destino
+    }
+    class Recipiente {
+        identificador
+        etiqueta
+        extraidaEn
+        volumenInicialMl
+        ubicacionInicial
+    }
+    class PorcionDeLeche {
+        volumenMl
+    }
+    class CambioDeRecipiente {
+        fecha
+        nuevaUbicacion
+        descarteMl
+        motivo
     }
     class CambioDePanal {
         contenido
@@ -235,10 +270,17 @@ classDiagram
     EventoDeCuidado <|-- CambioDePanal
     TomaDeLeche "1" *-- "0..*" SegmentoPecho : contiene
     TomaDeLeche "1" *-- "0..1" DetalleMamadera : detalla
+    ExtraccionDeLeche "0..1" --> "0..1" Recipiente : origina
+    Bebe "1" --> "0..*" Recipiente : tiene
+    Recipiente "1" *-- "0..*" CambioDeRecipiente : registra
+    DetalleMamadera "1" *-- "0..*" PorcionDeLeche : usa
+    PorcionDeLeche "0..*" --> "1" Recipiente : procede de
+    CopiaDeSeguridad ..> Recipiente : conserva
 ```
 
 ### Relaciones y restricciones
 
+- **Banco de leche** (F11). Un recipiente sin extracción asociada corresponde a una reserva manual. Cada mamadera puede incluir como máximo una porción por recipiente. El historial presenta juntas las porciones de una misma mamadera.
 - **Plan y ejecución** (F3–F5). El bebé sigue un esquema inicial editable. Cada turno pertenece al esquema. Una toma planificada puede tener una extracción asociada. Ambas son turnos diferentes y cada una puede cumplirse con un único evento de la clase correspondiente. Los pañales y los eventos libres no cumplen turnos.
 - **Transacción y detalle** (F2, F5). Cada tramo o detalle pertenece a una sola toma. Una toma a pecho finalizada tiene uno o más segmentos y ningún detalle de mamadera. Una mamadera tiene exactamente un detalle y ningún segmento. El cronómetro puede tener un segmento abierto durante la toma.
 - **Derivaciones**. Los turnos simultáneos sustituyen la dependencia previa del modelo anterior. El estado cumplido se deduce del vínculo con un evento. El perfil, los registros y el esquema existen aunque no se haya ingresado el nombre.
@@ -255,5 +297,7 @@ classDiagram
 | TBD-06 · Omisión | Avanzar al siguiente turno sin registrar una toma ficticia. |
 | TBD-07 · Avisos | Indicador en pantalla y notificaciones locales opcionales. |
 | TBD-08 · Detalle | Resumen de hoy, total extraído en ml, color y consistencia de pañal opcionales. |
+| Banco · Destino | Un destino por extracción, con todo el volumen. |
+| Banco · Descuento | Elegir los recipientes y descontar sus porciones al guardar la mamadera. |
 
 La distribución de la APK y la restauración en otro celular se documentan en el [README](../README.md). La sincronización y los permisos entre cuidadores pertenecen a la etapa siguiente.

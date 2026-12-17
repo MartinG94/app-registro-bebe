@@ -56,8 +56,12 @@ sealed interface Sheet {
         val slot: Slot? = null,
         val edit: Care? = null,
         val photoId: String? = edit?.photoId,
-        val captureId: String? = null
+        val captureId: String? = null,
+        val fromMilk: String? = null
     ) : Sheet
+    data class Container(val id: String) : Sheet
+    data class Reserve(val id: String? = null) : Sheet
+    data class Discard(val id: String) : Sheet
     data class Pick(val slot: Slot) : Sheet
     data class Start(val slot: Slot) : Sheet
     data object Settings : Sheet
@@ -168,6 +172,9 @@ class JournalModel(application: Application, private val state: SavedStateHandle
     fun save(next: Journal, message: String? = null, close: Boolean = true) {
         val previous = journal ?: return
         if (busy) return
+        if (previous.events !== next.events || previous.existingMilk !== next.existingMilk) {
+            next.milkChangeError(previous)?.let { error = it; return }
+        }
         busy = true
         viewModelScope.launch {
             runCatching { withContext(Dispatchers.IO) {
@@ -209,6 +216,7 @@ private fun App(model: JournalModel) {
     var calendarDay by rememberSaveable { mutableStateOf<Long?>(null) }
     var calendarFromStats by rememberSaveable { mutableStateOf(false) }
     var consultation by rememberSaveable { mutableStateOf(false) }
+    var milk by rememberSaveable { mutableStateOf(false) }
     var reportStart by rememberSaveable { mutableStateOf<Long?>(null) }
     var reportEnd by rememberSaveable { mutableStateOf<Long?>(null) }
     fun openConsultation(start: LocalDate? = null, end: LocalDate? = null) {
@@ -231,6 +239,7 @@ private fun App(model: JournalModel) {
             model.error = "Hay un formulario abierto. Guardalo o cerralo antes de usar otro acceso."
         } else {
             tab = Tab.HOME
+            milk = false
             model.handleShortcut(request)
         }
     }
@@ -249,14 +258,15 @@ private fun App(model: JournalModel) {
             model.notice = null
         }
     }
-    BackHandler(tab != Tab.HOME && model.sheet == null && !consultation && !model.backups.open) {
+    BackHandler(milk && model.sheet == null) { milk = false }
+    BackHandler(tab != Tab.HOME && model.sheet == null && !consultation && !milk && !model.backups.open) {
         tab = if (tab == Tab.CALENDAR && calendarFromStats) Tab.STATS else Tab.HOME
         calendarFromStats = false
     }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            if (!consultation && !model.backups.open) BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (!consultation && !milk && !model.backups.open) BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val compact = maxWidth.value / LocalDensity.current.fontScale < 380
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
                     Tab.entries.forEach { item ->
@@ -283,10 +293,12 @@ private fun App(model: JournalModel) {
                 Box(Modifier.widthIn(max = 620.dp).fillMaxSize()) {
                     if (model.backups.open) {
                         BackupScreen(data, model)
+                    } else if (milk) {
+                        MilkBankScreen(data, model) { milk = false }
                     } else if (consultation) {
                         ConsultationScreen(data, model, now.date(), reportStart, reportEnd) { consultation = false }
                     } else when (tab) {
-                        Tab.HOME -> Home(data, plan, now, model) { tab = it }
+                        Tab.HOME -> Home(data, plan, now, model, { milk = true }) { tab = it }
                         Tab.PLAN -> PlanScreen(data, plan, now, model)
                         Tab.HISTORY -> History(data, now, model) { openConsultation() }
                         Tab.CALENDAR -> CalendarScreen(data, now.date(), calendarDay, model) { calendarDay = it }
@@ -312,6 +324,9 @@ private fun App(model: JournalModel) {
                                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
                                 when (sheet) {
                                     is Sheet.Entry -> EntryForm(sheet, data, model)
+                                    is Sheet.Container -> ContainerForm(sheet.id, data, model)
+                                    is Sheet.Reserve -> ReserveForm(sheet.id, data, model)
+                                    is Sheet.Discard -> DiscardForm(sheet.id, data, model)
                                     is Sheet.Pick -> PickFeed(sheet.slot, data, model)
                                     is Sheet.Start -> StartTimer(sheet.slot, data, model)
                                     Sheet.Settings -> SettingsForm(data, model)

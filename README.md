@@ -15,12 +15,25 @@ El diario y las copias locales funcionan sin internet ni cuentas. La descarga de
 ## Uso
 
 - En **Hoy**, tocá el cuidado que quieras anotar. Podés usar el cronómetro para pecho o ingresar la hora manualmente. Si hubo pecho y mamadera, guardá dos tomas.
+- En **Hoy → Banco de leche**, consultá los ml guardados en la heladera y el freezer. Podés filtrar los recipientes por ubicación y ver todos los movimientos.
 - En **Plan**, elegí el tipo de cada toma. Las extracciones de media mañana y madrugada se registran u omiten por separado. Marcar «No se hizo» no agrega un registro al diario.
 - En **Diario**, filtrá por cuidado y tocá un registro para editarlo o eliminarlo.
 - En **Diario → Consulta**, revisá lo que querés preguntarle al pediatra y prepará un informe PDF.
 - En **Calendario**, usá las flechas para cambiar de mes. Un punto bajo el número indica que hay registros. Tocá una fecha para ver sus cuidados y **Hoy** para volver al día actual.
 - En **Datos** o desde **Hoy → Estadísticas**, consultá el gráfico diario y compará períodos de 7, 15 o 30 días.
 - Desde el ícono de perfil en **Hoy** podés cambiar el intervalo, completar el perfil y activar avisos locales. Los horarios son orientativos. Android puede demorar las notificaciones.
+
+### Banco de leche
+
+1. Al registrar una **Extracción**, elegí **Heladera** o **Freezer**. Todo el volumen queda en un solo recipiente con la fecha y hora de fin de la extracción. Podés ponerle una etiqueta para identificarlo. **Uso inmediato** deja la extracción fuera del banco.
+2. Para anotar una **Mamadera** de leche **Materna**, ingresá los ml tomados y activá **Usar leche del banco**. Elegí los recipientes que usaste. También podés tocar un recipiente y elegir **Usar en mamadera**.
+3. Si elegiste varios, revisá los ml sugeridos en el orden de selección. Podés escribir una cantidad y dejar los demás campos vacíos para repartir el resto. Los ml se descuentan al guardar. Si corregís o eliminás la mamadera, se recalcula lo que queda en cada recipiente.
+
+Por ejemplo, si tenés 120 ml en un frasco y 80 ml en una bolsa, podés registrar una sola mamadera de 130 ml con 70 ml del frasco y 60 ml de la bolsa. Quedarán 50 ml y 20 ml respectivamente.
+
+Tocá un recipiente para trasladar todo el saldo a otra ubicación o descartar una parte o la totalidad. En **Movimientos** podés revisar los ingresos, las mamaderas, los traslados y los descartes. Desde ahí podés abrir incluso un recipiente vacío y deshacer su último traslado o descarte. La app lleva las cantidades y las fechas sin evaluar el estado de la leche ni calcular vencimientos.
+
+**Al actualizar**, las extracciones anteriores quedan fuera del banco. Si todavía tenés toda la leche de una extracción, podés editarla y elegir su destino. Para agregar solo lo que te queda o cargar leche sin una extracción en el diario, usá **Cargar reserva**. Elegí una sola de estas opciones para cada recipiente y evitá contar la misma leche dos veces.
 
 ### Copias de seguridad
 
@@ -30,7 +43,9 @@ Entrá en **Hoy → Perfil y ajustes → Copias de seguridad**. Si editaste el p
 2. Tocá **Preparar copia** y después **Elegir dónde guardar**. Guardá el archivo `.rbb` en una carpeta del celular o en Google Drive si aparece en el selector de Android. Esperá el mensaje de confirmación. Si elegís Drive, verificá la subida desde Drive.
 3. Conservá otra copia fuera del celular para poder recuperarla si perdés el equipo. Para comprobarla, abrila desde **Restaurar una copia**, ingresá la contraseña, tocá **Verificar copia** y cancelá al ver el resumen.
 
-La copia incluye perfil, ajustes, plan, omisiones, registros, notas, marcas de consulta y fotos. Si hay una toma en curso, se conserva en pausa con el tiempo acumulado hasta la copia. La toma original continúa. Los informes PDF se pueden volver a generar desde el diario.
+La copia incluye perfil, ajustes, plan, omisiones, registros, notas, marcas de consulta, fotos y el banco de leche con sus movimientos. Si hay una toma en curso, se conserva en pausa con el tiempo acumulado hasta la copia. La toma original continúa. Los informes PDF se pueden volver a generar desde el diario.
+
+Desde la versión 0.1.9 podés abrir tanto las copias nuevas como las de la 0.1.8. **Restaurar una copia anterior al banco de leche deja el banco vacío**. Antes de confirmar, revisá también los ml de la copia y del celular.
 
 **Para restaurar**, instalá la app en el celular de destino, abrí **Restaurar una copia**, elegí el archivo y verificá la contraseña. Revisá la fecha y las cantidades de registros y fotos. **Restaurar esta copia → Reemplazar** sustituye el diario completo del celular de destino. Si querés conservar lo que ya había, cancelá y hacé otra copia primero. El permiso de notificaciones y el widget se configuran en cada celular.
 
