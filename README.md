@@ -6,9 +6,17 @@ Diario para Android que funciona sin conexión en un solo celular. Permite regis
 
 ## Instalar y actualizar
 
-1. En un celular con Android 8.0 o posterior, iniciá sesión en GitHub con una cuenta que tenga acceso a este repositorio privado.
-2. Abrí el enlace de descarga y elegí `RegistroBebe.apk`. Si Android lo solicita, autorizá la instalación desde el navegador utilizado.
-3. Para actualizar, instalá la nueva APK sobre la anterior. **No desinstales la app ni borres sus datos** si querés conservar el diario.
+**Primera instalación o versión 0.1.10 y anteriores.** En Android 8.0 o posterior, [descargá la APK oficial](https://github.com/MartinG94/app-registro-bebe/releases/latest/download/RegistroBebe.apk) y abrila. El repositorio es público. Si Android lo solicita, autorizá la instalación desde el navegador que usaste. Instalá la APK sobre la anterior. **No desinstales la app ni borres sus datos** si querés conservar el diario.
+
+**Desde la versión 0.1.11** podés actualizar desde la app.
+
+1. Entrá en **Hoy → Perfil y ajustes**. Debajo de **Copias de seguridad** vas a encontrar la versión instalada. Si cambiaste los ajustes, guardalos primero.
+2. Tocá **Buscar actualizaciones**. La app consulta la última versión estable en GitHub únicamente cuando lo pedís. Podés saltear versiones intermedias.
+3. Si hay una versión nueva, revisá el número y el tamaño. Tocá **Descargar** o elegí **Más tarde**. Se comprueban el tamaño, el SHA-256, la identidad de la aplicación, la versión y el certificado de firma.
+4. Si ves **Abrir ajustes**, habilitá en Android **Permitir desde esta fuente** para Registro Bebé y volvé a la app. Este permiso es independiente del que usaste para instalar desde el navegador.
+5. Tocá **Instalar** y confirmá la actualización en el instalador de Android. Podés cancelar y seguir usando la versión actual. Si Android cierra la app, abrila de nuevo y revisá la versión en **Perfil y ajustes**.
+
+Si falla la búsqueda, revisá la conexión y probá más tarde. Si la APK no pasa las verificaciones, la app bloquea la instalación. También podés usar el enlace oficial de arriba. La app no envía registros, fotos ni copias al buscar o descargar una actualización.
 
 El diario y las copias locales funcionan sin internet ni cuentas. La descarga de una actualización requiere conexión. Para cambiar de celular, guardá una copia de seguridad y restaurala en el nuevo dispositivo. La app no sincroniza los celulares.
 
@@ -117,10 +125,12 @@ Para validar en Windows, con el JDK y el SDK configurados, ejecutá lo siguiente
 .\gradlew.bat testDebugUnitTest lintDebug assembleDebug
 ```
 
-La APK de desarrollo queda en `app/build/outputs/apk/debug/app-debug.apk`. Usa el sufijo `.debug` y un diario independiente para no afectar la instalación de uso diario.
+La APK de desarrollo queda en `app/build/outputs/apk/debug/app-debug.apk`. Usa el sufijo `.debug` y un diario independiente para no afectar la instalación de uso diario. La actualización desde GitHub requiere la aplicación con la firma oficial.
 
 ## Publicación
 
 El [flujo de GitHub Actions](.github/workflows/android.yml) ejecuta pruebas, análisis, compilación y firma con cada envío a `main`. Si pasa las verificaciones, publica en GitHub Releases la APK y su SHA-256. El número de ejecución da la versión `0.1.N` y el código de versión `N`. La descarga estable apunta a la última publicación.
+
+El actualizador lee [la última publicación de GitHub](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) y espera la etiqueta `v0.1.N`, el archivo `RegistroBebe.apk` y su campo `digest` con SHA-256. Antes de cambiar esa convención, el repositorio o el certificado hay que distribuir una versión compatible con el cambio.
 
 La firma usa los secretos del repositorio `REGISTRO_KEYSTORE` (PKCS12 en Base64, alias `registro`) y `REGISTRO_PASSWORD`. El flujo comprueba la huella del certificado antes de publicar. Conservá una copia segura de la clave y su contraseña fuera de Git. Cambiar de firma impide actualizar directamente las instalaciones anteriores.

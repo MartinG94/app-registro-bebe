@@ -75,6 +75,7 @@ class JournalModel(application: Application, private val state: SavedStateHandle
     val reports = ReportFiles(application)
     private val backupFiles = BackupFiles(application, photos)
     internal val backups = BackupController(this, store, backupFiles)
+    internal val updates = UpdateController(viewModelScope, application)
     var journal by mutableStateOf<Journal?>(null)
         private set
     var busy by mutableStateOf(false)
@@ -87,6 +88,7 @@ class JournalModel(application: Application, private val state: SavedStateHandle
         get() = activeSheet
         set(value) {
             val before = activeSheet as? Sheet.Entry
+            if (activeSheet == Sheet.Settings && value != Sheet.Settings) updates.close()
             val after = value as? Sheet.Entry
             activeSheet = value
             state["entry"] = after?.let { Json.encodeToString(it) }
@@ -111,6 +113,7 @@ class JournalModel(application: Application, private val state: SavedStateHandle
                         photos.recover(it, draft)
                         reports.removeExpired()
                         backupFiles.clean()
+                        runCatching { updates.clean() }
                     }
                 }
             }.onSuccess {

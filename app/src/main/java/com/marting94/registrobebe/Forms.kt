@@ -274,7 +274,8 @@ fun SettingsForm(data: Journal, model: JournalModel) {
         Spacer(Modifier.width(8.dp))
         Text("Copias de seguridad")
     }
-    if (edited) Hint("Guardá los ajustes antes de abrir las copias de seguridad.")
+    if (edited) Hint("Guardá los ajustes antes de abrir las copias o buscar actualizaciones.")
+    UpdateButton(model.updates, enabled = !model.busy && !edited)
     Field("Nombre o apodo", name) { name = it }
     val date = birth.takeIf { it.isNotEmpty() }?.let { LocalDate.parse(it) }
     Hint("Fecha de nacimiento")

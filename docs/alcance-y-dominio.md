@@ -23,6 +23,7 @@ La pregunta principal al abrir la app es «¿Cuándo terminó de comer y cuándo
 | F10 · Copias de seguridad | Conservar el diario con fotos y ajustes en un archivo protegido por contraseña. Permitir restaurarlo en otro celular y programar recordatorios. |
 | F11 · Banco de leche materna | Guardar todo el volumen de una extracción en un solo destino. Elegir los recipientes usados en cada mamadera y descontar los ml al guardar. |
 | F12 · Peso y crecimiento | Cargar peso en gramos y mostrar también kg. Registrar talla y perímetro cefálico. Consultar evolución, medidas al nacer, diferencias y referencias opcionales de la OMS para bebés nacidos a término. Incluir en el PDF los controles del período con sus variaciones. |
+| F13 · Actualizaciones | Buscar versiones solo a pedido desde Ajustes. Descargar la APK en la app, verificar la firma y dejar que la persona confirme la instalación en Android. |
 
 La ficha es una referencia personal para organizar horarios. El original y sus datos identificatorios quedan fuera del repositorio. Las metas impresas y los consejos clínicos no se convierten en diagnósticos, límites ni alertas de salud.
 
@@ -45,6 +46,7 @@ La ficha es una referencia personal para organizar horarios. El original y sus d
 | Adjuntar una foto | Tomar una foto con la cámara o elegir una de la galería. Verla ampliada, cambiarla o quitarla al editar. Se puede guardar el cuidado sin foto. |
 | Consultar el **Plan** | Elegir pecho o mamadera por turno, registrar una acción, marcarla como omitida o consultar las próximas ventanas. La extracción tiene su propio estado. |
 | Configurar | Nombre o apodo, fecha de nacimiento, intervalo mínimo y máximo, y notificaciones locales opcionales. Sin permiso siguen disponibles el indicador y el registro. |
+| Actualizar la app | Consultar la versión instalada desde Perfil y ajustes. Al tocar Buscar actualizaciones, consultar la última publicación estable en GitHub. Elegir si se descarga la APK e iniciar la actualización una vez verificada. |
 | Abrir **Copias de seguridad** | Desde Perfil y ajustes, crear una copia cifrada, verificarla y restaurarla en este u otro celular. Elegir una ubicación con el selector de Android, incluido Google Drive si está disponible. |
 | Usar el **widget** | Ver próxima toma o cronómetro, fin de la última toma y último pañal. Abrir Hoy, Pecho, Mamadera o Pañal. Se agrega desde Android o desde los ajustes si el sistema lo admite. |
 | Responder a un **aviso** | Abrir el turno para registrar la toma o la extracción. Si el aviso es solo de toma, elegir el pecho inicial desde Cronómetro. Posponer el aviso 10 minutos. |
@@ -122,6 +124,10 @@ Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se
 | RN-38 | Las curvas empiezan desactivadas. Requieren fecha de nacimiento, confirmación de nacimiento a término y elección de tabla. Desactivarlas conserva las mediciones. La comparación usa la edad en días de cada control. | F12 |
 | RN-39 | El PDF incluye el crecimiento solo por elección expresa y vuelve a pedir la selección si cambia el período. Se muestran fecha, medidas y diferencias calculadas solo dentro del período. La primera medición de cada tipo queda sin diferencia. Se omiten percentiles y tabla. | F9, F12 |
 | RN-40 | Los controles y la elección de tabla forman parte de la copia. Restaurar una copia de las versiones 0.1.8 o 0.1.9 deja los controles vacíos y las curvas desactivadas. | F10, F12 |
+| RN-41 | Consultar GitHub requiere una acción expresa. La app no busca versiones al iniciar, no programa búsquedas en segundo plano ni descarga archivos al abrir los ajustes. El diario funciona sin conexión. | F13 |
+| RN-42 | Solo se ofrece la versión estable con código mayor al instalado. Es posible saltear versiones. Se muestra la versión de destino y el tamaño antes de descargar. | F13 |
+| RN-43 | Se verifica el tamaño, el SHA-256, el identificador del paquete, el código y nombre de versión y el certificado de firma. Un error o una descarga incompleta impiden continuar con la instalación. | F13, criterio de implementación |
+| RN-44 | Tras la verificación, la persona puede aplazar la actualización. Si hace falta, la app abre los ajustes del permiso de instalación para esta fuente. Android solicita la confirmación final. El proceso no modifica el diario ni forma parte de su copia. | F13 |
 
 **Ejemplo.** Una toma de las 08:00 termina a las 08:25. La ventana siguiente es 10:55–11:25 e incluye la extracción de media mañana. Si se pospone el aviso a las 10:55, se programa de nuevo para las 11:05 y la ventana sigue siendo 10:55–11:25. Si se corrige el fin a las 08:50, ambas acciones pasan a 11:20–11:50. Si se omite la extracción, la toma sigue pendiente. Si el fin real es a las 00:10, la próxima ventana cae a las 02:40–03:10 del mismo día.
 
@@ -172,6 +178,12 @@ Al restaurar, cada foto recibe un identificador nuevo para que pueda coexistir c
 La app escribe archivos `.rbb` de versión 3 y lee versiones 1, 2 y 3. La versión 2 incorpora el banco de leche. La versión 3 agrega los controles y la tabla elegida en la configuración del diario. Los percentiles y las diferencias se recalculan al consultar los datos. Las tres versiones usan una cabecera `RBBK`, versión, sal aleatoria de 16 bytes y un prefijo aleatorio de 8 bytes. La clave de 256 bits se deriva con PBKDF2-HMAC-SHA256 y 600 000 iteraciones. Cada bloque se cifra con AES-GCM, etiqueta de 128 bits, cabecera autenticada y un valor único formado por el prefijo y un contador de 32 bits que comienza en cero. Se escribe el tamaño de cada bloque cifrado en 4 bytes. Los enteros se escriben en orden de mayor a menor peso.
 
 El primer bloque contiene la fecha, la configuración del diario y el número de eventos. Sigue un bloque JSON por evento y, cuando corresponde, su JPEG. Se verifica la secuencia completa y el fin del archivo. Para limitar el consumo de memoria se procesan las fotos de a una y se admiten hasta 100 000 eventos, 1 MiB por bloque JSON, 48 MiB de JSON en total y 8 MiB por foto. Los cambios incompatibles requieren una versión de formato nueva y deben conservar la lectura de versiones anteriores.
+
+### Actualizar desde Perfil y ajustes
+
+La app consulta [la última publicación estable de GitHub](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) sin credenciales. El único origen configurado es `MartinG94/app-registro-bebe`. La etiqueta `v0.1.N` corresponde a la versión `0.1.N` y el código entero `N`. El nombre de la APK, la URL de la versión y su huella SHA-256 deben coincidir con los datos de la publicación. Solo se permiten descargas por HTTPS desde GitHub y sus servidores de archivos autorizados.
+
+La descarga va a la caché privada. La app contrasta el certificado con el de la instalación y con la huella usada por el flujo de publicación. Antes de abrir el instalador vuelve a verificar la APK y concede acceso de lectura temporal a ese archivo. Si la app se cierra, una nueva búsqueda manual puede reutilizar el archivo verificado. No se envían datos del diario ni se guardan credenciales de GitHub. La visibilidad pública del repositorio permite consultar las versiones sin iniciar sesión.
 
 ## 5. Modelo conceptual
 
@@ -334,5 +346,7 @@ classDiagram
 | Crecimiento · Peso | Ingresar gramos y mostrar también su equivalente en kg. |
 | Crecimiento · Referencias | Curvas opcionales para nacidos a término con fecha de nacimiento y tabla de niña o niño. |
 | Crecimiento · PDF | Fechas, mediciones y variaciones del período elegido. |
+| Actualizaciones · Frecuencia | Únicamente al tocar Buscar actualizaciones en Perfil y ajustes. |
+| Actualizaciones · Instalación | Descarga dentro de la app con verificación de firma y confirmación en Android. |
 
 La distribución de la APK y la restauración en otro celular se documentan en el [README](../README.md). La sincronización y los permisos entre cuidadores pertenecen a la etapa siguiente.
