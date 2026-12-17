@@ -62,6 +62,8 @@ sealed interface Sheet {
     data class Container(val id: String) : Sheet
     data class Reserve(val id: String? = null) : Sheet
     data class Discard(val id: String) : Sheet
+    data class Measurement(val editDay: Long? = null, val atBirth: Boolean = false) : Sheet
+    data object GrowthSettings : Sheet
     data class Pick(val slot: Slot) : Sheet
     data class Start(val slot: Slot) : Sheet
     data object Settings : Sheet
@@ -172,6 +174,9 @@ class JournalModel(application: Application, private val state: SavedStateHandle
     fun save(next: Journal, message: String? = null, close: Boolean = true) {
         val previous = journal ?: return
         if (busy) return
+        if (previous.growth !== next.growth || previous.profile != next.profile) {
+            next.growthError()?.let { error = it; return }
+        }
         if (previous.events !== next.events || previous.existingMilk !== next.existingMilk) {
             next.milkChangeError(previous)?.let { error = it; return }
         }
@@ -217,6 +222,7 @@ private fun App(model: JournalModel) {
     var calendarFromStats by rememberSaveable { mutableStateOf(false) }
     var consultation by rememberSaveable { mutableStateOf(false) }
     var milk by rememberSaveable { mutableStateOf(false) }
+    var growth by rememberSaveable { mutableStateOf(false) }
     var reportStart by rememberSaveable { mutableStateOf<Long?>(null) }
     var reportEnd by rememberSaveable { mutableStateOf<Long?>(null) }
     fun openConsultation(start: LocalDate? = null, end: LocalDate? = null) {
@@ -240,6 +246,7 @@ private fun App(model: JournalModel) {
         } else {
             tab = Tab.HOME
             milk = false
+            growth = false
             model.handleShortcut(request)
         }
     }
@@ -259,14 +266,15 @@ private fun App(model: JournalModel) {
         }
     }
     BackHandler(milk && model.sheet == null) { milk = false }
-    BackHandler(tab != Tab.HOME && model.sheet == null && !consultation && !milk && !model.backups.open) {
+    BackHandler(growth && model.sheet == null) { growth = false }
+    BackHandler(tab != Tab.HOME && model.sheet == null && !consultation && !milk && !growth && !model.backups.open) {
         tab = if (tab == Tab.CALENDAR && calendarFromStats) Tab.STATS else Tab.HOME
         calendarFromStats = false
     }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            if (!consultation && !milk && !model.backups.open) BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (!consultation && !milk && !growth && !model.backups.open) BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val compact = maxWidth.value / LocalDensity.current.fontScale < 380
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
                     Tab.entries.forEach { item ->
@@ -297,13 +305,15 @@ private fun App(model: JournalModel) {
                         MilkBankScreen(data, model) { milk = false }
                     } else if (consultation) {
                         ConsultationScreen(data, model, now.date(), reportStart, reportEnd) { consultation = false }
+                    } else if (growth) {
+                        GrowthScreen(data, model) { growth = false }
                     } else when (tab) {
                         Tab.HOME -> Home(data, plan, now, model, { milk = true }) { tab = it }
                         Tab.PLAN -> PlanScreen(data, plan, now, model)
                         Tab.HISTORY -> History(data, now, model) { openConsultation() }
                         Tab.CALENDAR -> CalendarScreen(data, now.date(), calendarDay, model) { calendarDay = it }
                         Tab.STATS -> statsState.SaveableStateProvider("statistics") {
-                            StatisticsScreen(data, now.date(), ::openConsultation) { day ->
+                            StatisticsScreen(data, now.date(), ::openConsultation, { growth = true }) { day ->
                                 calendarDay = day.toEpochDay()
                                 calendarFromStats = true
                                 tab = Tab.CALENDAR
@@ -327,6 +337,8 @@ private fun App(model: JournalModel) {
                                     is Sheet.Container -> ContainerForm(sheet.id, data, model)
                                     is Sheet.Reserve -> ReserveForm(sheet.id, data, model)
                                     is Sheet.Discard -> DiscardForm(sheet.id, data, model)
+                                    is Sheet.Measurement -> MeasurementForm(sheet, data, model)
+                                    Sheet.GrowthSettings -> GrowthSettingsForm(data, model)
                                     is Sheet.Pick -> PickFeed(sheet.slot, data, model)
                                     is Sheet.Start -> StartTimer(sheet.slot, data, model)
                                     Sheet.Settings -> SettingsForm(data, model)

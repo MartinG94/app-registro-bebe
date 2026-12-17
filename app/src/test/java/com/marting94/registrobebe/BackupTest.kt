@@ -63,7 +63,7 @@ class BackupTest {
     @Test fun invalidVersionsLengthsAndFilesFailClosed() {
         val bytes = encode()
         fun read(value: ByteArray) = readBackup(value.inputStream(), password) { id, _ -> id }
-        assertThrows(UnknownBackupVersion::class.java) { read(bytes.clone().apply { this[4] = 3 }) }
+        assertThrows(UnknownBackupVersion::class.java) { read(bytes.clone().apply { this[4] = 4 }) }
         assertThrows(InvalidBackupFile::class.java) { read("not a backup".encodeToByteArray()) }
         assertThrows(IllegalArgumentException::class.java) { read(bytes.clone().apply { this[29] = 127 }) }
         assertThrows(IllegalArgumentException::class.java) { read(bytes + 42.toByte()) }

@@ -40,7 +40,7 @@ private fun StatsPeriod.range(compact: Boolean = false): String {
 
 @Composable
 fun StatisticsScreen(data: Journal, today: LocalDate, report: (LocalDate, LocalDate) -> Unit,
-                     openDay: (LocalDate) -> Unit) {
+                     openGrowth: () -> Unit, openDay: (LocalDate) -> Unit) {
     var length by rememberSaveable { mutableIntStateOf(7) }
     var offset by rememberSaveable { mutableIntStateOf(0) }
     var help by rememberSaveable { mutableStateOf(false) }
@@ -79,6 +79,8 @@ fun StatisticsScreen(data: Journal, today: LocalDate, report: (LocalDate, LocalD
                     contentDescription = "Cómo se calculan las estadísticas"
                 }) { Symbol(Glyph.INFO, 24, MaterialTheme.colorScheme.primary) }
             }
+            Spacer(Modifier.height(10.dp))
+            GrowthShortcut(data, openGrowth)
             Spacer(Modifier.height(10.dp))
             PeriodPicker(length) { length = it; offset = 0 }
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {

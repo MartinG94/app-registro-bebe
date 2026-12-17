@@ -35,7 +35,7 @@ fun Confirm(title: String, message: String, action: String, dismiss: () -> Unit,
 }
 
 @Composable
-private fun DayButton(date: LocalDate?, label: String, modifier: Modifier, change: (LocalDate) -> Unit) {
+internal fun DayButton(date: LocalDate?, label: String, modifier: Modifier, change: (LocalDate) -> Unit) {
     val context = LocalContext.current
     val value = date ?: LocalDate.now()
     OutlinedButton(onClick = {

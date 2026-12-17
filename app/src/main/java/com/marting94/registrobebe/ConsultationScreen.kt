@@ -39,6 +39,7 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
     var end by rememberSaveable { mutableStateOf(initialEnd?.let(LocalDate::ofEpochDay) ?: today) }
     var mode by rememberSaveable { mutableStateOf(ReportDetail.MARKED) }
     var identity by rememberSaveable { mutableStateOf(false) }
+    var includeGrowth by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
     var generating by remember { mutableStateOf(false) }
     var preview by rememberSaveable { mutableStateOf<String?>(null) }
@@ -90,12 +91,15 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
 
         fun changeDates(from: LocalDate, to: LocalDate) {
             if (from != start || to != end) {
+                includeGrowth = false
                 selected = emptyList()
                 start = from
                 end = to
             }
         }
         val count = period.records.size
+        val controls = remember(data.growth, start, end) { data.growth.filter { it.date in start..end } }
+        val canPreview = count > 0 || (includeGrowth && controls.isNotEmpty())
         val marked = period.records.count { it.consult }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -110,14 +114,29 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
             Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(when (count) {
-                        0 -> "Sin registros en estas fechas"
+                        0 -> "Sin cuidados en estas fechas"
                         1 -> "1 registro en el resumen"
                         else -> "$count registros en el resumen"
                     }, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                    Text(if (count == 0) "Elegí otro período." else "Incluye los totales y el resumen por día de todos los cuidados.",
+                    Text(if (count > 0) "Incluye los totales y el resumen por día de todos los cuidados."
+                        else if (controls.isNotEmpty()) "Podés preparar un informe solo de crecimiento."
+                        else "Elegí otro período.",
                         fontSize = 14.sp, lineHeight = 19.sp)
                 }
             }
+            if (controls.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .toggleable(includeGrowth, role = Role.Checkbox) { includeGrowth = it },
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = includeGrowth, onCheckedChange = null)
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text("Incluir crecimiento", fontWeight = FontWeight.SemiBold)
+                        val label = if (controls.size == 1) "1 control" else "${controls.size} controles"
+                        Hint("$label · Medidas y variaciones dentro del período.")
+                    }
+                }
+            } else if (data.growth.isNotEmpty()) Hint("No hay controles de crecimiento en este período.")
             if (count > 0) {
                 Heading("Detalle con notas")
                 Options(ReportDetail.entries.map { it.title }, mode.title) { title ->
@@ -133,6 +152,8 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
                     }
                 })
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            }
+            if (count > 0 || controls.isNotEmpty()) {
                 if (data.profile.name.isNotBlank() || data.profile.birth.isNotEmpty()) {
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         .toggleable(identity, role = Role.Checkbox) { identity = it },
@@ -150,18 +171,19 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
                         Text("Elegir fotos · ${selected.size} de ${photos.size}")
                     }
                     Hint("Solo se adjuntan las fotos que elijas. Al cambiar las fechas se borra la selección.")
-                } else Hint("No hay fotos en este período.")
+                } else if (count > 0) Hint("No hay fotos en este período.")
             }
             Spacer(Modifier.height(4.dp))
         }
         Box(Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
-            Primary("Vista previa", enabled = count > 0 && !model.busy) {
+            Primary("Vista previa", enabled = canPreview && !model.busy) {
                 generating = true
+                val checks = if (includeGrowth) controls else emptyList()
                 scope.launch {
                     val profile = data.profile.takeIf { identity }
                     runCatching {
                         withContext(Dispatchers.IO) {
-                            val report = period.report(mode, profile, selected.toSet())
+                            val report = period.report(mode, profile, selected.toSet(), checks)
                             val result = model.reports.generate(report, model.photos)
                             Triple(result.first, result.second, report.filename)
                         }

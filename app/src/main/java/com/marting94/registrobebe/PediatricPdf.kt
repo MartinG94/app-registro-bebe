@@ -30,6 +30,7 @@ internal fun ConsultationReport.writePdf(out: OutputStream, photos: PhotoStore):
         val writer = PediatricPdf(document, this)
         try {
             writer.summary()
+            writer.growth()
             writer.detail()
             writer.attachments(photos)
         } finally {
@@ -121,6 +122,7 @@ private class PediatricPdf(private val pdf: PdfDocument, private val report: Con
             paragraph(it, LEFT, ink)
             y += 4f
         }
+        if (report.recordCount == 0) return
         if (y + 248f > BOTTOM) newPage()
         val count = report.recordCount
         val coverage = if (report.dayCount == 1L) "1 día con registros"
@@ -146,6 +148,49 @@ private class PediatricPdf(private val pdf: PdfDocument, private val report: Con
             LEFT, y, 10f, muted)
         y += 22f
         dailyTable()
+    }
+
+    fun growth() {
+        if (report.growth.isEmpty()) return
+        val rowHeight = 35f
+        fun header() {
+            heading("Peso y crecimiento")
+            text("Cada cambio compara con la medida anterior del mismo tipo dentro del período.", LEFT, y + 4f, 10f, muted)
+            y += 17f
+            box(LEFT, y, WIDTH, 24f, green, 5f)
+            listOf("Fecha", "Peso", "Talla", "Perímetro cefálico").forEachIndexed { i, name ->
+                text(name, LEFT + 9f + i * 126f, y + 16f, 10f, Color.WHITE, true)
+            }
+            y += 24f
+        }
+        if (y + 68f + rowHeight * minOf(report.growth.size, 2) > BOTTOM) newPage()
+        header()
+        report.growth.forEachIndexed { index, row ->
+            if (y + rowHeight > BOTTOM) {
+                newPage()
+                header()
+            }
+            if (index % 2 == 0) box(LEFT, y, WIDTH, rowHeight, pale)
+            val check = row.check
+            text(check.date.format(reportDate), LEFT + 9f, y + 14f, 10f, green, true)
+            fun cell(column: Int, metric: GrowthMetric, change: Int?) {
+                val left = LEFT + 9f + column * 126f
+                val amount = metric.value(check)
+                val caption = when (metric) {
+                    GrowthMetric.WEIGHT -> amount?.let { " · " + kilos(it) }
+                    GrowthMetric.HEIGHT -> check.posture?.let { " · " + it.label.lowercase() }
+                    GrowthMetric.HEAD -> null
+                }
+                val label = amount?.let { metric.format(it) + caption.orEmpty() } ?: "—"
+                text(label, left, y + 14f, 10f, ink, limit = 118f)
+                if (change != null) text(metric.variation(change), left, y + 27f, 9.5f, muted)
+            }
+            cell(1, GrowthMetric.WEIGHT, row.gramsChange)
+            cell(2, GrowthMetric.HEIGHT, row.heightChange)
+            cell(3, GrowthMetric.HEAD, row.headChange)
+            y += rowHeight
+        }
+        y += 15f
     }
 
     private fun dailyTable() {

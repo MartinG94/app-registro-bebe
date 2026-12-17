@@ -22,6 +22,7 @@ La pregunta principal al abrir la app es «¿Cuándo terminó de comer y cuándo
 | F9 · Consulta pediátrica e informes | Reunir registros para una consulta y generar un PDF del período elegido. |
 | F10 · Copias de seguridad | Conservar el diario con fotos y ajustes en un archivo protegido por contraseña. Permitir restaurarlo en otro celular y programar recordatorios. |
 | F11 · Banco de leche materna | Guardar todo el volumen de una extracción en un solo destino. Elegir los recipientes usados en cada mamadera y descontar los ml al guardar. |
+| F12 · Peso y crecimiento | Cargar peso en gramos y mostrar también kg. Registrar talla y perímetro cefálico. Consultar evolución, medidas al nacer, diferencias y referencias opcionales de la OMS para bebés nacidos a término. Incluir en el PDF los controles del período con sus variaciones. |
 
 La ficha es una referencia personal para organizar horarios. El original y sus datos identificatorios quedan fuera del repositorio. Las metas impresas y los consejos clínicos no se convierten en diagnósticos, límites ni alertas de salud.
 
@@ -34,6 +35,7 @@ La ficha es una referencia personal para organizar horarios. El original y sus d
 | Registrar **Mamadera** | Elegir leche materna o fórmula, ingresar los ml tomados y confirmar inicio y fin. Si también hubo pecho, guardar dos tomas. |
 | Registrar **Extracción** | Indicar izquierdo, derecho o ambos, inicio, fin y volumen total en ml. Puede vincularse a un turno o quedar libre. Se admite registrar 0 ml. |
 | Abrir **Banco de leche** desde **Hoy** | Consultar los ml por ubicación y los recipientes ordenados por fecha de extracción. Cargar una reserva, preparar el registro de una mamadera, trasladar un recipiente, descartar leche o consultar los movimientos. |
+| Abrir **Peso y crecimiento** desde **Datos** | Anotar las medidas al nacer o en otra fecha. Ver por indicador la última medida disponible, su cambio y el gráfico interactivo. Configurar las curvas, recorrer el historial y editar o eliminar controles desde allí o desde Calendario. |
 | Registrar **Pañal** | Elegir pis, caca o ambos. Fecha y hora editables. Color, consistencia y nota opcionales. |
 | Consultar el **Diario** | Ver los eventos en orden inverso de inicio real, filtrarlos por tipo y abrir uno para corregirlo o eliminarlo con confirmación. Todos admiten una nota. |
 | Consultar **Calendario** | Recorrer los meses, identificar los días con registros y seleccionar una fecha para ver, corregir o eliminar sus eventos. |
@@ -54,7 +56,7 @@ El diario se guarda en el celular. Descargar otra APK no transfiere el diario. D
 ### Más adelante
 
 - Web y sincronización entre dispositivos. Cada cuidador tendrá su propia cuenta y figurará por nombre en el registro. Habrá que definir invitaciones, permisos, conflictos y el tratamiento de las correcciones y bajas sin conexión.
-- Quedan fuera de esta entrega el cálculo de vencimientos, peso y crecimiento, objetivos clínicos, sueño, medicación, otros cuidados, múltiples bebés y uso institucional.
+- Quedan fuera de esta entrega el cálculo de vencimientos, la edad corregida por prematuridad, los objetivos clínicos, el sueño, la medicación, otros cuidados, múltiples bebés y el uso institucional.
 
 ## 4. Cómo se calcula el plan
 
@@ -90,7 +92,7 @@ Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se
 | RN-08 | Fin igual o posterior al inicio, con fecha completa. Los tramos de pecho se ordenan sin superponerse. Un cronómetro en curso no cuenta como toma finalizada. | Derivada de F2 y F3 |
 | RN-09 | Crear, corregir, borrar, consultar y calcular funcionan sin conexión. La propagación entre dispositivos se difiere a la etapa web. | F2, F5 |
 | RN-10 | Los avisos son opcionales. Se solicita permiso al activarlos. Las acciones simultáneas comparten aviso y el plan se actualiza con los cambios. | F5 |
-| RN-11 | Un día se marca si existe al menos un evento real cuyo inicio corresponda a esa fecha local. Los turnos pendientes, las omisiones y el cronómetro sin finalizar no cuentan. Al cambiar de fecha o borrar el último evento se actualizan las marcas. | F6, derivada de RN-07 y RN-08 |
+| RN-11 | El calendario marca un día si comienza un cuidado real en esa fecha local o hay un control de crecimiento ese día. Los turnos pendientes, las omisiones y el cronómetro sin finalizar no cuentan. Corregir o eliminar registros actualiza las marcas. | F6, F12, RN-07 y RN-08 |
 | RN-12 | Se admite una foto opcional por evento. Cancelar una captura o descartar una edición conserva la foto anterior. Al guardar un reemplazo, quitar la foto o eliminar el evento se elimina la copia privada que dejó de usarse. El original de la galería se conserva. | F6, criterio de implementación |
 | RN-13 | El widget comparte los horarios y el cronómetro con Hoy y funciona sin permiso de notificaciones. Los accesos abren formularios sin guardar eventos ni reemplazar un borrador abierto. Quedan fuera del widget los nombres, fotos y notas. | F7 |
 | RN-14 | Posponer cambia solo el aviso. Se conserva la ventana original y se comprueba que todavía corresponda al mismo turno. Al completar u omitir una de dos acciones, el aviso pospuesto conserva solo la pendiente. Corregir la ventana o desactivar avisos invalida el anterior. | F7, derivada de RN-04 y RN-10 |
@@ -99,7 +101,7 @@ Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se
 | RN-17 | El intervalo se asigna al día de inicio de la segunda toma, incluso si la primera empezó antes del período. Se mide desde el último fin real hasta el inicio siguiente, sin incluir diferencias negativas. Se promedian todos los intervalos individuales con el mismo peso. | F8, criterio de implementación |
 | RN-18 | Un guion representa falta de datos. Se distingue de un cero medido o de una categoría sin casos dentro de un grupo con registros. La diferencia se expresa en las unidades del indicador cuando hay valores en ambos períodos. La pantalla muestra los días con datos y avisa cuando incluye hoy. | F8, criterio de implementación |
 | RN-19 | La marca de consulta pertenece al evento guardado y comienza desactivada, también en registros anteriores. «Ya lo consulté» quita solo esa marca. Generar un PDF conserva los pendientes. | F9, criterio de implementación |
-| RN-20 | El resumen incluye todos los eventos del período por fecha local de inicio, con ambos extremos incluidos. Usa los mismos cálculos que Datos y lista los días con registros. Se requiere al menos un evento. | F9, RN-15 a RN-18 |
+| RN-20 | El resumen incluye todos los cuidados del período por fecha local de inicio, con ambos extremos incluidos. Usa los mismos cálculos que Datos. Se requiere al menos un cuidado o un control de crecimiento seleccionado. Si solo hay controles, el PDF omite el resumen de cuidados. | F9, F12, RN-15 a RN-18 |
 | RN-21 | El detalle puede incluir los pendientes del período con sus notas (opción inicial), todos los eventos con sus notas o ninguno. El perfil es opcional y cada foto se elige expresamente entre las del período. Cambiar las fechas limpia la selección de fotos. | F9, criterio de implementación |
 | RN-22 | La generación y vista previa funcionan sin conexión. Para exportar, la persona elige una ubicación o una aplicación. Se entrega una copia del PDF y las modificaciones posteriores del diario no alteran las copias exportadas. | F9, RN-09 |
 | RN-23 | La copia contiene el perfil y sus preferencias, el plan con sus elecciones y omisiones, los eventos con tramos, notas, marcas de consulta y fotos. Un cronómetro en marcha se guarda en pausa, sin modificar la toma original. | F10, RN-08 |
@@ -114,6 +116,12 @@ Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se
 | RN-32 | Un traslado cambia de ubicación todo el saldo y conserva la fecha de extracción. Un descarte resta parte o todo el saldo sin contar como toma. Se puede deshacer el último traslado o descarte del recipiente. | F11, criterio de implementación |
 | RN-33 | No se puede eliminar un origen con porciones o movimientos vinculados, reducir su volumen por debajo de lo utilizado y descartado ni fecharlo después de su primer uso o movimiento. | F11, criterio de implementación |
 | RN-34 | La copia guarda las reservas, los destinos, los movimientos y las porciones. Al restaurar se comprueban las referencias y los saldos antes de reemplazar los datos del celular. Las copias de la versión 0.1.8 dejan el banco vacío. | F10, F11 |
+| RN-35 | Cada fecha admite un control con al menos una medida positiva. El peso se guarda en gramos enteros. Talla y perímetro se ingresan en cm con hasta un decimal y se guardan en mm. El control conserva su fecha de calendario al cambiar de zona horaria. | F12, criterio de implementación |
+| RN-36 | La fecha no puede ser futura ni anterior al nacimiento conocido. Al nacer corresponde a la fecha exacta del perfil. Si falta, la acción Al nacer guarda esa fecha en el perfil. El primer control ordinario no implica nacimiento. | F12 |
+| RN-37 | La diferencia se calcula contra la medición anterior disponible del mismo indicador. Las fechas sin ese valor se saltean. Editar o borrar un control recalcula el gráfico y las diferencias sin modificar el plan, las estadísticas de cuidados ni las reservas de leche. | F12 |
+| RN-38 | Las curvas empiezan desactivadas. Requieren fecha de nacimiento, confirmación de nacimiento a término y elección de tabla. Desactivarlas conserva las mediciones. La comparación usa la edad en días de cada control. | F12 |
+| RN-39 | El PDF incluye el crecimiento solo por elección expresa y vuelve a pedir la selección si cambia el período. Se muestran fecha, medidas y diferencias calculadas solo dentro del período. La primera medición de cada tipo queda sin diferencia. Se omiten percentiles y tabla. | F9, F12 |
+| RN-40 | Los controles y la elección de tabla forman parte de la copia. Restaurar una copia de las versiones 0.1.8 o 0.1.9 deja los controles vacíos y las curvas desactivadas. | F10, F12 |
 
 **Ejemplo.** Una toma de las 08:00 termina a las 08:25. La ventana siguiente es 10:55–11:25 e incluye la extracción de media mañana. Si se pospone el aviso a las 10:55, se programa de nuevo para las 11:05 y la ventana sigue siendo 10:55–11:25. Si se corrige el fin a las 08:50, ambas acciones pasan a 11:20–11:50. Si se omite la extracción, la toma sigue pendiente. Si el fin real es a las 00:10, la próxima ventana cae a las 02:40–03:10 del mismo día.
 
@@ -143,13 +151,25 @@ El saldo del recipiente se obtiene restando del volumen inicial las porciones de
 
 Para una mamadera de 130 ml se eligen una bolsa con 80 ml y un frasco con 120 ml. La app propone 80 ml y 50 ml, en orden de selección. Si se ingresan 60 ml para la bolsa y se deja el otro campo vacío, propone 70 ml para el frasco. Al guardar queda una sola toma, con un saldo de 20 ml en la bolsa y 50 ml en el frasco.
 
+### Peso y crecimiento
+
+Cada control tiene su propia fecha local. Por ejemplo, con 3250 g el 1 de diciembre, 3430 g el día 8 y 3730 g el día 17, la pantalla muestra 3730 g (3,730 kg), un cambio de +300 g y el peso al nacer si el nacimiento fue el día 1. Un PDF del 8 al 17 incluye solo los dos últimos valores y una sola diferencia. Si en esas fechas solo hay una talla, esa columna queda sin variación.
+
+La app utiliza los parámetros diarios L, M y S de las tablas ampliadas para niñas y niños de la OMS. En el día de nacimiento la edad es cero. El intervalo admitido es de 0 a 1856 días inclusive. Para la talla se compara longitud acostado hasta el día 730 y estatura de pie desde el día 731, siguiendo la [referencia de WHO Anthro](https://www.who.int/docs/default-source/child-growth/child-growth-standards/software/anthro-pc-manual-v322.pdf). La aplicación conserva las medidas originales y omite el percentil de talla si falta la posición o no corresponde. Si algún punto de una serie no se puede comparar, el gráfico muestra solo la evolución personal. Los controles comparables conservan su percentil al seleccionarlos.
+
+Para un valor `x` en kg o cm, la app obtiene `z = ((x/M)^L - 1) / (L*S)`, con `ln(x/M) / S` si L vale cero. En el tramo central aplica la distribución normal acumulada y redondea el percentil al entero más próximo. Fuera de P1 a P99 muestra el extremo correspondiente sin extrapolar cifras. Las referencias dibujadas son P3, P50 y P97. La app no diagnostica ni genera alertas clínicas.
+
+**Fuentes y reproducción.** OMS, Patrones de crecimiento infantil, [peso para la edad](https://www.who.int/tools/child-growth-standards/standards/weight-for-age) y [longitud o estatura para la edad](https://www.who.int/tools/child-growth-standards/standards/length-height-for-age) ([2006](https://www.who.int/publications/i/item/924154693X)), [perímetro cefálico para la edad](https://www.who.int/tools/child-growth-standards/standards/head-circumference-for-age) ([2007](https://www.who.int/publications/i/item/9789241547185)). Consulta del 17/12/2026. El [estudio multicéntrico de la OMS](https://www.who.int/tools/child-growth-standards/who-multicentre-growth-reference-study) contó con datos de Brasil, Estados Unidos, Ghana, India, Noruega y Omán. La adaptación y los cálculos corresponden a Registro Bebé.
+
+Desde la raíz del proyecto, `python tools/import_growth.py` con Python 3.10 o posterior extrae las columnas de las seis tablas originales a `app/src/main/resources/growth`. El script comprueba los días consecutivos, la precisión de los parámetros y 13 percentiles de cada fila con el redondeo de la fuente. Los archivos de referencia ya están incluidos en Git. Compilar y usar el módulo no requiere descargar las tablas.
+
 ### Transferir el diario
 
 La app genera un archivo cifrado temporal en su caché privada y lo entrega al destino que elige la persona. El nombre sugerido solo contiene el nombre de la app y el momento de creación. Los permisos, los avisos pospuestos, las capturas sin guardar, la caché de PDF y las fechas de recordatorios del dispositivo anterior quedan fuera de la copia.
 
 Al restaurar, cada foto recibe un identificador nuevo para que pueda coexistir con las fotos anteriores. La app comprueba el archivo y solicita confirmación. Una transacción de SQLite reemplaza los registros y verifica que puedan volver a leerse antes de confirmar los cambios. Una vez confirmados, se eliminan las fotos que quedaron sin referencias. Si la app se interrumpe, en el próximo inicio se conservan las fotos asociadas al diario persistido.
 
-La app escribe archivos `.rbb` de versión 2 y lee versiones 1 y 2. La versión 2 incorpora las reservas manuales en la configuración del diario y los datos del banco asociados a cada evento. Ambas versiones usan una cabecera `RBBK`, versión, sal aleatoria de 16 bytes y un prefijo aleatorio de 8 bytes. La clave de 256 bits se deriva con PBKDF2-HMAC-SHA256 y 600 000 iteraciones. Cada bloque se cifra con AES-GCM, etiqueta de 128 bits, cabecera autenticada y un valor único formado por el prefijo y un contador de 32 bits que comienza en cero. Se escribe el tamaño de cada bloque cifrado en 4 bytes. Los enteros se escriben en orden de mayor a menor peso.
+La app escribe archivos `.rbb` de versión 3 y lee versiones 1, 2 y 3. La versión 2 incorpora el banco de leche. La versión 3 agrega los controles y la tabla elegida en la configuración del diario. Los percentiles y las diferencias se recalculan al consultar los datos. Las tres versiones usan una cabecera `RBBK`, versión, sal aleatoria de 16 bytes y un prefijo aleatorio de 8 bytes. La clave de 256 bits se deriva con PBKDF2-HMAC-SHA256 y 600 000 iteraciones. Cada bloque se cifra con AES-GCM, etiqueta de 128 bits, cabecera autenticada y un valor único formado por el prefijo y un contador de 32 bits que comienza en cero. Se escribe el tamaño de cada bloque cifrado en 4 bytes. Los enteros se escriben en orden de mayor a menor peso.
 
 El primer bloque contiene la fecha, la configuración del diario y el número de eventos. Sigue un bloque JSON por evento y, cuando corresponde, su JPEG. Se verifica la secuencia completa y el fin del archivo. Para limitar el consumo de memoria se procesan las fotos de a una y se admiten hasta 100 000 eventos, 1 MiB por bloque JSON, 48 MiB de JSON en total y 8 MiB por foto. Los cambios incompatibles requieren una versión de formato nueva y deben conservar la lectura de versiones anteriores.
 
@@ -160,6 +180,7 @@ Un **esquema** define el intervalo y la secuencia de referencia. Un **turno** es
 | Concepto | Qué representa | Evidencia |
 | --- | --- | --- |
 | Bebe | Sujeto único del diario, con perfil opcional. | F2, F5 |
+| ControlDeCrecimiento | Fecha y medidas disponibles de peso, talla con posición y perímetro cefálico. Cada indicador tiene su propia serie. | F12 |
 | EsquemaDeLactancia | Referencias diarias e intervalo configurable para proyectar las ventanas. | F3–F5 |
 | TurnoPlanificado | Una toma de tipo elegible o una extracción. Distingue posición de referencia, ventana prevista y estado. | F3–F5 |
 | EventoDeCuidado | Inicio real, nota y foto opcionales y marca de consulta. | F1, F2, F6, F9 |
@@ -183,6 +204,14 @@ classDiagram
     class Bebe {
         nombre
         fechaNacimiento
+        tablaOMS
+    }
+    class ControlDeCrecimiento {
+        fecha
+        pesoGramos
+        tallaMm
+        posicion
+        perimetroCefalicoMm
     }
     class EsquemaDeLactancia {
         intervaloMinimo
@@ -258,6 +287,9 @@ classDiagram
     }
     Bebe "1" --> "1" EsquemaDeLactancia : sigue
     Bebe "1" --> "0..*" EventoDeCuidado : tiene
+    Bebe "1" *-- "0..*" ControlDeCrecimiento : tiene
+    InformeDeConsulta ..> ControlDeCrecimiento : incluye si se solicita
+    CopiaDeSeguridad ..> ControlDeCrecimiento : conserva
     InformeDeConsulta ..> EventoDeCuidado : resume
     CopiaDeSeguridad ..> Bebe : incluye perfil
     CopiaDeSeguridad ..> EventoDeCuidado : conserva
@@ -299,5 +331,8 @@ classDiagram
 | TBD-08 · Detalle | Resumen de hoy, total extraído en ml, color y consistencia de pañal opcionales. |
 | Banco · Destino | Un destino por extracción, con todo el volumen. |
 | Banco · Descuento | Elegir los recipientes y descontar sus porciones al guardar la mamadera. |
+| Crecimiento · Peso | Ingresar gramos y mostrar también su equivalente en kg. |
+| Crecimiento · Referencias | Curvas opcionales para nacidos a término con fecha de nacimiento y tabla de niña o niño. |
+| Crecimiento · PDF | Fechas, mediciones y variaciones del período elegido. |
 
 La distribución de la APK y la restauración en otro celular se documentan en el [README](../README.md). La sincronización y los permisos entre cuidadores pertenecen a la etapa siguiente.

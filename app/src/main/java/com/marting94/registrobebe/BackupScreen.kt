@@ -39,7 +39,12 @@ private fun Journal.countLabel(): String {
     val records = if (count == 1) "1 registro" else "$count registros"
     val bank = milkBank()
     val stock = if (bank.containers.isEmpty()) "" else " · ${bank.total} ml en el banco"
-    return records + (if (photos == 1) " · 1 foto" else " · $photos fotos") + stock
+    val checks = when (growth.size) {
+        0 -> ""
+        1 -> " · 1 control de crecimiento"
+        else -> " · ${growth.size} controles de crecimiento"
+    }
+    return records + (if (photos == 1) " · 1 foto" else " · $photos fotos") + stock + checks
 }
 
 @Composable
@@ -124,7 +129,7 @@ private fun BackupHome(data: Journal, model: JournalModel, restore: () -> Unit) 
         else -> "Todavía no guardaste una copia en este celular."
     }
     BackupCard("Tu diario", data.countLabel(), status)
-    Hint("La copia incluye el perfil, los ajustes, el plan, el banco de leche, los registros y sus fotos. Podés abrirla en otro celular con tu contraseña.")
+    Hint("La copia incluye el perfil, los ajustes, el plan, el crecimiento, el banco de leche, los registros y sus fotos. Podés abrirla en otro celular con tu contraseña.")
     Primary("Crear copia", enabled = !model.busy, action = model.backups::create)
     OutlinedButton(onClick = restore, enabled = !model.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
         Symbol(Glyph.RESTORE, 20)
@@ -236,7 +241,7 @@ private fun ReviewBackup(content: BackupContent, current: Journal, flow: BackupC
     Heading("En este celular")
     Text(current.countLabel())
     if (current.timer != null) Hint("También se reemplazará el cronómetro actual.")
-    Hint("Se reemplazarán el diario, el banco de leche, las fotos, el perfil y los ajustes actuales. Los registros de los dos diarios no se combinan.")
+    Hint("Se reemplazarán el diario, los controles de crecimiento, el banco de leche, las fotos, el perfil y los ajustes actuales. Los registros de los dos diarios no se combinan.")
     Hint("Si querés conservar los datos actuales, cancelá y guardá una copia primero.")
     Primary("Restaurar esta copia") { confirm = true }
     OutlinedButton(onClick = flow::back, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Cancelar") }

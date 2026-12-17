@@ -58,6 +58,8 @@ fun CalendarScreen(data: Journal, today: LocalDate, selection: Long?, model: Jou
     val weeks = remember(month) { monthWeeks(month) }
     val grouped = remember(data.events, ZoneId.systemDefault()) { data.byDay() }
     val entries = grouped[selected].orEmpty()
+    val checks = remember(data.growth) { data.growth.associateBy { it.date } }
+    fun count(day: LocalDate) = grouped[day].orEmpty().size + if (day in checks) 1 else 0
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
@@ -69,7 +71,7 @@ fun CalendarScreen(data: Journal, today: LocalDate, selection: Long?, model: Jou
             withFrameNanos { }
             val layout = list.layoutInfo
             val grid = layout.visibleItemsInfo.firstOrNull { it.index == 0 } ?: return@launch
-            val detail = with(density) { (if (grouped[day].isNullOrEmpty()) 100.dp else 180.dp).toPx() }
+            val detail = with(density) { (if (count(day) == 0) 100.dp else 180.dp).toPx() }
             val overflow = grid.offset + grid.size + detail - layout.viewportEndOffset
             if (overflow > 0) list.animateScrollBy(overflow)
         }
@@ -108,7 +110,7 @@ fun CalendarScreen(data: Journal, today: LocalDate, selection: Long?, model: Jou
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             week.forEach { day ->
                                 if (day == null) Spacer(Modifier.weight(1f))
-                                else DayCell(day, day == selected, day == today, grouped[day].orEmpty().size,
+                                else DayCell(day, day == selected, day == today, count(day),
                                     Modifier.weight(1f)) { showDay(day) }
                             }
                         }
@@ -126,8 +128,11 @@ fun CalendarScreen(data: Journal, today: LocalDate, selection: Long?, model: Jou
             Spacer(Modifier.height(20.dp))
             Heading(selected.format(fullDate).replaceFirstChar { it.uppercase() },
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            Hint(if (entries.isEmpty()) "No hay registros para este día." else recordCount(entries.size),
+            Hint(if (count(selected) == 0) "No hay registros para este día." else recordCount(count(selected)),
                 Modifier.padding(top = 4.dp, bottom = 6.dp))
+        }
+        checks[selected]?.let { check ->
+            item { GrowthRow(check, data.profile) { model.sheet = Sheet.Measurement(editDay = check.day) } }
         }
         items(entries, key = { it.id }) { EventRow(it, model) }
     }

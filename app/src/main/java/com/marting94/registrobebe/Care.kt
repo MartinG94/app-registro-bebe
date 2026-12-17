@@ -111,7 +111,8 @@ data class Profile(
     val minMinutes: Int = 150,
     val maxMinutes: Int = 180,
     val reminders: Boolean = false,
-    val backupDays: Int = 0
+    val backupDays: Int = 0,
+    val growthTable: GrowthTable? = null
 )
 
 @Serializable
@@ -121,7 +122,8 @@ data class Journal(
     val choices: Map<Long, Choice> = emptyMap(),
     val profile: Profile = Profile(),
     val timer: NursingTimer? = null,
-    val existingMilk: List<ExistingMilk> = emptyList()
+    val existingMilk: List<ExistingMilk> = emptyList(),
+    val growth: List<GrowthCheck> = emptyList()
 ) {
     val lastFeed get() = events.filter { it.kind.isFeed }.maxByOrNull { it.end }
     val lastBreast get() = events.filter { it.kind == Kind.BREAST }.maxByOrNull { it.end }

@@ -11,6 +11,22 @@ data class ReportEntry(val date: LocalDate, val time: String, val kind: Kind, va
 
 data class ReportPhoto(val id: String, val caption: String)
 
+data class ReportGrowth(val check: GrowthCheck, val gramsChange: Int?, val heightChange: Int?, val headChange: Int?)
+
+internal fun CarePeriod.growthRows(checks: List<GrowthCheck>): List<ReportGrowth> {
+    fun change(value: Int?, previous: Int?) = if (previous != null && value != null) value - previous else null
+    var weight: Int? = null
+    var height: Int? = null
+    var head: Int? = null
+    return checks.filter { it.date in start..end }.sortedBy { it.day }.map { item ->
+        val row = ReportGrowth(item, change(item.grams, weight), change(item.heightMm, height), change(item.headMm, head))
+        weight = item.grams ?: weight
+        height = item.heightMm ?: height
+        head = item.headMm ?: head
+        row
+    }
+}
+
 // Only approved details, profile fields and photo references reach the PDF writer.
 data class ConsultationReport(
     val start: LocalDate,
@@ -20,7 +36,8 @@ data class ConsultationReport(
     val recordCount: Int,
     val mode: ReportDetail,
     val entries: List<ReportEntry>,
-    val photos: List<ReportPhoto>
+    val photos: List<ReportPhoto>,
+    val growth: List<ReportGrowth> = emptyList()
 ) {
     val totals = days.fold(CareTotals()) { sum, day -> sum + day.totals }
     val dayCount = end.toEpochDay() - start.toEpochDay() + 1
@@ -43,8 +60,10 @@ internal fun Care.consultationDescription(separator: String = " · ") = buildLis
     if (consistency.isNotBlank()) add("Consistencia $consistency")
 }.joinToString(separator)
 
-fun CarePeriod.report(mode: ReportDetail, profile: Profile?, selected: Set<String>): ConsultationReport {
-    require(records.isNotEmpty())
+fun CarePeriod.report(mode: ReportDetail, profile: Profile?, selected: Set<String>,
+                      checks: List<GrowthCheck> = emptyList()): ConsultationReport {
+    val growth = growthRows(checks)
+    require(records.isNotEmpty() || growth.isNotEmpty())
     val identity = profile?.let {
         listOfNotNull(it.name.trim().takeIf(String::isNotEmpty), it.birth.takeIf(String::isNotEmpty)?.let { birth ->
             "Nacimiento " + LocalDate.parse(birth).format(reportDate)
@@ -70,5 +89,5 @@ fun CarePeriod.report(mode: ReportDetail, profile: Profile?, selected: Set<Strin
             event.consultationDescription("   ·   "), event.note))
     }
     return ConsultationReport(start, end, identity, byDay.map { DailyCare(it.key, it.value) },
-        records.size, mode, details, photos)
+        records.size, mode, details, photos, growth)
 }

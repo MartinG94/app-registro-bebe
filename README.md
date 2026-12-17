@@ -21,7 +21,21 @@ El diario y las copias locales funcionan sin internet ni cuentas. La descarga de
 - En **Diario → Consulta**, revisá lo que querés preguntarle al pediatra y prepará un informe PDF.
 - En **Calendario**, usá las flechas para cambiar de mes. Un punto bajo el número indica que hay registros. Tocá una fecha para ver sus cuidados y **Hoy** para volver al día actual.
 - En **Datos** o desde **Hoy → Estadísticas**, consultá el gráfico diario y compará períodos de 7, 15 o 30 días.
+- En **Datos → Peso y crecimiento**, registrá las medidas al nacer y en cada control. Podés consultar y corregir las mediciones en el historial o desde el calendario.
 - Desde el ícono de perfil en **Hoy** podés cambiar el intervalo, completar el perfil y activar avisos locales. Los horarios son orientativos. Android puede demorar las notificaciones.
+
+### Peso y crecimiento
+
+1. Tocá **Al nacer** para anotar las medidas de nacimiento. Si falta la fecha de nacimiento, la fecha que elijas se guardará también en el perfil. Para las demás fechas, tocá **Nuevo control**.
+2. Completá al menos una medida. El peso se ingresa en gramos enteros y se muestra también en kilos. Por ejemplo, **3250 g** equivalen a **3,250 kg**. La talla y el perímetro cefálico se ingresan en centímetros con hasta un decimal. Indicá si la talla se midió con el bebé acostado o de pie. Si no lo sabés, elegí **No sé**.
+3. Guardá un control por fecha. Tocá una fila de **Historial de controles** para completar una medida, corregirla o eliminar el control. El calendario marca los días con mediciones.
+4. Seleccioná **Peso**, **Talla** o **Perímetro**. La tarjeta muestra la última medición disponible de ese tipo y la diferencia con la anterior. Si hay una medida del día de nacimiento, también se muestra. Tocá un punto del gráfico o usá las flechas para consultar otra fecha.
+
+**Curvas de la OMS** es opcional. Para activarlas, indicá la fecha de nacimiento, confirmá que el bebé nació a término y elegí la tabla de niña o niño. Para desactivarlas, desmarcá la opción y guardá. Las medidas se conservan. La app no calcula edad corregida por prematuridad.
+
+La línea con puntos muestra las mediciones y las otras tres líneas representan los percentiles 3, 50 y 97. El percentil de cada control se redondea al entero más cercano. Fuera del intervalo de P1 a P99 se muestra «< P1» o «> P99». La app compara cada medida con la tabla de su edad en días. Si la talla se midió en una posición distinta de la usada en la tabla o se desconoce la posición, se conserva el valor registrado y se omite ese percentil. Consultá la evolución con pediatría.
+
+Las referencias de [peso](https://www.who.int/tools/child-growth-standards/standards/weight-for-age), [longitud y talla](https://www.who.int/tools/child-growth-standards/standards/length-height-for-age) y [perímetro cefálico](https://www.who.int/tools/child-growth-standards/standards/head-circumference-for-age) de la OMS se incluyen en la APK. Los cálculos se hacen en el celular, sin conexión.
 
 ### Banco de leche
 
@@ -43,9 +57,9 @@ Entrá en **Hoy → Perfil y ajustes → Copias de seguridad**. Si editaste el p
 2. Tocá **Preparar copia** y después **Elegir dónde guardar**. Guardá el archivo `.rbb` en una carpeta del celular o en Google Drive si aparece en el selector de Android. Esperá el mensaje de confirmación. Si elegís Drive, verificá la subida desde Drive.
 3. Conservá otra copia fuera del celular para poder recuperarla si perdés el equipo. Para comprobarla, abrila desde **Restaurar una copia**, ingresá la contraseña, tocá **Verificar copia** y cancelá al ver el resumen.
 
-La copia incluye perfil, ajustes, plan, omisiones, registros, notas, marcas de consulta, fotos y el banco de leche con sus movimientos. Si hay una toma en curso, se conserva en pausa con el tiempo acumulado hasta la copia. La toma original continúa. Los informes PDF se pueden volver a generar desde el diario.
+La copia incluye perfil, ajustes, plan, omisiones, registros, notas, marcas de consulta, fotos, controles de crecimiento, preferencias de las curvas y el banco de leche con sus movimientos. Si hay una toma en curso, se conserva en pausa con el tiempo acumulado hasta la copia. La toma original continúa. Los informes PDF se pueden volver a generar desde el diario.
 
-Desde la versión 0.1.9 podés abrir tanto las copias nuevas como las de la 0.1.8. **Restaurar una copia anterior al banco de leche deja el banco vacío**. Antes de confirmar, revisá también los ml de la copia y del celular.
+La versión 0.1.10 lee también las copias de la 0.1.8 y la 0.1.9. **Restaurar una copia antigua reemplaza todos los datos**, incluidos los controles de crecimiento que todavía no existían en esa versión. Las copias de la 0.1.8 dejan además el banco vacío. Revisá el resumen de ambos diarios antes de confirmar.
 
 **Para restaurar**, instalá la app en el celular de destino, abrí **Restaurar una copia**, elegí el archivo y verificá la contraseña. Revisá la fecha y las cantidades de registros y fotos. **Restaurar esta copia → Reemplazar** sustituye el diario completo del celular de destino. Si querés conservar lo que ya había, cancelá y hacé otra copia primero. El permiso de notificaciones y el widget se configuran en cada celular.
 
@@ -68,7 +82,7 @@ Al crear o editar un cuidado, escribí tu pregunta en la nota y activá **Consul
 1. Tocá **Preparar informe PDF**. Se proponen los últimos 7 días y se amplía el período si hay pendientes más antiguos. También podés entrar por **Datos → PDF** para usar el período del gráfico.
 2. Elegí **7, 15 o 30 días** o ajustá **Desde** y **Hasta**. El resumen incluye todos los cuidados registrados en esas fechas y los totales por día.
 3. En **Detalle con notas**, elegí **Marcados** para incluir solo los pendientes, **Todos** para incluir cada cuidado o **Sin detalle** para omitir las notas y el detalle individual.
-4. El nombre, la fecha de nacimiento y las fotos quedan fuera por defecto. Podés incluir el perfil y elegir fotos de a una, independientemente del detalle. Si cambiás el período, elegí las fotos de nuevo.
+4. Marcá **Incluir crecimiento** para agregar las fechas y medidas del período, incluso si solo hay controles de crecimiento. Cada variación compara con la medición anterior de ese tipo dentro del período. El PDF omite las curvas y los percentiles. El nombre, la fecha de nacimiento y las fotos quedan fuera por defecto. Si cambiás el período, elegí de nuevo las fotos y el crecimiento.
 5. En **Vista previa**, revisá cada página antes de tocar **Guardar PDF** o **Compartir**. Android te permite elegir la carpeta o la aplicación de destino.
 
 El PDF se genera en el celular, incluso sin conexión. Las notas y fotos que incluyas pueden contener datos personales. Las copias que guardes o compartas quedan fuera del diario y se conservan aunque luego cambies o borres los registros.

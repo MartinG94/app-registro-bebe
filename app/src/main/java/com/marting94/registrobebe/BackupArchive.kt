@@ -22,7 +22,7 @@ private const val MAX_ROW_BYTES = 1024 * 1024
 private const val MAX_JSON_BYTES = 48 * 1024 * 1024
 private const val MAX_EVENTS = 100_000
 private const val MAGIC = 0x5242424B // RBBK
-private const val VERSION = 2
+private const val VERSION = 3
 private const val TAG_BYTES = 16
 private val backupJson = Json { encodeDefaults = true }
 
@@ -37,7 +37,7 @@ internal data class BackupContent(val createdAt: Long, val journal: Journal) {
     val photoCount get() = journal.events.count { it.photoId != null }
 }
 
-// Both versions authenticate the index, each event and its optional JPEG independently. The index fixes
+// All versions authenticate the index, each event and its optional JPEG independently. The index fixes
 // the record count. An implicit sequence number binds every record to its position in this file.
 private class BackupCipher(password: CharArray, private val header: ByteArray) {
     private val key: SecretKeySpec
@@ -71,6 +71,7 @@ private fun Journal.checkSettings() {
     require(profile.minMinutes in 1..1440 && profile.maxMinutes in profile.minMinutes..1440)
     require(profile.backupDays in listOf(0, 7, 30))
     if (profile.birth.isNotBlank()) LocalDate.parse(profile.birth) else require(profile.birth.isEmpty())
+    require(growthError() == null)
     reference(firstSlot)
     for ((key, choice) in choices) {
         require(choice.feed?.isFeed != false)
