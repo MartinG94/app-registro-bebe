@@ -58,7 +58,8 @@ data class Care(
     val plannedFrom: Long? = null,
     val plannedTo: Long? = null,
     val id: String = UUID.randomUUID().toString(),
-    val photoId: String? = null
+    val photoId: String? = null,
+    val consult: Boolean = false
 ) {
     val duration get() = if (segments.isEmpty()) end - start else segments.sumOf { it.duration }
     val lastSide get() = segments.lastOrNull()?.side ?: detail

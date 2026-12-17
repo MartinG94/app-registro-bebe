@@ -87,16 +87,29 @@ val periodLengths = listOf(7, 15, 30)
 fun Journal.statistics(end: LocalDate, days: Int, zone: ZoneId = ZoneId.systemDefault()): Statistics {
     require(days in periodLengths)
     val start = end.plusDays(1L - days * 2L)
+    val byDay = carePeriod(start, end, zone).byDay
+    val series = List(days * 2) { index ->
+        val date = start.plusDays(index.toLong())
+        DailyCare(date, byDay[date] ?: CareTotals())
+    }
+    return Statistics(StatsPeriod(series.takeLast(days)), StatsPeriod(series.take(days)))
+}
+
+// Reports and statistics share the same day boundaries and interval calculation.
+data class CarePeriod(val start: LocalDate, val end: LocalDate, val records: List<Care>,
+                      val byDay: Map<LocalDate, CareTotals>, val zone: ZoneId)
+
+fun Journal.carePeriod(start: LocalDate, end: LocalDate, zone: ZoneId = ZoneId.systemDefault()): CarePeriod {
+    require(!start.isAfter(end))
     val from = start.atStartOfDay(zone).toInstant().toEpochMilli()
     val endExclusive = end.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
-    val totals = MutableList(days * 2) { CareTotals() }
+    val totals = linkedMapOf<LocalDate, CareTotals>()
     // The first gap can start before the visible range. Attribute it to the second feed.
     var lastEnd = events.asSequence().filter { it.kind.isFeed && it.start < from }.maxOfOrNull { it.end }
     val period = events.filter { it.start in from until endExclusive }
         .sortedWith(compareBy(Care::start, Care::end))
     for (care in period) {
         val date = Instant.ofEpochMilli(care.start).atZone(zone).toLocalDate()
-        val index = (date.toEpochDay() - start.toEpochDay()).toInt()
         val contribution = when (care.kind) {
             Kind.BREAST, Kind.BOTTLE -> {
                 val gap = lastEnd?.let { care.start - it }?.takeIf { it >= 0 }
@@ -115,8 +128,7 @@ fun Journal.statistics(end: LocalDate, days: Int, zone: ZoneId = ZoneId.systemDe
                 dirty = if (care.detail == "Caca" || care.detail == "Ambos") 1 else 0
             )
         }
-        totals[index] += contribution
+        totals[date] = (totals[date] ?: CareTotals()) + contribution
     }
-    val series = totals.mapIndexed { index, day -> DailyCare(start.plusDays(index.toLong()), day) }
-    return Statistics(StatsPeriod(series.takeLast(days)), StatsPeriod(series.take(days)))
+    return CarePeriod(start, end, period, totals, zone)
 }

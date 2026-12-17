@@ -17,6 +17,7 @@ Los datos se guardan en el dispositivo. Esta versión no tiene cuentas, sincroni
 - En **Hoy**, tocá el cuidado que quieras anotar. Podés usar el cronómetro para pecho o ingresar la hora manualmente. Si hubo pecho y mamadera, guardá dos tomas.
 - En **Plan**, elegí el tipo de cada toma. Las extracciones de media mañana y madrugada se registran u omiten por separado. Marcar «No se hizo» no agrega un registro al diario.
 - En **Diario**, filtrá por cuidado y tocá un registro para editarlo o eliminarlo.
+- En **Diario → Consulta**, revisá lo que querés preguntarle al pediatra y prepará un informe PDF.
 - En **Calendario**, usá las flechas para cambiar de mes. Un punto bajo el número indica que hay registros. Tocá una fecha para ver sus cuidados y **Hoy** para volver al día actual.
 - En **Datos** o desde **Hoy → Estadísticas**, consultá el gráfico diario y compará períodos de 7, 15 o 30 días.
 - Desde el ícono de perfil en **Hoy** podés cambiar el intervalo, completar el perfil y activar avisos locales. Los horarios son orientativos. Android puede demorar las notificaciones.
@@ -30,6 +31,18 @@ La tabla compara los registros del período elegido con los de los días inmedia
 - **Tomas** incluye pecho y mamadera por separado. Los ml tomados corresponden a las mamaderas. El intervalo medio se calcula desde el fin de una toma hasta el inicio de la siguiente.
 - **Extracciones** muestra la cantidad de sesiones y los ml extraídos. Una extracción de 0 ml cuenta como sesión.
 - **Pañales** cuenta cada cambio una vez. Un cambio con ambos contenidos aparece en los dos desgloses.
+
+### Consulta pediátrica e informe PDF
+
+Al crear o editar un cuidado, escribí tu pregunta en la nota y activá **Consultar al pediatra**. En **Diario → Consulta** vas a encontrar todos los pendientes con sus fechas, notas y fotos. Tocá una imagen para ampliarla. **Ya lo consulté** quita la marca y conserva el registro completo en el diario.
+
+1. Tocá **Preparar informe PDF**. Se proponen los últimos 7 días y se amplía el período si hay pendientes más antiguos. También podés entrar por **Datos → PDF** para usar el período del gráfico.
+2. Elegí **7, 15 o 30 días** o ajustá **Desde** y **Hasta**. El resumen incluye todos los cuidados registrados en esas fechas y los totales por día.
+3. En **Detalle con notas**, elegí **Marcados** para incluir solo los pendientes, **Todos** para incluir cada cuidado o **Sin detalle** para omitir las notas y el detalle individual.
+4. El nombre, la fecha de nacimiento y las fotos quedan fuera por defecto. Podés incluir el perfil y elegir fotos de a una, independientemente del detalle. Si cambiás el período, elegí las fotos de nuevo.
+5. En **Vista previa**, revisá cada página antes de tocar **Guardar PDF** o **Compartir**. Android te permite elegir la carpeta o la aplicación de destino.
+
+El PDF se genera en el celular, incluso sin conexión. Las notas y fotos que incluyas pueden contener datos personales. Las copias que guardes o compartas quedan fuera del diario y se conservan aunque luego cambies o borres los registros.
 
 ### Widget de Android
 

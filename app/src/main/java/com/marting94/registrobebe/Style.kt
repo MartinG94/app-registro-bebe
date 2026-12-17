@@ -40,6 +40,9 @@ private val dark = darkColorScheme(
 }
 
 enum class Glyph(val path: String) {
+    BOOKMARK("M6 3H18Q19 3 19 4V21L12 16L5 21V4Q5 3 6 3Z"),
+    DOCUMENT("M5 2H14L19 7V22H5V2ZM14 2V8H19M9 12H15M9 16H15"),
+    SHARE("M9 11L16 7M9 13L16 17M9 12A3 3 0 1 1 3 12A3 3 0 1 1 9 12M21 5A3 3 0 1 1 15 5A3 3 0 1 1 21 5M21 19A3 3 0 1 1 15 19A3 3 0 1 1 21 19"),
     CHART("M4 20H20M6 16V11M12 16V4M18 16V8"),
     INFO("M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M12 16V11M12 8V8.2"),
     DOWN("M6 9L12 15L18 9"),
@@ -110,7 +113,7 @@ fun Primary(text: String, modifier: Modifier = Modifier, enabled: Boolean = true
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Options(labels: List<String>, selected: String?, onSelect: (String) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         labels.forEach { label ->
             FilterChip(selected = label == selected, onClick = { onSelect(label) },
                 label = { Text(label, fontSize = 15.sp) }, shape = RoundedCornerShape(14.dp),

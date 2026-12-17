@@ -22,7 +22,7 @@ fun PageTitle(text: String) {
 }
 
 @Composable
-fun History(data: Journal, now: Long, model: JournalModel) {
+fun History(data: Journal, now: Long, model: JournalModel, consultation: () -> Unit) {
     var filter by rememberSaveable { mutableStateOf("Todos") }
     val groups = remember(data, filter, now.date()) {
         if (filter == "Todos") data.byDay()
@@ -30,7 +30,16 @@ fun History(data: Journal, now: Long, model: JournalModel) {
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp)) {
         item {
-            PageTitle("Diario")
+            val pending = data.events.count { it.consult }
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically) {
+                PageTitle("Diario")
+                FilledTonalButton(onClick = consultation) {
+                    Symbol(Glyph.BOOKMARK, 18)
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (pending > 0) "Consulta · $pending" else "Consulta")
+                }
+            }
             Options(listOf("Todos") + Kind.entries.map { it.title }, filter) { filter = it }
             Spacer(Modifier.height(12.dp))
         }
@@ -57,8 +66,13 @@ fun EventRow(event: Care, model: JournalModel, today: LocalDate? = null) {
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         KindBadge(event.kind)
         Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 Text(event.kind.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                if (event.consult) {
+                    Box(Modifier.semantics { contentDescription = "Consultar al pediatra" }) {
+                        Symbol(Glyph.BOOKMARK, 18, MaterialTheme.colorScheme.primary)
+                    }
+                }
                 if (event.photoId != null) {
                     Box(Modifier.semantics { contentDescription = "Foto adjunta" }) {
                         Symbol(Glyph.PHOTO, 18, MaterialTheme.colorScheme.primary)

@@ -31,6 +31,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import java.time.LocalDate
 import java.util.UUID
 
 class MainActivity : ComponentActivity() {
@@ -65,6 +66,7 @@ sealed interface Sheet {
 class JournalModel(application: Application, private val state: SavedStateHandle) : AndroidViewModel(application) {
     private val store = JournalStore(application)
     val photos = PhotoStore(application)
+    val reports = ReportFiles(application)
     var journal by mutableStateOf<Journal?>(null)
         private set
     var busy by mutableStateOf(false)
@@ -96,7 +98,12 @@ class JournalModel(application: Application, private val state: SavedStateHandle
             busy = true
             val draft = sheet as? Sheet.Entry
             runCatching {
-                withContext(Dispatchers.IO) { store.read().also { photos.recover(it, draft) } }
+                withContext(Dispatchers.IO) {
+                    store.read().also {
+                        photos.recover(it, draft)
+                        reports.removeExpired()
+                    }
+                }
             }.onSuccess {
                 journal = it
                 schedule(it)
@@ -186,6 +193,14 @@ private fun App(model: JournalModel) {
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     var calendarDay by rememberSaveable { mutableStateOf<Long?>(null) }
     var calendarFromStats by rememberSaveable { mutableStateOf(false) }
+    var consultation by rememberSaveable { mutableStateOf(false) }
+    var reportStart by rememberSaveable { mutableStateOf<Long?>(null) }
+    var reportEnd by rememberSaveable { mutableStateOf<Long?>(null) }
+    fun openConsultation(start: LocalDate? = null, end: LocalDate? = null) {
+        reportStart = start?.toEpochDay()
+        reportEnd = end?.toEpochDay()
+        consultation = true
+    }
     val statsState = rememberSaveableStateHolder()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val snackbar = remember { SnackbarHostState() }
@@ -193,7 +208,9 @@ private fun App(model: JournalModel) {
         val request = model.quickRequest ?: return@LaunchedEffect
         if (data == null || model.busy) return@LaunchedEffect
         model.quickRequest = null
-        if (model.sheet != null) {
+        if (consultation) {
+            model.error = "Volvé al diario o a las estadísticas para usar este acceso."
+        } else if (model.sheet != null) {
             model.error = "Hay un formulario abierto. Guardalo o cerralo antes de usar otro acceso."
         } else {
             tab = Tab.HOME
@@ -215,14 +232,14 @@ private fun App(model: JournalModel) {
             model.notice = null
         }
     }
-    BackHandler(tab != Tab.HOME && model.sheet == null) {
+    BackHandler(tab != Tab.HOME && model.sheet == null && !consultation) {
         tab = if (tab == Tab.CALENDAR && calendarFromStats) Tab.STATS else Tab.HOME
         calendarFromStats = false
     }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (!consultation) BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val compact = maxWidth.value / LocalDensity.current.fontScale < 380
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
                     Tab.entries.forEach { item ->
@@ -247,13 +264,15 @@ private fun App(model: JournalModel) {
             } else {
                 val plan = remember(data, now.date()) { data.plan() }
                 Box(Modifier.widthIn(max = 620.dp).fillMaxSize()) {
-                    when (tab) {
+                    if (consultation) {
+                        ConsultationScreen(data, model, now.date(), reportStart, reportEnd) { consultation = false }
+                    } else when (tab) {
                         Tab.HOME -> Home(data, plan, now, model) { tab = it }
                         Tab.PLAN -> PlanScreen(data, plan, now, model)
-                        Tab.HISTORY -> History(data, now, model)
+                        Tab.HISTORY -> History(data, now, model) { openConsultation() }
                         Tab.CALENDAR -> CalendarScreen(data, now.date(), calendarDay, model) { calendarDay = it }
                         Tab.STATS -> statsState.SaveableStateProvider("statistics") {
-                            StatisticsScreen(data, now.date()) { day ->
+                            StatisticsScreen(data, now.date(), ::openConsultation) { day ->
                                 calendarDay = day.toEpochDay()
                                 calendarFromStats = true
                                 tab = Tab.CALENDAR

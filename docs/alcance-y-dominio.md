@@ -19,6 +19,7 @@ La pregunta principal al abrir la app es «¿Cuándo terminó de comer y cuándo
 | F6 · Ampliación del diario | Consultar un calendario por mes y día, y documentar un cuidado, en particular un pañal, con una foto. |
 | F7 · Accesos desde Android | Consultar horarios y abrir cuidados desde un widget e interactuar con los avisos del plan. |
 | F8 · Estadísticas y evolución | Ver la actividad por día y comparar períodos de 7, 15 o 30 días. La evaluación describe diferencias entre registros, sin interpretar la salud del bebé. |
+| F9 · Consulta pediátrica e informes | Reunir registros para una consulta y generar un PDF del período elegido. |
 
 La ficha es una referencia personal para organizar horarios. El original y sus datos identificatorios quedan fuera del repositorio. Las metas impresas y los consejos clínicos no se convierten en diagnósticos, límites ni alertas de salud.
 
@@ -34,6 +35,8 @@ La ficha es una referencia personal para organizar horarios. El original y sus d
 | Consultar el **Diario** | Ver los eventos en orden inverso de inicio real, filtrarlos por tipo y abrir uno para corregirlo o eliminarlo con confirmación. Todos admiten una nota. |
 | Consultar **Calendario** | Recorrer los meses, identificar los días con registros y seleccionar una fecha para ver, corregir o eliminar sus eventos. |
 | Consultar **Datos** | Elegir un período y un indicador, recorrer el gráfico diario, abrir el calendario en el día elegido y comparar dos períodos de la misma duración. |
+| Preparar la **Consulta** | Marcar un cuidado al crearlo o editarlo. Desde el Diario, repasar todos los pendientes con sus notas y fotos, abrirlos para corregirlos o quitarles la marca. |
+| Generar un **informe PDF** | Entrar desde Consulta o Datos. Elegir fechas, detalle, perfil y fotos. Revisar las páginas, ampliarlas y guardar o compartir el archivo desde Android. |
 | Adjuntar una foto | Tomar una foto con la cámara o elegir una de la galería. Verla ampliada, cambiarla o quitarla al editar. Se puede guardar el cuidado sin foto. |
 | Consultar el **Plan** | Elegir pecho o mamadera por turno, registrar una acción, marcarla como omitida o consultar las próximas ventanas. La extracción tiene su propio estado. |
 | Configurar | Nombre o apodo, fecha de nacimiento, intervalo mínimo y máximo, y notificaciones locales opcionales. Sin permiso siguen disponibles el indicador y el registro. |
@@ -45,8 +48,8 @@ El resumen de **Hoy** cuenta tomas, ml extraídos y cambios iniciados en el día
 ### Más adelante
 
 - Web y sincronización entre dispositivos. Cada cuidador tendrá su propia cuenta y figurará por nombre en el registro. Habrá que definir invitaciones, permisos, conflictos y el tratamiento de las correcciones y bajas sin conexión.
-- Quedan fuera de esta entrega el banco de leche, peso y crecimiento, objetivos clínicos, reportes, sueño, medicación, otros cuidados, múltiples bebés y uso institucional.
-- Los datos solo viven en el celular. Descargar otra APK no transfiere el diario. Desinstalar o borrar los datos de la aplicación elimina los registros locales.
+- Quedan fuera de esta entrega el banco de leche, peso y crecimiento, objetivos clínicos, sueño, medicación, otros cuidados, múltiples bebés y uso institucional.
+- El diario se guarda en el celular. Descargar otra APK no transfiere el diario. Desinstalar o borrar los datos de la aplicación elimina los registros locales. Un informe exportado permite leer los datos incluidos, sin posibilidad de restaurar el diario desde ese archivo.
 
 ## 4. Cómo se calcula el plan
 
@@ -90,6 +93,10 @@ Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se
 | RN-16 | Se cuentan las tomas de pecho y las mamaderas por separado. Los ml ingeridos se suman solo de las mamaderas. Cada extracción cuenta una vez, incluso con 0 ml. Cada pañal cuenta una vez en el total y en cada desglose que corresponda. | F8, RN-06 |
 | RN-17 | El intervalo se asigna al día de inicio de la segunda toma, incluso si la primera empezó antes del período. Se mide desde el último fin real hasta el inicio siguiente, sin incluir diferencias negativas. Se promedian todos los intervalos individuales con el mismo peso. | F8, criterio de implementación |
 | RN-18 | Un guion representa falta de datos. Se distingue de un cero medido o de una categoría sin casos dentro de un grupo con registros. La diferencia se expresa en las unidades del indicador cuando hay valores en ambos períodos. La pantalla muestra los días con datos y avisa cuando incluye hoy. | F8, criterio de implementación |
+| RN-19 | La marca de consulta pertenece al evento guardado y comienza desactivada, también en registros anteriores. «Ya lo consulté» quita solo esa marca. Generar un PDF conserva los pendientes. | F9, criterio de implementación |
+| RN-20 | El resumen incluye todos los eventos del período por fecha local de inicio, con ambos extremos incluidos. Usa los mismos cálculos que Datos y lista los días con registros. Se requiere al menos un evento. | F9, RN-15 a RN-18 |
+| RN-21 | El detalle puede incluir los pendientes del período con sus notas (opción inicial), todos los eventos con sus notas o ninguno. El perfil es opcional y cada foto se elige expresamente entre las del período. Cambiar las fechas limpia la selección de fotos. | F9, criterio de implementación |
+| RN-22 | La generación y vista previa funcionan sin conexión. Para exportar, la persona elige una ubicación o una aplicación. Se entrega una copia del PDF y las modificaciones posteriores del diario no alteran las copias exportadas. | F9, RN-09 |
 
 **Ejemplo.** Una toma de las 08:00 termina a las 08:25. La ventana siguiente es 10:55–11:25 e incluye la extracción de media mañana. Si se pospone el aviso a las 10:55, se programa de nuevo para las 11:05 y la ventana sigue siendo 10:55–11:25. Si se corrige el fin a las 08:50, ambas acciones pasan a 11:20–11:50. Si se omite la extracción, la toma sigue pendiente. Si el fin real es a las 00:10, la próxima ventana cae a las 02:40–03:10 del mismo día.
 
@@ -107,6 +114,12 @@ Si hoy es 16 de diciembre, la vista de 7 días compara del 10 al 16 con el 3 al 
 
 Los gráficos y totales se calculan a partir del diario local. No se guardan copias de las estadísticas, fotos ni notas en una tabla adicional.
 
+### Preparar la consulta
+
+Desde el Diario se proponen los últimos 7 días, ampliados hasta el pendiente más antiguo si hace falta. Desde Datos se propone el período del gráfico. Se puede elegir otro período de 7, 15 o 30 días que termine hoy o ajustar ambas fechas. Las opciones del detalle afectan la lista de cuidados individuales, sin cambiar los totales ni la selección de fotos. Cada imagen elegida se identifica con la fecha, la hora y el tipo de cuidado.
+
+La app guarda la vista previa en su caché privada. Al cerrarla elimina el archivo salvo que se haya abierto el menú para compartir. En ese caso lo conserva para que la aplicación elegida pueda leerlo. Al iniciar la app o generar otro PDF se eliminan los informes temporales de más de 24 horas.
+
 ## 5. Modelo conceptual
 
 Un **esquema** define el intervalo y la secuencia de referencia. Un **turno** es una acción esperada con una ventana y un estado. Un **evento de cuidado** es lo que ocurrió. Un **segmento** representa el tiempo activo continuo en un lado. El diario y el resumen se obtienen de los eventos.
@@ -116,7 +129,8 @@ Un **esquema** define el intervalo y la secuencia de referencia. Un **turno** es
 | Bebe | Sujeto único del diario, con perfil opcional. | F2, F5 |
 | EsquemaDeLactancia | Referencias diarias e intervalo configurable para proyectar las ventanas. | F3–F5 |
 | TurnoPlanificado | Una toma de tipo elegible o una extracción. Distingue posición de referencia, ventana prevista y estado. | F3–F5 |
-| EventoDeCuidado | Inicio real, nota y foto opcional del cuidado. | F1, F2, F6 |
+| EventoDeCuidado | Inicio real, nota y foto opcionales y marca de consulta. | F1, F2, F6, F9 |
+| InformeDeConsulta | Resumen derivado del diario en un período. Puede incluir el perfil, detalles y fotos seleccionadas. | F9 |
 | TomaDeLeche | Una toma a pecho o una mamadera, con fin real propio. | F2, F5 |
 | SegmentoPecho | Tramo activo de una toma a pecho, con lado e inicio y fin. | F2 |
 | DetalleMamadera | Tipo de leche y volumen ingerido en una toma de mamadera. | F2 |
@@ -150,6 +164,14 @@ classDiagram
         inicioReal
         nota
         fotoOpcional
+        consultarAlPediatra
+    }
+    class InformeDeConsulta {
+        desde
+        hasta
+        detalle
+        incluirPerfil
+        fotosSeleccionadas
     }
     class TomaDeLeche {
         modalidad
@@ -177,6 +199,7 @@ classDiagram
     }
     Bebe "1" --> "1" EsquemaDeLactancia : sigue
     Bebe "1" --> "0..*" EventoDeCuidado : tiene
+    InformeDeConsulta ..> EventoDeCuidado : resume
     EsquemaDeLactancia "1" --> "0..*" TurnoPlanificado : proyecta
     TurnoPlanificado "0..1" --> "0..1" TurnoPlanificado : acompaña
     TurnoPlanificado "0..1" --> "0..1" EventoDeCuidado : se cumple con

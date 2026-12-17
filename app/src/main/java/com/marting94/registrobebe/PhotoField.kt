@@ -80,7 +80,7 @@ fun PhotoField(entry: Sheet.Entry, model: JournalModel) {
 }
 
 @Composable
-private fun PhotoImage(store: PhotoStore, id: String, size: Int, modifier: Modifier) {
+internal fun PhotoImage(store: PhotoStore, id: String, size: Int, modifier: Modifier) {
     val result by produceState<Result<ImageBitmap>?>(null, id, size) {
         value = withContext(Dispatchers.IO) { runCatching { store.read(id, size).asImageBitmap() } }
     }
@@ -93,7 +93,7 @@ private fun PhotoImage(store: PhotoStore, id: String, size: Int, modifier: Modif
 }
 
 @Composable
-private fun PhotoDialog(store: PhotoStore, id: String, dismiss: () -> Unit) {
+internal fun PhotoDialog(store: PhotoStore, id: String, dismiss: () -> Unit) {
     var zoom by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     Dialog(onDismissRequest = dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {

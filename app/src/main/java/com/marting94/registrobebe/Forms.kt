@@ -9,6 +9,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
@@ -98,6 +100,7 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
     var detail by rememberSaveable { mutableStateOf(edit?.detail.orEmpty()) }
     var ml by rememberSaveable { mutableStateOf(edit?.ml?.toString().orEmpty()) }
     var note by rememberSaveable { mutableStateOf(edit?.note.orEmpty()) }
+    var consult by rememberSaveable { mutableStateOf(edit?.consult ?: false) }
     var color by rememberSaveable { mutableStateOf(edit?.color.orEmpty()) }
     var consistency by rememberSaveable { mutableStateOf(edit?.consistency.orEmpty()) }
     var linked by rememberSaveable { mutableStateOf(sheet.slot != null) }
@@ -171,6 +174,13 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
     }
     Field("Nota (opcional)", note) { note = it }
     PhotoField(sheet, model)
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+        .toggleable(consult, enabled = !model.busy, role = Role.Checkbox) { consult = it },
+        verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(checked = consult, onCheckedChange = null)
+        Spacer(Modifier.width(12.dp))
+        Text("Consultar al pediatra")
+    }
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     Primary(if (edit == null) "Guardar" else "Guardar cambios", enabled = !model.busy) {
         val parts = when {
@@ -186,7 +196,7 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
         val value = (edit ?: Care(kind, start, slot = slot?.key, plannedFrom = slot?.from, plannedTo = slot?.to))
             .copy(start = start, end = if (kind == Kind.DIAPER) start else end, ml = ml.toIntOrNull(),
                 detail = detail, note = note.trim(), color = color.trim(), consistency = consistency.trim(),
-                segments = parts, photoId = sheet.photoId)
+                segments = parts, photoId = sheet.photoId, consult = consult)
         error = value.error(System.currentTimeMillis())
         if (error == null) model.save(data.record(value), "Registro guardado")
     }

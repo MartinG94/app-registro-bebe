@@ -39,7 +39,8 @@ private fun StatsPeriod.range(compact: Boolean = false): String {
 }
 
 @Composable
-fun StatisticsScreen(data: Journal, today: LocalDate, openDay: (LocalDate) -> Unit) {
+fun StatisticsScreen(data: Journal, today: LocalDate, report: (LocalDate, LocalDate) -> Unit,
+                     openDay: (LocalDate) -> Unit) {
     var length by rememberSaveable { mutableIntStateOf(7) }
     var offset by rememberSaveable { mutableIntStateOf(0) }
     var help by rememberSaveable { mutableStateOf(false) }
@@ -62,6 +63,18 @@ fun StatisticsScreen(data: Journal, today: LocalDate, openDay: (LocalDate) -> Un
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { PageTitle("Estadísticas") }
+                if (LocalDensity.current.fontScale <= 1.15f) {
+                    TextButton(onClick = { report(current.start, current.end) }) {
+                        Symbol(Glyph.DOCUMENT, 18)
+                        Spacer(Modifier.width(4.dp))
+                        Text("PDF")
+                    }
+                } else {
+                    IconButton(onClick = { report(current.start, current.end) },
+                        modifier = Modifier.semantics { contentDescription = "Preparar informe PDF" }) {
+                        Symbol(Glyph.DOCUMENT, 22, MaterialTheme.colorScheme.primary)
+                    }
+                }
                 IconButton(onClick = { help = true }, modifier = Modifier.semantics {
                     contentDescription = "Cómo se calculan las estadísticas"
                 }) { Symbol(Glyph.INFO, 24, MaterialTheme.colorScheme.primary) }
