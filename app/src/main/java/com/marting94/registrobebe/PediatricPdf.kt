@@ -122,7 +122,12 @@ private class PediatricPdf(private val pdf: PdfDocument, private val report: Con
             paragraph(it, LEFT, ink)
             y += 4f
         }
-        if (report.recordCount == 0) return
+        if (report.recordCount == 0) {
+            if (report.entries.isEmpty() && report.growth.isEmpty()) {
+                paragraph("Fotos seleccionadas para la consulta · ${report.photos.size}", LEFT, ink)
+            }
+            return
+        }
         if (y + 248f > BOTTOM) newPage()
         val count = report.recordCount
         val coverage = if (report.dayCount == 1L) "1 día con registros"
@@ -246,8 +251,13 @@ private class PediatricPdf(private val pdf: PdfDocument, private val report: Con
     }
 
     fun detail() {
-        if (report.entries.isEmpty()) return
-        val title = if (report.mode == ReportDetail.MARKED) "Para consultar" else "Detalle de cuidados"
+        val (pediatric, cares) = report.entries.partition { it.kind.isPediatric }
+        section(if (report.mode == ReportDetail.MARKED) "Para consultar" else "Detalle de cuidados", cares)
+        section("Preguntas y observaciones", pediatric)
+    }
+
+    private fun section(title: String, entries: List<ReportEntry>) {
+        if (entries.isEmpty()) return
         fun startSection() {
             heading(title)
             box(LEFT, y, WIDTH, 1f, line)
@@ -255,7 +265,7 @@ private class PediatricPdf(private val pdf: PdfDocument, private val report: Con
         }
         if (y + 100f > BOTTOM) newPage()
         startSection()
-        report.entries.forEach { entry ->
+        entries.forEach { entry ->
             if (y + (if (entry.note.isBlank()) 48 else 64) > BOTTOM) {
                 newPage()
                 startSection()
@@ -263,13 +273,14 @@ private class PediatricPdf(private val pdf: PdfDocument, private val report: Con
             val label = "${entry.date.format(reportDate)}   ·   ${entry.time}"
             text(entry.kind.title, LEFT, y + 11f, 12f, green, true, 106f)
             text(label, 145f, y + 11f, 10.5f, muted, limit = 299f)
-            if (entry.marked && report.mode == ReportDetail.ALL) {
+            if (!entry.kind.isPediatric && entry.marked && report.mode == ReportDetail.ALL) {
                 text("Para consultar", RIGHT, y + 11f, 10f, green, true, 95f, true)
             }
             y += 18f
             val context = "${entry.kind.title} · ${entry.date.format(reportDate)}"
             paragraph(entry.description, LEFT, ink, context)
             if (entry.note.isNotBlank()) paragraph(entry.note, LEFT, muted, context)
+            entry.answer?.let { paragraph(it, LEFT, green, context) }
             y += 6f
             box(LEFT, y, WIDTH, 1f, line)
             y += 8f

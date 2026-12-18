@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -21,7 +22,13 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-fun Home(data: Journal, plan: Plan, now: Long, model: JournalModel, openMilk: () -> Unit, go: (Tab) -> Unit) {
+fun Home(data: Journal, plan: Plan, now: Long, model: JournalModel, openMilk: () -> Unit,
+         consultation: () -> Unit, go: (Tab) -> Unit) {
+    var handsFree by rememberSaveable { mutableStateOf(false) }
+    if (handsFree) {
+        HandsFreeScreen(data, plan, now, model) { handsFree = false }
+        return
+    }
     val date = now.date()
     val today = remember(data, date) { data.today(date) }
     val next = plan.next
@@ -87,13 +94,19 @@ fun Home(data: Journal, plan: Plan, now: Long, model: JournalModel, openMilk: ()
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        Spacer(Modifier.height(18.dp))
-        Heading("Registrar")
-        Spacer(Modifier.height(10.dp))
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically) {
+            Heading("Registrar")
+            TextButton(onClick = { handsFree = true }, enabled = !model.busy) {
+                Symbol(Glyph.VOICE, 18)
+                Spacer(Modifier.width(6.dp))
+                Text("Manos libres")
+            }
+        }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val columns = if (maxWidth.value / LocalDensity.current.fontScale < 316) 2 else 4
             Column {
-                Kind.entries.chunked(columns).forEach { group ->
+                Kind.entries.filterNot { it.isPediatric }.chunked(columns).forEach { group ->
                     Row(Modifier.fillMaxWidth()) {
                         group.forEach { kind ->
                             Action(kind, Modifier.weight(1f)) {
@@ -106,6 +119,23 @@ fun Home(data: Journal, plan: Plan, now: Long, model: JournalModel, openMilk: ()
         }
         Spacer(Modifier.height(12.dp))
         MilkShortcut(remember(data) { data.milkBank().total }, openMilk)
+        Spacer(Modifier.height(10.dp))
+        Surface(onClick = consultation, shape = RoundedCornerShape(18.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Symbol(Glyph.QUESTION, 23, MaterialTheme.colorScheme.primary)
+                Column(Modifier.weight(1f)) {
+                    Text("Consulta pediátrica", fontWeight = FontWeight.SemiBold)
+                    val pending = remember(data.events) { data.events.count { it.consult } }
+                    Hint(when (pending) {
+                        0 -> "Observaciones, fotos y preguntas"
+                        1 -> "1 pendiente"
+                        else -> "$pending pendientes"
+                    })
+                }
+                Symbol(Glyph.NEXT, 18, MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         Spacer(Modifier.height(8.dp))
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             itemVerticalAlignment = Alignment.CenterVertically) {
@@ -190,35 +220,38 @@ private fun SleepingSun(art: Dp) {
     }
 }
 
-@Composable private fun TimerCard(timer: NursingTimer, data: Journal, model: JournalModel, now: Long) {
+@Composable internal fun TimerCard(timer: NursingTimer, data: Journal, model: JournalModel, now: Long) {
     var discard by remember { mutableStateOf(false) }
     val seconds = timer.activeTime(now).coerceAtLeast(0) / 1000
     val paused = timer.runningSince == null
     Surface(shape = RoundedCornerShape(24.dp), color = pine, contentColor = Color.White) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Pecho · ${timer.side}", Modifier.weight(1f))
+                Text("Pecho · ${timer.side}" + if (paused) " · En pausa" else "", Modifier.weight(1f))
                 TextButton(onClick = { discard = true }) { Text("Descartar", color = Color.White) }
             }
             Text("%02d:%02d".format(Locale.ROOT, seconds / 60, seconds % 60),
                 style = TextStyle(fontFeatureSettings = "tnum", fontSize = 38.sp, fontWeight = FontWeight.Medium))
+            Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(onClick = {
                     val time = System.currentTimeMillis()
                     model.save(data.copy(timer = if (paused) timer.resume(time) else timer.pause(time)))
-                }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(6.dp)) {
+                }, enabled = !model.busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp), contentPadding = PaddingValues(6.dp)) {
                     Text(if (paused) "Reanudar" else "Pausar")
                 }
                 FilledTonalButton(onClick = {
                     model.save(data.copy(timer = timer.change(System.currentTimeMillis())))
-                }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(6.dp)) { Text("Cambiar lado") }
+                }, enabled = !model.busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                    contentPadding = PaddingValues(6.dp)) { Text("Cambiar lado") }
             }
+            Spacer(Modifier.height(8.dp))
             Button(onClick = {
                 val event = timer.finish(System.currentTimeMillis())
                 val error = event.error(System.currentTimeMillis())
                 if (error != null) model.error = error
                 else model.save(data.record(event, closeTimer = true), "Toma guardada")
-            }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(
+            }, enabled = !model.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), colors = ButtonDefaults.buttonColors(
                 containerColor = Color.White, contentColor = pine)) { Text("Finalizar y guardar") }
         }
     }

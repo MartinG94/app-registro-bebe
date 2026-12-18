@@ -30,6 +30,7 @@ class BackupTest {
 
     @Test fun roundTripIncludesProfileSettingsPlanEventsFlagsAndPhotos() {
         val bytes = encode()
+        assertEquals(4, bytes[4].toInt())
         val text = bytes.toString(Charsets.ISO_8859_1)
         for (value in listOf("Perfil privado", "Detalle privado", imageId, photo.decodeToString())) {
             assertFalse(text.contains(value))
@@ -63,7 +64,7 @@ class BackupTest {
     @Test fun invalidVersionsLengthsAndFilesFailClosed() {
         val bytes = encode()
         fun read(value: ByteArray) = readBackup(value.inputStream(), password) { id, _ -> id }
-        assertThrows(UnknownBackupVersion::class.java) { read(bytes.clone().apply { this[4] = 4 }) }
+        assertThrows(UnknownBackupVersion::class.java) { read(bytes.clone().apply { this[4] = 5 }) }
         assertThrows(InvalidBackupFile::class.java) { read("not a backup".encodeToByteArray()) }
         assertThrows(IllegalArgumentException::class.java) { read(bytes.clone().apply { this[29] = 127 }) }
         assertThrows(IllegalArgumentException::class.java) { read(bytes + 42.toByte()) }

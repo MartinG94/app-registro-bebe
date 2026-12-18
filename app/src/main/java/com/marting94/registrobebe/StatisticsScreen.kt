@@ -109,8 +109,9 @@ fun StatisticsScreen(data: Journal, today: LocalDate, report: (LocalDate, LocalD
                             .padding(16.dp)) {
                             Symbol(Glyph.CHART, 30, MaterialTheme.colorScheme.onPrimaryContainer)
                         }
-                        Heading(if (data.events.isEmpty()) "Todavía no hay registros" else "Sin registros en estas fechas")
-                        Text(if (data.events.isEmpty()) "Cuando guardes una toma, una extracción o un pañal, vas a ver acá la evolución por día."
+                        val noCare = data.events.none { !it.kind.isPediatric }
+                        Heading(if (noCare) "Todavía no hay cuidados" else "Sin cuidados en estas fechas")
+                        Text(if (noCare) "Cuando guardes una toma, una extracción o un pañal, vas a ver acá la evolución por día."
                             else "Probá con otras fechas o elegí un período más largo.",
                             textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }

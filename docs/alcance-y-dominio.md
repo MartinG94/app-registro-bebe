@@ -24,6 +24,8 @@ La pregunta principal al abrir la app es «¿Cuándo terminó de comer y cuándo
 | F11 · Banco de leche materna | Guardar todo el volumen de una extracción en un solo destino. Elegir los recipientes usados en cada mamadera y descontar los ml al guardar. |
 | F12 · Peso y crecimiento | Cargar peso en gramos y mostrar también kg. Registrar talla y perímetro cefálico. Consultar evolución, medidas al nacer, diferencias y referencias opcionales de la OMS para bebés nacidos a término. Incluir en el PDF los controles del período con sus variaciones. |
 | F13 · Actualizaciones | Buscar versiones solo a pedido desde Ajustes. Descargar la APK en la app, verificar la firma y dejar que la persona confirme la instalación en Android. |
+| F14 · Consulta pediátrica | Guardar observaciones independientes con varias fotos y nota opcional, anotar preguntas y conservar la respuesta del pediatra. |
+| F15 · Manos libres | Controlar el cronómetro de pecho con la pantalla encendida mediante Acceso por voz de Android, sin pedir acceso al micrófono desde el diario. |
 
 La ficha es una referencia personal para organizar horarios. El original y sus datos identificatorios quedan fuera del repositorio. Las metas impresas y los consejos clínicos no se convierten en diagnósticos, límites ni alertas de salud.
 
@@ -33,6 +35,7 @@ La ficha es una referencia personal para organizar horarios. El original y sus d
 | --- | --- |
 | Abrir **Hoy** | Consultar la próxima ventana, el tiempo desde el fin de la última toma, el último pecho, la extracción pendiente y los registros recientes. Empezar sin completar el perfil. |
 | Registrar **Pecho** | Elegir izquierdo o derecho. Iniciar, pausar, reanudar, cambiar de lado y finalizar. Recuperar el cronómetro al volver. También se puede cargar a mano, con un cambio de lado. |
+| Usar **Manos libres** desde Hoy | Iniciar el cronómetro eligiendo el lado o retomar la toma en curso. Los controles tienen nombres pronunciables y se pueden activar al tacto o con Acceso por voz. |
 | Registrar **Mamadera** | Elegir leche materna o fórmula, ingresar los ml tomados y confirmar inicio y fin. Si también hubo pecho, guardar dos tomas. |
 | Registrar **Extracción** | Indicar izquierdo, derecho o ambos, inicio, fin y volumen total en ml. Puede vincularse a un turno o quedar libre. Se admite registrar 0 ml. |
 | Abrir **Banco de leche** desde **Hoy** | Consultar los ml por ubicación y los recipientes ordenados por fecha de extracción. Cargar una reserva, preparar el registro de una mamadera, trasladar un recipiente, descartar leche o consultar los movimientos. |
@@ -41,7 +44,7 @@ La ficha es una referencia personal para organizar horarios. El original y sus d
 | Consultar el **Diario** | Ver los eventos en orden inverso de inicio real, filtrarlos por tipo y abrir uno para corregirlo o eliminarlo con confirmación. Todos admiten una nota. |
 | Consultar **Calendario** | Recorrer los meses, identificar los días con registros y seleccionar una fecha para ver, corregir o eliminar sus eventos. |
 | Consultar **Datos** | Elegir un período y un indicador, recorrer el gráfico diario, abrir el calendario en el día elegido y comparar dos períodos de la misma duración. |
-| Preparar la **Consulta** | Marcar un cuidado al crearlo o editarlo. Desde el Diario, repasar todos los pendientes con sus notas y fotos, abrirlos para corregirlos o quitarles la marca. |
+| Preparar la **Consulta** | Entrar por Hoy o Diario. Registrar una pregunta u observación independiente, o marcar un cuidado al crearlo o editarlo. Revisar pendientes, guardar una respuesta y volver a consultarla desde el historial. |
 | Generar un **informe PDF** | Entrar desde Consulta o Datos. Elegir fechas, detalle, perfil y fotos. Revisar las páginas, ampliarlas y guardar o compartir el archivo desde Android. |
 | Adjuntar una foto | Tomar una foto con la cámara o elegir una de la galería. Verla ampliada, cambiarla o quitarla al editar. Se puede guardar el cuidado sin foto. |
 | Consultar el **Plan** | Elegir pecho o mamadera por turno, registrar una acción, marcarla como omitida o consultar las próximas ventanas. La extracción tiene su propio estado. |
@@ -94,16 +97,16 @@ Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se
 | RN-08 | Fin igual o posterior al inicio, con fecha completa. Los tramos de pecho se ordenan sin superponerse. Un cronómetro en curso no cuenta como toma finalizada. | Derivada de F2 y F3 |
 | RN-09 | Crear, corregir, borrar, consultar y calcular funcionan sin conexión. La propagación entre dispositivos se difiere a la etapa web. | F2, F5 |
 | RN-10 | Los avisos son opcionales. Se solicita permiso al activarlos. Las acciones simultáneas comparten aviso y el plan se actualiza con los cambios. | F5 |
-| RN-11 | El calendario marca un día si comienza un cuidado real en esa fecha local o hay un control de crecimiento ese día. Los turnos pendientes, las omisiones y el cronómetro sin finalizar no cuentan. Corregir o eliminar registros actualiza las marcas. | F6, F12, RN-07 y RN-08 |
-| RN-12 | Se admite una foto opcional por evento. Cancelar una captura o descartar una edición conserva la foto anterior. Al guardar un reemplazo, quitar la foto o eliminar el evento se elimina la copia privada que dejó de usarse. El original de la galería se conserva. | F6, criterio de implementación |
+| RN-11 | El calendario marca un día si comienza un cuidado, hay un control de crecimiento o se fecha una pregunta u observación. Los turnos pendientes, las omisiones y el cronómetro sin finalizar no cuentan. Corregir o eliminar registros actualiza las marcas. | F6, F12, F14 |
+| RN-12 | Cada cuidado admite una foto opcional y cada observación admite varias. Cancelar la captura o descartar la edición conserva las fotos anteriores. Solo después de guardar se eliminan las copias privadas que dejaron de usarse. El original de la galería se conserva. | F6, F14 |
 | RN-13 | El widget comparte los horarios y el cronómetro con Hoy y funciona sin permiso de notificaciones. Los accesos abren formularios sin guardar eventos ni reemplazar un borrador abierto. Quedan fuera del widget los nombres, fotos y notas. | F7 |
 | RN-14 | Posponer cambia solo el aviso. Se conserva la ventana original y se comprueba que todavía corresponda al mismo turno. Al completar u omitir una de dos acciones, el aviso pospuesto conserva solo la pendiente. Corregir la ventana o desactivar avisos invalida el anterior. | F7, derivada de RN-04 y RN-10 |
 | RN-15 | Las estadísticas agrupan los eventos guardados por fecha local de inicio. La primera ventana termina hoy y la anterior termina el día previo a su comienzo. Ambas incluyen la misma cantidad de fechas. Una corrección o baja recalcula los resultados. | F8, RN-11 |
 | RN-16 | Se cuentan las tomas de pecho y las mamaderas por separado. Los ml ingeridos se suman solo de las mamaderas. Cada extracción cuenta una vez, incluso con 0 ml. Cada pañal cuenta una vez en el total y en cada desglose que corresponda. | F8, RN-06 |
 | RN-17 | El intervalo se asigna al día de inicio de la segunda toma, incluso si la primera empezó antes del período. Se mide desde el último fin real hasta el inicio siguiente, sin incluir diferencias negativas. Se promedian todos los intervalos individuales con el mismo peso. | F8, criterio de implementación |
 | RN-18 | Un guion representa falta de datos. Se distingue de un cero medido o de una categoría sin casos dentro de un grupo con registros. La diferencia se expresa en las unidades del indicador cuando hay valores en ambos períodos. La pantalla muestra los días con datos y avisa cuando incluye hoy. | F8, criterio de implementación |
-| RN-19 | La marca de consulta pertenece al evento guardado y comienza desactivada, también en registros anteriores. «Ya lo consulté» quita solo esa marca. Generar un PDF conserva los pendientes. | F9, criterio de implementación |
-| RN-20 | El resumen incluye todos los cuidados del período por fecha local de inicio, con ambos extremos incluidos. Usa los mismos cálculos que Datos. Se requiere al menos un cuidado o un control de crecimiento seleccionado. Si solo hay controles, el PDF omite el resumen de cuidados. | F9, F12, RN-15 a RN-18 |
+| RN-19 | La marca de consulta comienza desactivada en los cuidados y activa en las preguntas y observaciones nuevas. «Ya lo consulté» quita solo esa marca. Generar un PDF conserva los pendientes. | F9, F14 |
+| RN-20 | El resumen incluye todos los cuidados del período por fecha local de inicio, con ambos extremos incluidos. Usa los mismos cálculos que Datos. Para generar un PDF se requiere al menos un cuidado, un control seleccionado, una entrada de pediatría incluida o una foto elegida. Si faltan cuidados, se omite su resumen. | F9, F12, F14 |
 | RN-21 | El detalle puede incluir los pendientes del período con sus notas (opción inicial), todos los eventos con sus notas o ninguno. El perfil es opcional y cada foto se elige expresamente entre las del período. Cambiar las fechas limpia la selección de fotos. | F9, criterio de implementación |
 | RN-22 | La generación y vista previa funcionan sin conexión. Para exportar, la persona elige una ubicación o una aplicación. Se entrega una copia del PDF y las modificaciones posteriores del diario no alteran las copias exportadas. | F9, RN-09 |
 | RN-23 | La copia contiene el perfil y sus preferencias, el plan con sus elecciones y omisiones, los eventos con tramos, notas, marcas de consulta y fotos. Un cronómetro en marcha se guarda en pausa, sin modificar la toma original. | F10, RN-08 |
@@ -128,6 +131,11 @@ Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se
 | RN-42 | Solo se ofrece la versión estable con código mayor al instalado. Es posible saltear versiones. Se muestra la versión de destino y el tamaño antes de descargar. | F13 |
 | RN-43 | Se verifica el tamaño, el SHA-256, el identificador del paquete, el código y nombre de versión y el certificado de firma. Un error o una descarga incompleta impiden continuar con la instalación. | F13, criterio de implementación |
 | RN-44 | Tras la verificación, la persona puede aplazar la actualización. Si hace falta, la app abre los ajustes del permiso de instalación para esta fuente. Android solicita la confirmación final. El proceso no modifica el diario ni forma parte de su copia. | F13 |
+| RN-45 | La pregunta requiere texto. La observación requiere una nota o al menos una imagen. Ambas tienen fecha y hora editables, aparecen en el diario y quedan fuera del plan, el banco y las estadísticas de cuidados. | F14 |
+| RN-46 | Guardar una respuesta con texto y fecha entre el registro y el momento actual quita la marca de pendiente. El historial reúne las preguntas y observaciones consultadas y los cuidados con respuesta. Reabrir conserva la respuesta hasta que se edite. Cada registro tiene como máximo una respuesta. | F14 |
+| RN-47 | En el PDF, incluir las preguntas y observaciones del período, las respuestas de los registros incluidos y cada una de las fotos requiere selecciones independientes. La fecha del registro determina el período, incluso si se responde más tarde. Cambiar las fechas limpia las selecciones de pediatría y de fotos. | F9, F14 |
+| RN-48 | La copia cifrada versión 4 conserva las respuestas y todas las fotos de cada observación en orden. Se leen las versiones 1 a 3 con sus fotos originales. El archivo completo se valida antes del reemplazo del diario. | F10, F14 |
+| RN-49 | En Manos libres, elegir un lado inicia el único cronómetro de pecho para el turno actual. Pausas, reanudaciones, cambios y fin usan las mismas reglas de Hoy. La pantalla se mantiene encendida solo dentro del modo. Volver a Hoy mantiene la toma. Android procesa los comandos con Acceso por voz. | F15 |
 
 **Ejemplo.** Una toma de las 08:00 termina a las 08:25. La ventana siguiente es 10:55–11:25 e incluye la extracción de media mañana. Si se pospone el aviso a las 10:55, se programa de nuevo para las 11:05 y la ventana sigue siendo 10:55–11:25. Si se corrige el fin a las 08:50, ambas acciones pasan a 11:20–11:50. Si se omite la extracción, la toma sigue pendiente. Si el fin real es a las 00:10, la próxima ventana cae a las 02:40–03:10 del mismo día.
 
@@ -196,6 +204,8 @@ Un **esquema** define el intervalo y la secuencia de referencia. Un **turno** es
 | EsquemaDeLactancia | Referencias diarias e intervalo configurable para proyectar las ventanas. | F3–F5 |
 | TurnoPlanificado | Una toma de tipo elegible o una extracción. Distingue posición de referencia, ventana prevista y estado. | F3–F5 |
 | EventoDeCuidado | Inicio real, nota y foto opcionales y marca de consulta. | F1, F2, F6, F9 |
+| EntradaPediatrica | Pregunta u observación independiente con fecha, texto, posibles fotos y estado de consulta. | F14 |
+| Respuesta | Texto que la persona anota con fecha y hora para una entrada o un cuidado. | F14 |
 | InformeDeConsulta | Resumen derivado del diario en un período. Puede incluir el perfil, detalles y fotos seleccionadas. | F9 |
 | CopiaDeSeguridad | Archivo cifrado del estado del diario en una fecha. Permite reemplazar el diario completo en otro celular o en el mismo. | F10 |
 | TomaDeLeche | Una toma a pecho o una mamadera, con fin real propio. | F2, F5 |
@@ -243,6 +253,17 @@ classDiagram
         nota
         fotoOpcional
         consultarAlPediatra
+    }
+    class EntradaPediatrica {
+        tipo
+        fechaHora
+        texto
+        fotos
+        pendiente
+    }
+    class Respuesta {
+        texto
+        fechaHora
     }
     class InformeDeConsulta {
         desde
@@ -299,6 +320,11 @@ classDiagram
     }
     Bebe "1" --> "1" EsquemaDeLactancia : sigue
     Bebe "1" --> "0..*" EventoDeCuidado : tiene
+    Bebe "1" *-- "0..*" EntradaPediatrica : tiene
+    EntradaPediatrica "0..1" *-- "0..1" Respuesta
+    EventoDeCuidado "0..1" *-- "0..1" Respuesta
+    CopiaDeSeguridad ..> EntradaPediatrica : conserva
+    InformeDeConsulta ..> EntradaPediatrica : incluye si se solicita
     Bebe "1" *-- "0..*" ControlDeCrecimiento : tiene
     InformeDeConsulta ..> ControlDeCrecimiento : incluye si se solicita
     CopiaDeSeguridad ..> ControlDeCrecimiento : conserva
@@ -323,6 +349,8 @@ classDiagram
 ```
 
 ### Relaciones y restricciones
+
+- **Consulta** (F14). Una respuesta pertenece a un único registro. Al eliminarlo se eliminan su respuesta y sus fotos. La aplicación conserva lo anotado por la persona y no hace diagnósticos.
 
 - **Banco de leche** (F11). Un recipiente sin extracción asociada corresponde a una reserva manual. Cada mamadera puede incluir como máximo una porción por recipiente. El historial presenta juntas las porciones de una misma mamadera.
 - **Plan y ejecución** (F3–F5). El bebé sigue un esquema inicial editable. Cada turno pertenece al esquema. Una toma planificada puede tener una extracción asociada. Ambas son turnos diferentes y cada una puede cumplirse con un único evento de la clase correspondiente. Los pañales y los eventos libres no cumplen turnos.

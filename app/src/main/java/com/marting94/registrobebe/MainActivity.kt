@@ -57,8 +57,13 @@ sealed interface Sheet {
         val edit: Care? = null,
         val photoId: String? = edit?.photoId,
         val captureId: String? = null,
-        val fromMilk: String? = null
-    ) : Sheet
+        val fromMilk: String? = null,
+        val additionalPhotos: List<String> = edit?.additionalPhotos.orEmpty()
+    ) : Sheet {
+        val photoIds get() = listOfNotNull(photoId) + additionalPhotos
+        fun withPhotos(ids: List<String>) = copy(photoId = ids.firstOrNull(), additionalPhotos = ids.drop(1))
+    }
+    data class Answer(val event: Care) : Sheet
     data class Container(val id: String) : Sheet
     data class Reserve(val id: String? = null) : Sheet
     data class Discard(val id: String) : Sheet
@@ -93,9 +98,11 @@ class JournalModel(application: Application, private val state: SavedStateHandle
             activeSheet = value
             state["entry"] = after?.let { Json.encodeToString(it) }
             before?.captureId?.takeIf { it != after?.captureId }?.let(photos::discardCapture)
-            before?.photoId?.takeIf { id ->
-                id != after?.photoId && id != before.edit?.photoId && journal?.events?.none { it.photoId == id } == true
-            }?.let(photos::discardPhoto)
+            // Only unfinished imports belong to the sheet. Saved files are detached after COMMIT.
+            if (before != null) {
+                val removed = before.photoIds - after?.photoIds.orEmpty().toSet() - before.edit?.photoIds.orEmpty().toSet()
+                if (removed.isNotEmpty()) journal?.let { (removed - it.photoIds()).forEach(photos::discardPhoto) }
+            }
         }
     var error by mutableStateOf<String?>(null)
     var notice by mutableStateOf<String?>(null)
@@ -148,18 +155,19 @@ class JournalModel(application: Application, private val state: SavedStateHandle
         sheet = entry.copy(captureId = null)
     }
 
-    fun attachPhoto(selected: Uri? = null) {
+    fun attachPhotos(selected: List<Uri> = emptyList()) {
         val entry = sheet as? Sheet.Entry ?: return
-        if (busy) return
+        if (busy || (selected.isEmpty() && entry.captureId == null)) return
         busy = true
         viewModelScope.launch {
             runCatching {
-                withContext(Dispatchers.IO) { photos.importPhoto(entry.captureId, selected) }
+                withContext(Dispatchers.IO) { photos.importBatch(entry.captureId, selected) }
             }.onSuccess {
-                sheet = entry.copy(photoId = it, captureId = null)
+                val ids = if (entry.kind == Kind.OBSERVATION) entry.photoIds + it else it
+                sheet = entry.withPhotos(ids).copy(captureId = null)
             }.onFailure {
                 cancelCapture()
-                error = "No se pudo leer la foto. Probá con otra imagen o guardá sin foto."
+                error = "No se agregaron las fotos. Revisá las imágenes y el espacio disponible."
             }
             busy = false
         }
@@ -311,7 +319,7 @@ private fun App(model: JournalModel) {
                     } else if (growth) {
                         GrowthScreen(data, model) { growth = false }
                     } else when (tab) {
-                        Tab.HOME -> Home(data, plan, now, model, { milk = true }) { tab = it }
+                        Tab.HOME -> Home(data, plan, now, model, { milk = true }, { openConsultation() }) { tab = it }
                         Tab.PLAN -> PlanScreen(data, plan, now, model)
                         Tab.HISTORY -> History(data, now, model) { openConsultation() }
                         Tab.CALENDAR -> CalendarScreen(data, now.date(), calendarDay, model) { calendarDay = it }
@@ -336,7 +344,9 @@ private fun App(model: JournalModel) {
                                 .padding(start = 22.dp, end = 22.dp, bottom = 26.dp),
                                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
                                 when (sheet) {
-                                    is Sheet.Entry -> EntryForm(sheet, data, model)
+                                    is Sheet.Entry -> if (sheet.kind.isPediatric) PediatricForm(sheet, data, model)
+                                        else EntryForm(sheet, data, model)
+                                    is Sheet.Answer -> AnswerForm(sheet.event, data, model)
                                     is Sheet.Container -> ContainerForm(sheet.id, data, model)
                                     is Sheet.Reserve -> ReserveForm(sheet.id, data, model)
                                     is Sheet.Discard -> DiscardForm(sheet.id, data, model)

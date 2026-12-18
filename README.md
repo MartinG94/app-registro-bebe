@@ -26,11 +26,19 @@ El diario y las copias locales funcionan sin internet ni cuentas. La descarga de
 - En **Hoy → Banco de leche**, consultá los ml guardados en la heladera y el freezer. Podés filtrar los recipientes por ubicación y ver todos los movimientos.
 - En **Plan**, elegí el tipo de cada toma. Las extracciones de media mañana y madrugada se registran u omiten por separado. Marcar «No se hizo» no agrega un registro al diario.
 - En **Diario**, filtrá por cuidado y tocá un registro para editarlo o eliminarlo.
-- En **Diario → Consulta**, revisá lo que querés preguntarle al pediatra y prepará un informe PDF.
+- En **Hoy → Consulta pediátrica** o **Diario → Consulta**, agregá observaciones con fotos, anotá preguntas, guardá respuestas y prepará un informe PDF.
 - En **Calendario**, usá las flechas para cambiar de mes. Un punto bajo el número indica que hay registros. Tocá una fecha para ver sus cuidados y **Hoy** para volver al día actual.
 - En **Datos** o desde **Hoy → Estadísticas**, consultá el gráfico diario y compará períodos de 7, 15 o 30 días.
 - En **Datos → Peso y crecimiento**, registrá las medidas al nacer y en cada control. Podés consultar y corregir las mediciones en el historial o desde el calendario.
 - Desde el ícono de perfil en **Hoy** podés cambiar el intervalo, completar el perfil y activar avisos locales. Los horarios son orientativos. Android puede demorar las notificaciones.
+
+### Toma a pecho con manos libres
+
+1. En Android, instalá o activá [Acceso por voz de Google](https://support.google.com/accessibility/android/answer/6151854?hl=es-419) en español. Iniciá Acceso por voz y abrí **Hoy → Manos libres**. También podés decir «Presionar manos libres» desde Hoy.
+2. Decí **«Presionar pecho izquierdo»** o **«Presionar pecho derecho»**. El cronómetro se inicia en ese lado para el próximo turno.
+3. Usá **«Presionar pausar»**, **«Presionar reanudar»** o **«Presionar cambiar lado»**. Para terminar, decí **«Presionar finalizar y guardar»**. La app vuelve a Hoy.
+
+Durante este modo la pantalla permanece encendida. Si salís, la toma continúa y podés controlarla desde Hoy. Los botones también funcionan al tacto. Registro Bebé no pide permiso de micrófono ni recibe audio. El reconocimiento depende de Acceso por voz, del idioma y del dispositivo. El diario y el cronómetro funcionan sin conexión.
 
 ### Peso y crecimiento
 
@@ -65,7 +73,7 @@ Entrá en **Hoy → Perfil y ajustes → Copias de seguridad**. Si editaste el p
 2. Tocá **Preparar copia** y después **Elegir dónde guardar**. Guardá el archivo `.rbb` en una carpeta del celular o en Google Drive si aparece en el selector de Android. Esperá el mensaje de confirmación. Si elegís Drive, verificá la subida desde Drive.
 3. Conservá otra copia fuera del celular para poder recuperarla si perdés el equipo. Para comprobarla, abrila desde **Restaurar una copia**, ingresá la contraseña, tocá **Verificar copia** y cancelá al ver el resumen.
 
-La copia incluye perfil, ajustes, plan, omisiones, registros, notas, marcas de consulta, fotos, controles de crecimiento, preferencias de las curvas y el banco de leche con sus movimientos. Si hay una toma en curso, se conserva en pausa con el tiempo acumulado hasta la copia. La toma original continúa. Los informes PDF se pueden volver a generar desde el diario.
+La copia incluye perfil, ajustes, plan, omisiones, registros, notas, marcas de consulta, preguntas, respuestas, observaciones con todas sus fotos, controles de crecimiento, preferencias de las curvas y el banco de leche con sus movimientos. Si hay una toma en curso, se conserva en pausa con el tiempo acumulado hasta la copia. La toma original continúa. Los informes PDF se pueden volver a generar desde el diario.
 
 La versión 0.1.10 lee también las copias de la 0.1.8 y la 0.1.9. **Restaurar una copia antigua reemplaza todos los datos**, incluidos los controles de crecimiento que todavía no existían en esa versión. Las copias de la 0.1.8 dejan además el banco vacío. Revisá el resumen de ambos diarios antes de confirmar.
 
@@ -85,11 +93,18 @@ La tabla compara los registros del período elegido con los de los días inmedia
 
 ### Consulta pediátrica e informe PDF
 
-Al crear o editar un cuidado, escribí tu pregunta en la nota y activá **Consultar al pediatra**. En **Diario → Consulta** vas a encontrar todos los pendientes con sus fechas, notas y fotos. Tocá una imagen para ampliarla. **Ya lo consulté** quita la marca y conserva el registro completo en el diario.
+Entrá desde **Hoy → Consulta pediátrica** o **Diario → Consulta**.
+
+- En **Observación**, anotá qué te llamó la atención, sacá una o varias fotos o elegilas de la galería. Se puede guardar solo texto o solo fotos. Revisá la fecha y la hora. Tocá una imagen para ampliarla.
+- En **Pregunta**, anotá una duda sin asociarla a otro cuidado. También podés activar **Consultar al pediatra** al registrar una toma, una extracción o un pañal.
+- En **Pendientes**, tocá **Anotar respuesta** y guardá lo que respondió el pediatra y cuándo. En **Historial** podés editar la respuesta o volver a consultar. Cada registro tiene una respuesta editable. Para conservar otra respuesta por separado, creá otra pregunta.
+- **Ya lo consulté** quita la marca sin borrar el registro. Las preguntas y observaciones quedan en **Historial**, en el filtro **Pediatría** del diario y en el calendario.
+
+Para preparar el informe, seguí estos pasos.
 
 1. Tocá **Preparar informe PDF**. Se proponen los últimos 7 días y se amplía el período si hay pendientes más antiguos. También podés entrar por **Datos → PDF** para usar el período del gráfico.
 2. Elegí **7, 15 o 30 días** o ajustá **Desde** y **Hasta**. El resumen incluye todos los cuidados registrados en esas fechas y los totales por día.
-3. En **Detalle con notas**, elegí **Marcados** para incluir solo los pendientes, **Todos** para incluir cada cuidado o **Sin detalle** para omitir las notas y el detalle individual.
+3. En **Detalle de cuidados**, elegí **Marcados**, **Todos** o **Sin detalle** para las tomas, extracciones y pañales. Activá **Incluir preguntas y observaciones** para sumar todas las del período. **Incluir respuestas** agrega las respuestas de los registros elegidos, incluso si fueron posteriores. Cada foto se selecciona por separado.
 4. Marcá **Incluir crecimiento** para agregar las fechas y medidas del período, incluso si solo hay controles de crecimiento. Cada variación compara con la medición anterior de ese tipo dentro del período. El PDF omite las curvas y los percentiles. El nombre, la fecha de nacimiento y las fotos quedan fuera por defecto. Si cambiás el período, elegí de nuevo las fotos y el crecimiento.
 5. En **Vista previa**, revisá cada página antes de tocar **Guardar PDF** o **Compartir**. Android te permite elegir la carpeta o la aplicación de destino.
 
@@ -113,7 +128,7 @@ En **Perfil y ajustes**, activá **Avisos de tomas y extracciones**, concedé el
 
 Al registrar un pañal u otro cuidado, elegí **Sacar foto** o **Galería** y guardá el registro. Podés agregar una foto después, incluso a una toma ya cronometrada. El ícono de imagen identifica los registros con foto. Abrí el registro y tocá la imagen para ampliarla.
 
-Cada registro admite una foto. Podés reemplazarla o elegir **Quitar foto** y guardar los cambios. La app guarda una copia local privada sin los metadatos originales. Reemplazarla, quitarla o borrar el registro elimina esa copia. Si elegiste una imagen de la galería, el original queda intacto.
+Cada toma, extracción o pañal admite una foto. Una observación admite varias. Podés quitarlas por separado y guardar los cambios. La app guarda una copia local privada sin los metadatos originales. Reemplazarla, quitarla o borrar el registro elimina esa copia. Si elegiste una imagen de la galería, el original queda intacto.
 
 ## Abrir en Android Studio
 

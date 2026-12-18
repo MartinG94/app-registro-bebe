@@ -3,12 +3,15 @@ package com.marting94.registrobebe
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.TakePicture
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,6 +25,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -31,15 +36,33 @@ import kotlinx.coroutines.withContext
 @Composable
 fun PhotoField(entry: Sheet.Entry, model: JournalModel) {
     val camera = rememberLauncherForActivityResult(TakePicture()) { taken ->
-        if (taken) model.attachPhoto() else model.cancelCapture()
+        if (taken) model.attachPhotos() else model.cancelCapture()
     }
     val gallery = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
-        if (uri != null) model.attachPhoto(uri)
+        if (uri != null) model.attachPhotos(listOf(uri))
     }
+    val multiple = entry.kind == Kind.OBSERVATION
+    val photos = if (multiple) rememberLauncherForActivityResult(PickMultipleVisualMedia()) { uris ->
+        if (uris.isNotEmpty()) model.attachPhotos(uris)
+    } else null
     val enabled = !model.busy && entry.captureId == null
     val id = entry.photoId
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (id != null) key(id) {
+        if (multiple && id != null) {
+            val ids = entry.photoIds
+            Hint(if (ids.size == 1) "1 foto · Tocá para ampliar" else "${ids.size} fotos · Tocá para ampliar")
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                itemsIndexed(ids, key = { _, photo -> photo }) { index, photo ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        PhotoThumbnail(model.photos, photo, Modifier.size(112.dp))
+                        TextButton(enabled = enabled, onClick = { model.sheet = entry.withPhotos(ids - photo) },
+                            modifier = Modifier.semantics { contentDescription = "Quitar foto ${index + 1}" }) {
+                            Text("Quitar", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
+                }
+            }
+        } else if (id != null) key(id) {
             var expanded by remember { mutableStateOf(false) }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Hint("Foto adjunta", Modifier.weight(1f))
@@ -67,7 +90,10 @@ fun PhotoField(entry: Sheet.Entry, model: JournalModel) {
                 Text("Sacar foto")
             }
             OutlinedButton(onClick = {
-                runCatching { gallery.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }
+                runCatching {
+                    val request = PickVisualMediaRequest(PickVisualMedia.ImageOnly)
+                    if (photos != null) photos.launch(request) else gallery.launch(request)
+                }
                     .onFailure { model.error = "No se pudo abrir la galería." }
             }, enabled = enabled, modifier = Modifier.weight(1f), contentPadding = PaddingValues(8.dp)) {
                 Symbol(Glyph.PHOTO, 20)

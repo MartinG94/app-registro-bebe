@@ -144,7 +144,6 @@ class MilkBankTest {
         val password = "Prueba del banco".toCharArray()
         value.writeBackup(out, password, now + 5 * MINUTE) { error("Sin fotos") }
         val bytes = out.toByteArray()
-        assertEquals(3, bytes[4].toInt())
         val restored = readBackup(bytes.inputStream(), password) { _, _ -> error("Sin fotos") }.journal
         assertEquals(value, restored)
         assertEquals(65L, restored.milkBank().total)

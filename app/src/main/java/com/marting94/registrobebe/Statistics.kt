@@ -97,7 +97,8 @@ fun Journal.statistics(end: LocalDate, days: Int, zone: ZoneId = ZoneId.systemDe
 
 // Reports and statistics share the same day boundaries and interval calculation.
 data class CarePeriod(val start: LocalDate, val end: LocalDate, val records: List<Care>,
-                      val byDay: Map<LocalDate, CareTotals>, val zone: ZoneId)
+                      val byDay: Map<LocalDate, CareTotals>, val zone: ZoneId,
+                      val pediatric: List<Care> = emptyList())
 
 fun Journal.carePeriod(start: LocalDate, end: LocalDate, zone: ZoneId = ZoneId.systemDefault()): CarePeriod {
     require(!start.isAfter(end))
@@ -106,8 +107,8 @@ fun Journal.carePeriod(start: LocalDate, end: LocalDate, zone: ZoneId = ZoneId.s
     val totals = linkedMapOf<LocalDate, CareTotals>()
     // The first gap can start before the visible range. Attribute it to the second feed.
     var lastEnd = events.asSequence().filter { it.kind.isFeed && it.start < from }.maxOfOrNull { it.end }
-    val period = events.filter { it.start in from until endExclusive }
-        .sortedWith(compareBy(Care::start, Care::end))
+    val (pediatric, period) = events.filter { it.start in from until endExclusive }
+        .sortedWith(compareBy(Care::start, Care::end)).partition { it.kind.isPediatric }
     for (care in period) {
         val date = Instant.ofEpochMilli(care.start).atZone(zone).toLocalDate()
         val contribution = when (care.kind) {
@@ -122,6 +123,7 @@ fun Journal.carePeriod(start: LocalDate, end: LocalDate, zone: ZoneId = ZoneId.s
                 )
             }
             Kind.PUMP -> CareTotals(pumps = 1, expressedMl = care.ml?.toLong() ?: 0L)
+            Kind.OBSERVATION, Kind.QUESTION -> continue
             Kind.DIAPER -> CareTotals(
                 diapers = 1,
                 wet = if (care.detail == "Pis" || care.detail == "Ambos") 1 else 0,
@@ -130,5 +132,5 @@ fun Journal.carePeriod(start: LocalDate, end: LocalDate, zone: ZoneId = ZoneId.s
         }
         totals[date] = (totals[date] ?: CareTotals()) + contribution
     }
-    return CarePeriod(start, end, period, totals, zone)
+    return CarePeriod(start, end, period, totals, zone, pediatric)
 }

@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,17 +30,16 @@ import kotlinx.coroutines.withContext
 @Composable
 fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
                        initialStart: Long?, initialEnd: Long?, exit: () -> Unit) {
-    val pending = remember(data.events) { data.events.filter { it.consult } }
+    val pending = remember(data.events) { data.consultations(true) }
     var prepare by rememberSaveable { mutableStateOf(initialStart != null) }
     var picking by rememberSaveable { mutableStateOf(false) }
-    var start by rememberSaveable {
-        val first = pending.minOfOrNull { it.start }?.date() ?: today
-        mutableStateOf(initialStart?.let(LocalDate::ofEpochDay) ?: minOf(first, today.minusDays(6)))
-    }
+    var start by rememberSaveable { mutableStateOf(initialStart?.let(LocalDate::ofEpochDay) ?: today.minusDays(6)) }
     var end by rememberSaveable { mutableStateOf(initialEnd?.let(LocalDate::ofEpochDay) ?: today) }
     var mode by rememberSaveable { mutableStateOf(ReportDetail.MARKED) }
     var identity by rememberSaveable { mutableStateOf(false) }
     var includeGrowth by rememberSaveable { mutableStateOf(false) }
+    var includePediatric by rememberSaveable { mutableStateOf(false) }
+    var includeAnswers by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
     var generating by remember { mutableStateOf(false) }
     var preview by rememberSaveable { mutableStateOf<String?>(null) }
@@ -64,12 +64,23 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
     Column(Modifier.fillMaxSize()) {
         if (!prepare) {
             PageHeader("Consulta pediátrica", ::back)
-            PendingList(pending, data, model) { prepare = true }
+            PendingList(pending, data, model) {
+                // A new report must not inherit consent for an older set of notes, answers or photos.
+                start = minOf(pending.minOfOrNull { it.start }?.date() ?: today, today.minusDays(6))
+                end = today
+                mode = ReportDetail.MARKED
+                identity = false
+                includePediatric = false
+                includeAnswers = false
+                includeGrowth = false
+                selected = emptyList()
+                prepare = true
+            }
             return@Column
         }
         val zone = ZoneId.systemDefault()
         val period = remember(data.events, start, end, zone) { data.carePeriod(start, end, zone) }
-        val photos = remember(period) { period.records.filter { it.photoId != null }.reversed() }
+        val photos = remember(period) { period.photoOptions() }
         if (picking) {
             PageHeader("Elegir fotos", ::back)
             PhotoChoices(photos, selected, model.photos, { id ->
@@ -92,6 +103,8 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
         fun changeDates(from: LocalDate, to: LocalDate) {
             if (from != start || to != end) {
                 includeGrowth = false
+                includePediatric = false
+                includeAnswers = false
                 selected = emptyList()
                 start = from
                 end = to
@@ -99,7 +112,10 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
         }
         val count = period.records.size
         val controls = remember(data.growth, start, end) { data.growth.filter { it.date in start..end } }
-        val canPreview = count > 0 || (includeGrowth && controls.isNotEmpty())
+        val canPreview = count > 0 || (includeGrowth && controls.isNotEmpty()) ||
+            (includePediatric && period.pediatric.isNotEmpty()) || selected.isNotEmpty()
+        val hasAnswers = (includePediatric && period.pediatric.any { it.answer != null }) ||
+            period.records.any { mode.includes(it) && it.answer != null }
         val marked = period.records.count { it.consult }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -119,9 +135,17 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
                         else -> "$count registros en el resumen"
                     }, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                     Text(if (count > 0) "Incluye los totales y el resumen por día de todos los cuidados."
+                        else if (period.pediatric.isNotEmpty()) "Elegí qué incluir en el informe."
                         else if (controls.isNotEmpty()) "Podés preparar un informe solo de crecimiento."
                         else "Elegí otro período.",
                         fontSize = 14.sp, lineHeight = 19.sp)
+                }
+            }
+            if (period.pediatric.isNotEmpty()) {
+                ReportCheck("Incluir preguntas y observaciones", includePediatric,
+                    "Todas las del período (${period.pediatric.size}), con sus notas. Las fotos se eligen aparte.") {
+                    includePediatric = it
+                    includeAnswers = false
                 }
             }
             if (controls.isNotEmpty()) {
@@ -138,22 +162,29 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
                 }
             } else if (data.growth.isNotEmpty()) Hint("No hay controles de crecimiento en este período.")
             if (count > 0) {
-                Heading("Detalle con notas")
+                Heading("Detalle de cuidados")
                 Options(ReportDetail.entries.map { it.title }, mode.title) { title ->
                     mode = ReportDetail.entries.first { it.title == title }
+                    includeAnswers = false
                 }
                 Hint(when (mode) {
-                    ReportDetail.NONE -> "El PDF no incluirá notas ni detalles individuales."
-                    ReportDetail.ALL -> "Se incluirán todos los registros del período con sus notas."
+                    ReportDetail.NONE -> "Se omiten las notas y los detalles de tomas, extracciones y pañales."
+                    ReportDetail.ALL -> "Se incluirán las tomas, extracciones y pañales con sus notas."
                     ReportDetail.MARKED -> when (marked) {
-                        0 -> "No hay registros marcados en estas fechas. El resumen se incluirá sin notas."
+                        0 -> "No hay cuidados marcados. El resumen de cuidados se incluirá sin sus notas."
                         1 -> "Se incluirá el registro marcado con su nota."
                         else -> "Se incluirán los $marked registros marcados con sus notas."
                     }
                 })
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             }
-            if (count > 0 || controls.isNotEmpty()) {
+            if (hasAnswers) {
+                ReportCheck("Incluir respuestas", includeAnswers,
+                    "Se agregan las respuestas guardadas de los registros elegidos, aunque sean posteriores.") {
+                    includeAnswers = it
+                }
+            }
+            if (count > 0 || controls.isNotEmpty() || period.pediatric.isNotEmpty()) {
                 if (data.profile.name.isNotBlank() || data.profile.birth.isNotEmpty()) {
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         .toggleable(identity, role = Role.Checkbox) { identity = it },
@@ -183,7 +214,8 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
                     val profile = data.profile.takeIf { identity }
                     runCatching {
                         withContext(Dispatchers.IO) {
-                            val report = period.report(mode, profile, selected.toSet(), checks)
+                            val report = period.report(mode, profile, selected.toSet(), checks,
+                                includePediatric, includeAnswers && hasAnswers)
                             val result = model.reports.generate(report, model.photos)
                             Triple(result.first, result.second, report.filename)
                         }
@@ -198,6 +230,19 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
                     generating = false
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ReportCheck(title: String, checked: Boolean, hint: String, change: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(checked, role = Role.Checkbox, onValueChange = change),
+        verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(checked, onCheckedChange = null)
+        Spacer(Modifier.width(12.dp))
+        Column {
+            Text(title, fontWeight = FontWeight.SemiBold)
+            Hint(hint)
         }
     }
 }
@@ -220,62 +265,105 @@ private fun DateField(label: String, date: LocalDate, today: LocalDate, modifier
 
 @Composable
 private fun PendingList(pending: List<Care>, data: Journal, model: JournalModel, create: () -> Unit) {
+    var history by rememberSaveable { mutableStateOf(false) }
+    val entries = if (history) remember(data.events) { data.consultations(false) } else pending
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Surface(color = pine, contentColor = Color.White, shape = RoundedCornerShape(24.dp)) {
-                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(when (pending.size) {
-                        0 -> "Sin consultas pendientes"
-                        1 -> "1 registro pendiente"
-                        else -> "${pending.size} registros pendientes"
-                    }, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Al crear o editar un registro, activá «Consultar al pediatra» para verlo acá.",
-                        fontSize = 15.sp, lineHeight = 21.sp, color = Color(0xFFD4F0E6))
-                    Button(onClick = create, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = pine)) {
-                        Symbol(Glyph.DOCUMENT, 19)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Preparar informe PDF")
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Para la próxima consulta", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(Kind.OBSERVATION, Kind.QUESTION).forEach { kind ->
+                            Button(onClick = { history = false; model.openEntry(kind) }, enabled = !model.busy,
+                                modifier = Modifier.weight(1f).heightIn(min = 52.dp), contentPadding = PaddingValues(6.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = pine)) {
+                                Symbol(kind.glyph, 18)
+                                Spacer(Modifier.width(5.dp))
+                                Text(kind.title)
+                            }
+                        }
                     }
                 }
             }
         }
-        items(pending, key = { it.id }) { event ->
+        item {
+            OutlinedButton(onClick = create, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Symbol(Glyph.DOCUMENT, 19)
+                Spacer(Modifier.width(8.dp))
+                Text("Preparar informe PDF")
+            }
+        }
+        item {
+            val labels = listOf("Pendientes · ${pending.size}", "Historial")
+            Options(labels, if (history) labels.last() else labels.first()) { history = it == labels.last() }
+        }
+        if (entries.isEmpty()) item {
             Surface(shape = RoundedCornerShape(18.dp)) {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
-                    Column(Modifier.fillMaxWidth().clickable(enabled = !model.busy, onClickLabel = "Editar registro") {
-                        model.sheet = Sheet.Entry(event.kind, edit = event)
-                    }.padding(top = 6.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            KindBadge(event.kind)
-                            Column(Modifier.weight(1f)) {
-                                Text(event.kind.title, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                                Hint("${event.start.date().format(reportDate)} · ${event.start.time()}")
-                            }
-                            Symbol(Glyph.NEXT, 18, MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Hint(event.consultationDescription())
-                        if (event.note.isNotBlank()) Text(event.note, lineHeight = 22.sp)
-                    }
-                    event.photoId?.let { PhotoThumbnail(model.photos, it, Modifier.fillMaxWidth().height(145.dp)) }
-                    TextButton(enabled = !model.busy, onClick = {
-                        model.save(data.unmark(event), "Se quitó la marca. El registro sigue en el diario.")
-                    }, modifier = Modifier.align(Alignment.End)) { Text("Ya lo consulté") }
+                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (history) "Todavía no hay consultas guardadas" else "Sin consultas pendientes",
+                        fontWeight = FontWeight.SemiBold)
+                    Hint(if (history) "Acá vas a encontrar las respuestas y las preguntas y observaciones ya consultadas."
+                        else "Anotá una pregunta, guardá una observación con fotos o activá «Consultar al pediatra» en un cuidado.")
                 }
+            }
+        }
+        items(entries, key = { it.id }) { event -> ConsultationCard(event, data, model) }
+    }
+}
+
+@Composable
+private fun ConsultationCard(event: Care, data: Journal, model: JournalModel) {
+    Surface(shape = RoundedCornerShape(18.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().clickable(enabled = !model.busy, onClickLabel = "Editar registro") {
+                model.sheet = Sheet.Entry(event.kind, edit = event)
+            }.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    KindBadge(event.kind)
+                    Column(Modifier.weight(1f)) {
+                        Text(event.kind.title, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                        Hint("${event.start.date().format(reportDate)} · ${event.start.time()}")
+                    }
+                    Symbol(Glyph.NEXT, 18, MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (!event.kind.isPediatric) Hint(event.consultationDescription())
+                if (event.note.isNotBlank()) Text(event.note, lineHeight = 22.sp)
+            }
+            if (event.photoId != null) PhotoStrip(model.photos, event.photoIds)
+            event.answer?.let { AnswerText(it) }
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically) {
+                FilledTonalButton(enabled = !model.busy, onClick = { model.sheet = Sheet.Answer(event) },
+                    contentPadding = PaddingValues(horizontal = 14.dp)) {
+                    Text(if (event.answer == null) "Anotar respuesta" else "Editar respuesta")
+                }
+                TextButton(enabled = !model.busy, onClick = {
+                    if (event.consult) model.save(data.unmark(event), "Consultado · El registro sigue en el diario")
+                    else model.save(data.updateConsultation(event.copy(consult = true)), "Volvió a pendientes")
+                }) { Text(if (event.consult) "Ya lo consulté" else "Volver a consultar") }
             }
         }
     }
 }
 
 @Composable
-private fun ColumnScope.PhotoChoices(items: List<Care>, selected: List<String>, store: PhotoStore,
+internal fun PhotoStrip(store: PhotoStore, photos: List<String>) {
+    if (photos.size == 1) PhotoThumbnail(store, photos.first(), Modifier.fillMaxWidth().height(145.dp))
+    else LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(photos, key = { it }) { id -> PhotoThumbnail(store, id, Modifier.size(114.dp)) }
+    }
+}
+
+@Composable
+private fun ColumnScope.PhotoChoices(items: List<ReportPhoto>, selected: List<String>, store: PhotoStore,
                                      toggle: (String) -> Unit, done: () -> Unit) {
     LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Hint("Tocá una foto para ampliarla. Cada foto que marques irá en el PDF con su fecha, hora y tipo de cuidado.") }
         items(items, key = { it.id }) { event ->
-            val id = checkNotNull(event.photoId)
+            val id = event.id
             val checked = id in selected
             Surface(shape = RoundedCornerShape(16.dp), color = if (checked) MaterialTheme.colorScheme.primaryContainer
                 else MaterialTheme.colorScheme.surface) {
@@ -285,8 +373,8 @@ private fun ColumnScope.PhotoChoices(items: List<Care>, selected: List<String>, 
                         .toggleable(checked, role = Role.Checkbox) { toggle(id) },
                         verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                            Text(event.kind.title, fontWeight = FontWeight.SemiBold)
-                            Hint("${event.start.date().format(reportDate)} · ${event.start.time()}")
+                            Text(event.title, fontWeight = FontWeight.SemiBold)
+                            Hint(event.moment)
                         }
                         Checkbox(checked, onCheckedChange = null)
                     }
@@ -298,7 +386,7 @@ private fun ColumnScope.PhotoChoices(items: List<Care>, selected: List<String>, 
 }
 
 @Composable
-private fun PhotoThumbnail(store: PhotoStore, id: String, modifier: Modifier) {
+internal fun PhotoThumbnail(store: PhotoStore, id: String, modifier: Modifier) {
     var expanded by remember(id) { mutableStateOf(false) }
     Box(modifier.clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceVariant)
         .clickable(onClickLabel = "Ampliar foto") { expanded = true }, contentAlignment = Alignment.Center) {

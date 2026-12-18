@@ -144,6 +144,7 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
                 Kind.BOTTLE -> "Tipo de leche"
                 Kind.PUMP -> "Lado"
                 Kind.DIAPER -> "Contenido"
+                Kind.OBSERVATION, Kind.QUESTION -> error("Usar el formulario de pediatría")
             })
             Options(kind.options, detail) { detail = it }
         }
@@ -199,6 +200,7 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
     }
     Field("Nota (opcional)", note) { note = it }
     PhotoField(sheet, model)
+    edit?.answer?.let { AnswerText(it) }
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
         .toggleable(consult, enabled = !model.busy, role = Role.Checkbox) { consult = it },
         verticalAlignment = Alignment.CenterVertically) {
@@ -241,6 +243,7 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
         if (deleting) Confirm("¿Eliminar registro?", buildString {
             append("Se quitará del diario y se actualizará el plan.")
             if (edit.photoId != null) append(" También se eliminará la foto guardada en la app.")
+            if (edit.answer != null) append(" También se eliminará la respuesta guardada.")
             if (edit.milkUsed.isNotEmpty()) append(" Se devolverán ${edit.ml} ml a sus recipientes.")
             if (edit.milkStorage != null) append(" También se quitará su recipiente del banco.")
         },

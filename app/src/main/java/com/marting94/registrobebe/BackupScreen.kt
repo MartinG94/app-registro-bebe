@@ -35,7 +35,7 @@ private fun Long.backupDate() = local().format(DateTimeFormatter.ofPattern("dd/M
 
 private fun Journal.countLabel(): String {
     val count = events.size
-    val photos = events.count { it.photoId != null }
+    val photos = events.sumOf { it.photoIds.size }
     val records = if (count == 1) "1 registro" else "$count registros"
     val bank = milkBank()
     val stock = if (bank.containers.isEmpty()) "" else " · ${bank.total} ml en el banco"

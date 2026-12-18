@@ -22,7 +22,7 @@ private const val MAX_ROW_BYTES = 1024 * 1024
 private const val MAX_JSON_BYTES = 48 * 1024 * 1024
 private const val MAX_EVENTS = 100_000
 private const val MAGIC = 0x5242424B // RBBK
-private const val VERSION = 3
+private const val VERSION = 4
 private const val TAG_BYTES = 16
 private val backupJson = Json { encodeDefaults = true }
 
@@ -34,10 +34,10 @@ internal class BackupTooLarge : Exception()
 private data class BackupIndex(val createdAt: Long, val settings: Journal, val count: Int)
 
 internal data class BackupContent(val createdAt: Long, val journal: Journal) {
-    val photoCount get() = journal.events.count { it.photoId != null }
+    val photoCount get() = journal.events.sumOf { it.photoIds.size }
 }
 
-// All versions authenticate the index, each event and its optional JPEG independently. The index fixes
+// All versions authenticate the index, each event and each JPEG independently. The index fixes
 // the record count. An implicit sequence number binds every record to its position in this file.
 private class BackupCipher(password: CharArray, private val header: ByteArray) {
     private val key: SecretKeySpec
@@ -97,7 +97,7 @@ private class BackupChecks {
     fun event(item: Care) {
         require(item.id.isNotBlank() && eventIds.add(item.id))
         require(item.error(Long.MAX_VALUE) == null)
-        item.photoId?.let { require(UUID.fromString(it).toString() == it && photoIds.add(it)) }
+        item.photoIds.forEach { require(UUID.fromString(it).toString() == it && photoIds.add(it)) }
     }
 }
 
@@ -130,7 +130,7 @@ internal fun Journal.writeBackup(
     for (event in events) {
         checks.event(event)
         json(backupJson.encodeToString(event))
-        event.photoId?.let {
+        event.photoIds.forEach {
             val bytes = photo(it)
             if (bytes.size > MAX_PHOTO_BYTES) throw BackupTooLarge()
             require(bytes.isNotEmpty())
@@ -169,8 +169,8 @@ internal fun readBackup(input: InputStream, password: CharArray, stage: (String,
     val records = List(index.count) {
         val event = backupJson.decodeFromString<Care>(json())
         checks.event(event)
-        val id = event.photoId
-        if (id == null) event else event.copy(photoId = stage(id, read(MAX_PHOTO_BYTES)))
+        if (version < 4) require(!event.kind.isPediatric && event.additionalPhotos.isEmpty() && event.answer == null)
+        event.withPhotos(event.photoIds.map { id -> stage(id, read(MAX_PHOTO_BYTES)) })
     }
     require(source.read() == -1)
     val journal = index.settings.copy(events = records.sortedByDescending { it.start })

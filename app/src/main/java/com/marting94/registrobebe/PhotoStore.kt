@@ -39,8 +39,8 @@ class PhotoStore(private val context: Context) {
 
     // A process can end between taking a photo and closing the form.
     fun recover(journal: Journal, draft: Sheet.Entry?) {
-        val keep = journal.events.mapNotNullTo(mutableSetOf()) { it.photoId }
-        draft?.photoId?.let(keep::add)
+        val keep = journal.photoIds()
+        draft?.let { keep.addAll(it.photoIds) }
         photos.listFiles()?.filter { it.nameWithoutExtension !in keep }?.forEach { it.delete() }
         captures.listFiles()?.filter { it.nameWithoutExtension != draft?.captureId }?.forEach { it.delete() }
     }
@@ -81,7 +81,19 @@ class PhotoStore(private val context: Context) {
         }
     }
 
-    fun importPhoto(captureId: String?, selected: Uri?): String {
+    fun importBatch(captureId: String?, selected: List<Uri>): List<String> {
+        val imported = mutableListOf<String>()
+        try {
+            if (captureId != null) imported.add(importPhoto(captureId, null))
+            else selected.distinct().forEach { imported.add(importPhoto(null, it)) }
+            return imported
+        } catch (e: Exception) {
+            imported.forEach(::discardPhoto)
+            throw e
+        }
+    }
+
+    private fun importPhoto(captureId: String?, selected: Uri?): String {
         val input = {
             if (selected != null) {
                 require(selected.scheme == "content")

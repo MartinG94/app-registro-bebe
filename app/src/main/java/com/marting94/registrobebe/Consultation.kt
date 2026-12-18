@@ -3,13 +3,27 @@ package com.marting94.registrobebe
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class PediatricAnswer(val text: String, val at: Long)
+
+internal fun Care.answered(text: String, at: Long) =
+    copy(consult = false, answer = PediatricAnswer(text.trim(), at))
+
+internal fun Journal.consultations(pending: Boolean): List<Care> =
+    if (pending) events.filter { it.consult }
+    else events.filter { !it.consult && (it.kind.isPediatric || it.answer != null) }
+        .sortedByDescending { it.answer?.at ?: it.start }
 
 enum class ReportDetail(val title: String) { MARKED("Marcados"), ALL("Todos"), NONE("Sin detalle") }
 
 data class ReportEntry(val date: LocalDate, val time: String, val kind: Kind, val marked: Boolean,
-                       val description: String, val note: String)
+                       val description: String, val note: String, val answer: String? = null)
 
-data class ReportPhoto(val id: String, val caption: String)
+data class ReportPhoto(val id: String, val title: String, val moment: String) {
+    val caption get() = "$title   ·   $moment"
+}
 
 data class ReportGrowth(val check: GrowthCheck, val gramsChange: Int?, val heightChange: Int?, val headChange: Int?)
 
@@ -47,8 +61,11 @@ data class ConsultationReport(
 internal val reportDate = DateTimeFormatter.ofPattern("dd/MM/uuuu")
 private val clock = DateTimeFormatter.ofPattern("HH:mm")
 
-fun Journal.unmark(event: Care): Journal =
-    copy(events = events.map { if (it.id == event.id) it.copy(consult = false) else it })
+// Changing a question or answer must not reapply a feeding choice or undo a skipped slot.
+internal fun Journal.updateConsultation(event: Care): Journal =
+    copy(events = events.map { if (it.id == event.id) it.copy(consult = event.consult, answer = event.answer) else it })
+
+fun Journal.unmark(event: Care): Journal = updateConsultation(event.copy(consult = false))
 
 internal fun Care.consultationDescription(separator: String = " · ") = buildList {
     if (kind == Kind.BREAST && segments.isNotEmpty()) {
@@ -60,34 +77,54 @@ internal fun Care.consultationDescription(separator: String = " · ") = buildLis
     if (consistency.isNotBlank()) add("Consistencia $consistency")
 }.joinToString(separator)
 
+internal fun CarePeriod.photoOptions(): List<ReportPhoto> =
+    (records + pediatric).filter { it.photoId != null }.sortedByDescending { it.start }.flatMap { event ->
+        val start = Instant.ofEpochMilli(event.start).atZone(zone)
+        val ids = event.photoIds
+        ids.mapIndexed { index, id ->
+            val number = if (ids.size > 1) " (${index + 1}/${ids.size})" else ""
+            ReportPhoto(id, "${event.kind.title}$number", "${start.format(reportDate)} · ${start.format(clock)}")
+        }
+    }
+
 fun CarePeriod.report(mode: ReportDetail, profile: Profile?, selected: Set<String>,
-                      checks: List<GrowthCheck> = emptyList()): ConsultationReport {
+                      checks: List<GrowthCheck> = emptyList(), includePediatric: Boolean = false,
+                      includeAnswers: Boolean = false): ConsultationReport {
     val growth = growthRows(checks)
-    require(records.isNotEmpty() || growth.isNotEmpty())
+    val notes = if (includePediatric) pediatric else emptyList()
+    val photos = photoOptions().filter { it.id in selected }
+    require(records.isNotEmpty() || growth.isNotEmpty() || notes.isNotEmpty() || photos.isNotEmpty())
     val identity = profile?.let {
         listOfNotNull(it.name.trim().takeIf(String::isNotEmpty), it.birth.takeIf(String::isNotEmpty)?.let { birth ->
             "Nacimiento " + LocalDate.parse(birth).format(reportDate)
         }).joinToString("   ·   ").ifBlank { null }
     }
     val details = mutableListOf<ReportEntry>()
-    val photos = mutableListOf<ReportPhoto>()
-    for (event in records) {
+    for (event in records + notes) {
         val start = Instant.ofEpochMilli(event.start).atZone(zone)
         val end = Instant.ofEpochMilli(event.end).atZone(zone)
         val date = start.toLocalDate()
         val time = start.format(clock)
-        event.photoId?.takeIf { it in selected }?.let {
-            photos.add(ReportPhoto(it, "${event.kind.title}   ·   ${date.format(reportDate)}   ·   $time"))
-        }
-        if (mode == ReportDetail.NONE || (mode == ReportDetail.MARKED && !event.consult)) continue
+        if (!event.kind.isPediatric && !mode.includes(event)) continue
         val span = when {
             event.end == event.start -> time
             date == end.toLocalDate() -> "$time - ${end.format(clock)}"
             else -> "$time - ${end.format(reportDate)} ${end.format(clock)}"
         }
-        details.add(ReportEntry(date, span, event.kind, event.consult,
-            event.consultationDescription("   ·   "), event.note))
+        val answer = event.answer?.takeIf { includeAnswers }?.let {
+            val answered = Instant.ofEpochMilli(it.at).atZone(zone)
+            "Respuesta del ${answered.format(reportDate)} · ${answered.format(clock)}\n${it.text}"
+        }
+        val description = if (!event.kind.isPediatric) event.consultationDescription("   ·   ") else buildList {
+            add(if (event.consult) "Pendiente" else "Consultada")
+            val count = event.photoIds.count { it in selected }
+            if (count > 0) add(if (count == 1) "1 foto adjunta" else "$count fotos adjuntas")
+        }.joinToString(" · ")
+        details.add(ReportEntry(date, span, event.kind, event.consult, description, event.note, answer))
     }
     return ConsultationReport(start, end, identity, byDay.map { DailyCare(it.key, it.value) },
         records.size, mode, details, photos, growth)
 }
+
+internal fun ReportDetail.includes(care: Care) = this == ReportDetail.ALL ||
+    (this == ReportDetail.MARKED && care.consult)

@@ -26,7 +26,9 @@ fun History(data: Journal, now: Long, model: JournalModel, consultation: () -> U
     var filter by rememberSaveable { mutableStateOf("Todos") }
     val groups = remember(data, filter, now.date()) {
         if (filter == "Todos") data.byDay()
-        else data.events.filter { it.kind.title == filter }.groupBy { it.start.date() }
+        else data.events.filter {
+            if (filter == "Pediatría") it.kind.isPediatric else it.kind.title == filter
+        }.groupBy { it.start.date() }
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp)) {
         item {
@@ -40,7 +42,8 @@ fun History(data: Journal, now: Long, model: JournalModel, consultation: () -> U
                     Text(if (pending > 0) "Consulta · $pending" else "Consulta")
                 }
             }
-            Options(listOf("Todos") + Kind.entries.map { it.title }, filter) { filter = it }
+            Options(listOf("Todos") + Kind.entries.filterNot { it.isPediatric }.map { it.title } + "Pediatría",
+                filter) { filter = it }
             Spacer(Modifier.height(12.dp))
         }
         if (groups.isEmpty()) item { Hint("Todavía no hay registros para mostrar.") }
@@ -80,10 +83,17 @@ fun EventRow(event: Care, model: JournalModel, today: LocalDate? = null) {
                     }
                 }
             }
-            Hint(detail)
+            if (event.kind.isPediatric) {
+                Hint(when {
+                    event.consult -> "Para consultar"
+                    event.answer != null -> "Con respuesta"
+                    else -> "Consultada"
+                } + if (event.photoIds.size > 1) " · ${event.photoIds.size} fotos" else "")
+            } else Hint(detail)
             if (today == null) {
                 val extra = listOf(event.color, event.consistency, event.note).filter { it.isNotBlank() }
                 if (extra.isNotEmpty()) Hint(extra.joinToString(" · "))
+                event.answer?.let { Hint("Respuesta · ${it.text}") }
                 event.plannedFrom?.let { Hint("Turno previsto · ${it.dayLabel(LocalDate.now())} ${it.time()}") }
             }
         }

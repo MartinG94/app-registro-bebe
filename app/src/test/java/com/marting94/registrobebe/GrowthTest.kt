@@ -109,7 +109,6 @@ class GrowthTest {
         val out = ByteArrayOutputStream()
         val key = "Prueba de medidas".toCharArray()
         journal.writeBackup(out, key, System.currentTimeMillis()) { error("Sin fotos") }
-        assertEquals(3, out.toByteArray()[4].toInt())
         val restored = readBackup(out.toByteArray().inputStream(), key) { _, _ -> error("Sin fotos") }
         assertEquals(journal, restored.journal)
         assertThrows(IllegalArgumentException::class.java) {
