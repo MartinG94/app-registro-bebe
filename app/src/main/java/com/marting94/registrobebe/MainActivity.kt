@@ -61,7 +61,9 @@ sealed interface Sheet {
         val additionalPhotos: List<String> = edit?.additionalPhotos.orEmpty(),
         val sleepDay: Long? = null,
         val doseSlot: DoseSlot? = null,
-        val omit: Boolean = false
+        val omit: Boolean = false,
+        val vaccinePlan: VaccinePlan? = null,
+        val album: Boolean = false
     ) : Sheet {
         val photoIds get() = listOfNotNull(photoId) + additionalPhotos
         fun withPhotos(ids: List<String>) = copy(photoId = ids.firstOrNull(), additionalPhotos = ids.drop(1))
@@ -69,6 +71,7 @@ sealed interface Sheet {
     data class Answer(val event: Care) : Sheet
     data object SleepTiming : Sheet
     data class TreatmentForm(val edit: Treatment? = null) : Sheet
+    data class VaccinePlanning(val edit: VaccinePlan? = null, val name: String = "") : Sheet
     data class Container(val id: String) : Sheet
     data class Reserve(val id: String? = null) : Sheet
     data class Discard(val id: String) : Sheet
@@ -169,7 +172,7 @@ class JournalModel(application: Application, private val state: SavedStateHandle
             runCatching {
                 withContext(Dispatchers.IO) { photos.importBatch(entry.captureId, selected) }
             }.onSuccess {
-                val ids = if (entry.kind == Kind.OBSERVATION) entry.photoIds + it else it
+                val ids = if (entry.kind.multiplePhotos) entry.photoIds + it else it
                 sheet = entry.withPhotos(ids).copy(captureId = null)
             }.onFailure {
                 cancelCapture()
@@ -203,12 +206,15 @@ class JournalModel(application: Application, private val state: SavedStateHandle
         if (previous.events !== next.events || previous.treatments !== next.treatments) {
             next.medicineError()?.let { error = it; return }
         }
+        if (previous.events !== next.events || previous.vaccinePlans !== next.vaccinePlans) {
+            next.vaccineError()?.let { error = it; return }
+        }
         busy = true
         viewModelScope.launch {
             runCatching { withContext(Dispatchers.IO) {
                 store.save(previous, next)
                 // Keep the old file if the database transaction fails or the edit is cancelled.
-                if (previous.events !== next.events) {
+                if (previous.events !== next.events || previous.vaccineCard !== next.vaccineCard) {
                     previous.detachedPhotos(next).forEach(photos::discardPhoto)
                 }
             } }
@@ -255,6 +261,7 @@ private fun App(model: JournalModel) {
     var milk by rememberSaveable { mutableStateOf(false) }
     var growth by rememberSaveable { mutableStateOf(false) }
     var medication by rememberSaveable { mutableStateOf(false) }
+    var vaccination by rememberSaveable { mutableStateOf(false) }
     var sleepDay by rememberSaveable { mutableStateOf<Long?>(null) }
     var followToday by rememberSaveable { mutableStateOf(false) }
     var sleepLength by rememberSaveable { mutableIntStateOf(7) }
@@ -288,6 +295,7 @@ private fun App(model: JournalModel) {
             tab = Tab.HOME
             milk = false
             growth = false
+            vaccination = Feature.VACCINE in data.features && request.shortcut.isVaccine
             medication = Feature.MEDICINE in data.features &&
                 (request.shortcut == Shortcut.MEDICINE || request.shortcut == Shortcut.OMIT_DOSE)
             sleepDay = null
@@ -317,9 +325,10 @@ private fun App(model: JournalModel) {
     BackHandler(milk && model.sheet == null) { milk = false }
     BackHandler(growth && model.sheet == null) { growth = false }
     BackHandler(medication && model.sheet == null) { medication = false }
+    BackHandler(vaccination && model.sheet == null) { vaccination = false }
     BackHandler(sleepDay != null && model.sheet == null) { sleepDay = null }
     val tabs = Tab.entries.filter { data != null && it.visible(data.features) }
-    val showTabs = !consultation && !milk && !growth && !medication && sleepDay == null &&
+    val showTabs = !consultation && !milk && !growth && !medication && !vaccination && sleepDay == null &&
         !model.backups.open && model.sheet != Sheet.Customize
     BackHandler(tab != Tab.HOME && model.sheet == null && showTabs) {
         tab = if (tab == Tab.CALENDAR && calendarFromStats) Tab.STATS else Tab.HOME
@@ -365,6 +374,8 @@ private fun App(model: JournalModel) {
                         GrowthScreen(data, model) { growth = false }
                     } else if (medication) {
                         MedicationScreen(data, model, now) { medication = false }
+                    } else if (vaccination) {
+                        VaccinationScreen(data, model, now.date()) { vaccination = false }
                     } else if (sleepDay != null) {
                         val date = if (followToday) now.date() else LocalDate.ofEpochDay(sleepDay!!)
                         key(sleepRequest) {
@@ -372,7 +383,8 @@ private fun App(model: JournalModel) {
                         }
                     } else when (tab.takeIf { it in tabs } ?: Tab.HOME) {
                         Tab.HOME -> Home(data, plan, now, model, { milk = true }, { openConsultation() },
-                            { sleepLength = 7; openSleep(now.date()) }, { medication = true }, { growth = true },
+                            { sleepLength = 7; openSleep(now.date()) }, { medication = true }, { vaccination = true },
+                            { growth = true },
                             { openConsultation(now.date().minusDays(6), now.date()) }) { tab = it }
                         Tab.PLAN -> PlanScreen(data, plan, now, model)
                         Tab.HISTORY -> History(data, now, model) { openConsultation() }
@@ -405,9 +417,12 @@ private fun App(model: JournalModel) {
                                     is Sheet.Entry -> when {
                                         sheet.kind.isPediatric -> PediatricForm(sheet, data, model)
                                         sheet.kind == Kind.MEDICINE -> DoseForm(sheet, data, model)
+                                        sheet.kind == Kind.VACCINE && sheet.album -> VaccineAlbumForm(sheet, data, model)
+                                        sheet.kind == Kind.VACCINE -> VaccineForm(sheet, data, model)
                                         else -> EntryForm(sheet, data, model)
                                     }
                                     is Sheet.TreatmentForm -> TreatmentForm(sheet.edit, data, model)
+                                    is Sheet.VaccinePlanning -> VaccinePlanForm(sheet, data, model)
                                     is Sheet.Answer -> AnswerForm(sheet.event, data, model)
                                     Sheet.SleepTiming -> SleepTimingForm(data, model)
                                     is Sheet.Container -> ContainerForm(sheet.id, data, model)

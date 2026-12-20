@@ -41,7 +41,7 @@ fun PhotoField(entry: Sheet.Entry, model: JournalModel) {
     val gallery = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
         if (uri != null) model.attachPhotos(listOf(uri))
     }
-    val multiple = entry.kind == Kind.OBSERVATION
+    val multiple = entry.kind.multiplePhotos
     val photos = if (multiple) rememberLauncherForActivityResult(PickMultipleVisualMedia()) { uris ->
         if (uris.isNotEmpty()) model.attachPhotos(uris)
     } else null

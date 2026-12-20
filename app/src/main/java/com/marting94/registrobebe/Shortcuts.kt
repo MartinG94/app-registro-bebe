@@ -10,12 +10,14 @@ private const val PREFIX = "com.marting94.registrobebe.OPEN."
 
 internal fun Intent.forSlot(slot: Slot) = setData("registrobebe://turno/${slot.token}".toUri())
 
-fun Context.openApp(shortcut: Shortcut, slot: Slot? = null, doseToken: String? = null): PendingIntent {
+fun Context.openApp(shortcut: Shortcut, slot: Slot? = null, doseToken: String? = null,
+                    vaccineId: String? = null): PendingIntent {
     val intent = Intent(this, MainActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         .setAction(PREFIX + shortcut.name)
     if (slot != null) intent.forSlot(slot)
     if (doseToken != null) intent.data = "registrobebe://medicacion/$doseToken".toUri()
+    if (vaccineId != null) intent.data = "registrobebe://vacunacion/$vaccineId".toUri()
     return PendingIntent.getActivity(this, 0, intent, IMMUTABLE)
 }
 
@@ -32,6 +34,12 @@ fun JournalModel.handleShortcut(request: QuickRequest) {
     val expired = "Ese turno cambió. Revisá el plan antes de registrar."
     when (request.shortcut) {
         Shortcut.HOME, Shortcut.SLEEP -> Unit // Navigation only. A shortcut never records an event.
+        Shortcut.VACCINE, Shortcut.EDIT_VACCINE -> {
+            val appointment = data.vaccinePlans.find { it.id == request.token && it.alert != null }
+            if (appointment == null) notice = "Esta fecha cambió o ya se registró la aplicación."
+            else sheet = if (request.shortcut == Shortcut.VACCINE) Sheet.Entry(Kind.VACCINE, vaccinePlan = appointment)
+                else Sheet.VaccinePlanning(appointment)
+        }
         Shortcut.MEDICINE, Shortcut.OMIT_DOSE -> if (request.token != null) {
             val due = data.medicationWindows(System.currentTimeMillis()).mapNotNull { it.pending }
                 .find { it.token == request.token && it.treatment.alerts }

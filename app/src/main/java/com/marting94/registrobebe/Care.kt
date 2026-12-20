@@ -14,19 +14,22 @@ enum class Kind(val title: String, val options: List<String>) {
     DIAPER("Pañal", listOf("Pis", "Caca", "Ambos")),
     SLEEP("Sueño", listOf(NAP, NIGHT)),
     MEDICINE("Medicación", listOf("Medicamento", "Suplemento")),
+    VACCINE("Vacunación", emptyList()),
     OBSERVATION("Observación", emptyList()),
     QUESTION("Pregunta", emptyList());
 
     val isFeed get() = this == BREAST || this == BOTTLE
     val hasVolume get() = this == BOTTLE || this == PUMP
     val isPediatric get() = this == OBSERVATION || this == QUESTION
+    val multiplePhotos get() = this == OBSERVATION || this == VACCINE
 }
 
 const val MINUTE = 60_000L
 fun Long.local() = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault())
 fun Long.time() = local().format(DateTimeFormatter.ofPattern("HH:mm"))
 fun Long.date() = local().toLocalDate()
-fun Long.dayLabel(today: LocalDate) = when (val date = date()) {
+fun Long.dayLabel(today: LocalDate) = date().dayLabel(today)
+fun LocalDate.dayLabel(today: LocalDate) = when (val date = this) {
     today -> "Hoy"
     today.minusDays(1) -> "Ayer"
     today.plusDays(1) -> "Mañana"
@@ -69,7 +72,8 @@ data class Care(
     val milkUsed: Map<String, Int> = emptyMap(),
     val additionalPhotos: List<String> = emptyList(),
     val answer: PediatricAnswer? = null,
-    val dose: Dose? = null
+    val dose: Dose? = null,
+    val vaccine: Vaccination? = null
 ) {
     // The first photo keeps its original key so existing diary rows need no migration.
     val photoIds get() = listOfNotNull(photoId) + additionalPhotos
@@ -81,6 +85,11 @@ data class Care(
     fun error(now: Long): String? = when {
         end < start -> "El fin debe ser igual o posterior al inicio."
         end > now -> "Elegí una hora real que ya haya pasado."
+        (kind == Kind.VACCINE) != (vaccine != null) -> "Revisá el registro de vacunación."
+        vaccine != null && (!vaccine.valid(start) || end != start || detail.isNotEmpty() ||
+            slot != null || plannedFrom != null || plannedTo != null || ml != null || segments.isNotEmpty() ||
+            milkStorage != null || milkUsed.isNotEmpty() || color.isNotEmpty() || consistency.isNotEmpty()) ->
+            "Revisá el nombre y la fecha de la vacuna."
         (kind == Kind.MEDICINE) != (dose != null) -> "Revisá el registro de medicación."
         dose != null && (start < 0 || end != start || slot != null || plannedFrom != null || plannedTo != null ||
             ml != null || milkStorage != null || milkUsed.isNotEmpty() || segments.isNotEmpty() ||
@@ -91,14 +100,14 @@ data class Care(
             "Revisá los datos del sueño."
         answer != null && (answer.text.isBlank() || answer.at < start || answer.at > now) ->
             "Revisá el texto y la fecha de la respuesta."
-        additionalPhotos.isNotEmpty() && (kind != Kind.OBSERVATION || photoId == null ||
-            photoIds.distinct().size != photoIds.size) -> "Revisá las fotos de la observación."
+        additionalPhotos.isNotEmpty() && (!kind.multiplePhotos || photoId == null ||
+            photoIds.distinct().size != photoIds.size) -> "Revisá las fotos del registro."
         kind.isPediatric && (end != start || slot != null || ml != null || detail.isNotEmpty() ||
             segments.isNotEmpty() || milkStorage != null || milkUsed.isNotEmpty()) -> "Revisá los datos de la consulta."
         kind == Kind.OBSERVATION && note.isBlank() && photoId == null -> "Escribí una nota o agregá una foto."
         kind == Kind.QUESTION && note.isBlank() -> "Escribí la pregunta para el pediatra."
         kind == Kind.QUESTION && photoId != null -> "Para adjuntar una foto, creá una observación."
-        !kind.isPediatric && detail !in kind.options -> "Elegí una de las opciones para continuar."
+        kind.options.isNotEmpty() && detail !in kind.options -> "Elegí una de las opciones para continuar."
         kind == Kind.BOTTLE && (ml == null || ml <= 0) -> "Ingresá la cantidad de leche en ml, mayor que cero."
         kind == Kind.PUMP && (ml == null || ml < 0) -> "Ingresá el volumen total extraído en ml."
         kind == Kind.BREAST && (segments.isEmpty() || segments.any {
@@ -156,12 +165,14 @@ data class Journal(
     val existingMilk: List<ExistingMilk> = emptyList(),
     val growth: List<GrowthCheck> = emptyList(),
     val sleep: SleepTimer? = null,
-    val treatments: List<Treatment> = emptyList()
+    val treatments: List<Treatment> = emptyList(),
+    val vaccinePlans: List<VaccinePlan> = emptyList(),
+    val vaccineCard: List<String> = emptyList()
 ) {
     val lastFeed get() = events.filter { it.kind.isFeed }.maxByOrNull { it.end }
     val lastBreast get() = events.filter { it.kind == Kind.BREAST }.maxByOrNull { it.end }
-    fun today(date: LocalDate) = events.filter { it.start.date() == date }
-    fun byDay() = events.groupBy { it.start.date() }
-    fun photoIds() = events.flatMapTo(mutableSetOf()) { it.photoIds }
+    fun today(date: LocalDate) = events.filter { it.recordDate() == date }
+    fun byDay() = events.groupBy { it.recordDate() }
+    fun photoIds() = events.flatMapTo(vaccineCard.toMutableSet()) { it.photoIds }
     fun detachedPhotos(updated: Journal): Set<String> = photoIds() - updated.photoIds()
 }

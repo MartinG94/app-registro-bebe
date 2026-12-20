@@ -22,7 +22,7 @@ private const val MAX_ROW_BYTES = 1024 * 1024
 private const val MAX_JSON_BYTES = 48 * 1024 * 1024
 private const val MAX_EVENTS = 100_000
 private const val MAGIC = 0x5242424B // RBBK
-private const val VERSION = 7
+private const val VERSION = 8
 private const val TAG_BYTES = 16
 private val backupJson = Json { encodeDefaults = true }
 
@@ -34,7 +34,7 @@ internal class BackupTooLarge : Exception()
 private data class BackupIndex(val createdAt: Long, val settings: Journal, val count: Int)
 
 internal data class BackupContent(val createdAt: Long, val journal: Journal) {
-    val photoCount get() = journal.events.sumOf { it.photoIds.size }
+    val photoCount get() = journal.vaccineCard.size + journal.events.sumOf { it.photoIds.size }
 }
 
 // All versions authenticate the index, each event and each JPEG independently. The index fixes
@@ -98,7 +98,11 @@ private class BackupChecks {
     fun event(item: Care) {
         require(item.id.isNotBlank() && eventIds.add(item.id))
         require(item.error(Long.MAX_VALUE) == null)
-        item.photoIds.forEach { require(UUID.fromString(it).toString() == it && photoIds.add(it)) }
+        photos(item.photoIds)
+    }
+
+    fun photos(ids: List<String>) {
+        ids.forEach { require(UUID.fromString(it).toString() == it && photoIds.add(it)) }
     }
 }
 
@@ -110,6 +114,7 @@ internal fun Journal.writeBackup(
     require(milkError() == null)
     require(sleepError(createdAt) == null)
     require(medicineError(createdAt) == null)
+    require(vaccineError(createdAt) == null)
     // Only the snapshot is paused. Resuming after a transfer must not count the intervening hours.
     val settings = copy(events = emptyList(), timer = timer?.pause(createdAt), sleep = sleep?.snapshot(createdAt))
     settings.checkSettings()
@@ -129,16 +134,21 @@ internal fun Journal.writeBackup(
         checks.row(bytes.size)
         write(bytes)
     }
-    json(backupJson.encodeToString(BackupIndex(createdAt, settings, events.size)))
-    for (event in events) {
-        checks.event(event)
-        json(backupJson.encodeToString(event))
-        event.photoIds.forEach {
+    fun writePhotos(ids: List<String>) {
+        ids.forEach {
             val bytes = photo(it)
             if (bytes.size > MAX_PHOTO_BYTES) throw BackupTooLarge()
             require(bytes.isNotEmpty())
             write(bytes)
         }
+    }
+    checks.photos(vaccineCard)
+    json(backupJson.encodeToString(BackupIndex(createdAt, settings, events.size)))
+    writePhotos(vaccineCard)
+    for (event in events) {
+        checks.event(event)
+        json(backupJson.encodeToString(event))
+        writePhotos(event.photoIds)
     }
     out.flush()
 }
@@ -172,19 +182,25 @@ internal fun readBackup(input: InputStream, password: CharArray, stage: (String,
     if (version < 5) require(index.settings.sleep == null && !index.settings.profile.sleepNotice)
     if (version < 6) require(index.settings.treatments.isEmpty())
     if (version < 7) require(index.settings.features == Features())
+    if (version < 8) require(index.settings.vaccineCard.isEmpty() && index.settings.vaccinePlans.isEmpty() &&
+        Feature.VACCINE in index.settings.features)
+    checks.photos(index.settings.vaccineCard)
+    val card = index.settings.vaccineCard.map { id -> stage(id, read(MAX_PHOTO_BYTES)) }
     val records = List(index.count) {
         val event = backupJson.decodeFromString<Care>(json())
         checks.event(event)
         if (version < 4) require(!event.kind.isPediatric && event.additionalPhotos.isEmpty() && event.answer == null)
         if (version < 5) require(event.kind != Kind.SLEEP)
         if (version < 6) require(event.kind != Kind.MEDICINE)
+        if (version < 8) require(event.kind != Kind.VACCINE)
         event.withPhotos(event.photoIds.map { id -> stage(id, read(MAX_PHOTO_BYTES)) })
     }
     require(source.read() == -1)
-    val journal = index.settings.copy(events = records.sortedByDescending { it.start })
+    val journal = index.settings.copy(events = records.sortedByDescending { it.start }, vaccineCard = card)
     require(journal.milkError() == null)
     require(journal.sleepError(index.createdAt) == null)
     require(journal.medicineError(index.createdAt) == null)
+    require(journal.vaccineError(index.createdAt) == null)
     journal.plan()
     return BackupContent(index.createdAt, journal)
 }

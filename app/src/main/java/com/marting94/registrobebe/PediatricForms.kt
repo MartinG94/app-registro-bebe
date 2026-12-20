@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-private fun NoteField(label: String, value: String, change: (String) -> Unit) {
+internal fun NoteField(label: String, value: String, change: (String) -> Unit) {
     OutlinedTextField(value = value, onValueChange = change, label = { Text(label) },
         minLines = 3, maxLines = 7, shape = RoundedCornerShape(16.dp), modifier = Modifier.fillMaxWidth())
 }
@@ -83,7 +83,8 @@ internal fun AnswerForm(event: Care, data: Journal, model: JournalModel) {
     }
     var error by remember(text, at) { mutableStateOf<String?>(null) }
     Heading(if (saved == null) "Anotar respuesta" else "Editar respuesta")
-    Hint("${event.kind.title} · ${event.start.date().format(reportDate)} · ${event.start.time()}")
+    Hint("${event.kind.title} · ${event.recordStamp()}")
+    if (event.vaccine != null) Text(event.consultationDescription())
     if (event.note.isNotBlank()) Text(event.note)
     if (event.photoId != null) PhotoStrip(model.photos, event.photoIds)
     NoteField("¿Qué respondió el pediatra?", text) { text = it }

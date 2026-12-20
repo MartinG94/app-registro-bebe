@@ -3,7 +3,7 @@ package com.marting94.registrobebe
 import kotlinx.serialization.Serializable
 
 enum class Feature {
-    BREAST, BOTTLE, PUMP, DIAPER, SLEEP, MEDICINE, GROWTH,
+    BREAST, BOTTLE, PUMP, DIAPER, SLEEP, MEDICINE, VACCINE, GROWTH,
     PLAN, HANDS_FREE, MILK_BANK, CONSULTATION, REPORT, RECENT, CALENDAR, STATISTICS
 }
 
@@ -18,6 +18,7 @@ data class Features(val hidden: Set<Feature> = emptySet()) {
         Kind.DIAPER -> Feature.DIAPER in this
         Kind.SLEEP -> Feature.SLEEP in this
         Kind.MEDICINE -> Feature.MEDICINE in this
+        Kind.VACCINE -> Feature.VACCINE in this
         Kind.QUESTION, Kind.OBSERVATION -> Feature.CONSULTATION in this
     }
 
@@ -61,6 +62,8 @@ val Journal.historyFilters: List<String> get() {
         // re-enabling their creation screens.
         if (Feature.GROWTH !in features && growth.isNotEmpty()) add(GROWTH_HISTORY)
         if (Feature.MEDICINE !in features && treatments.isNotEmpty()) add(TREATMENT_HISTORY)
+        if (Feature.VACCINE !in features && Kind.VACCINE !in kinds &&
+            (vaccineCard.isNotEmpty() || vaccinePlans.isNotEmpty())) add(Kind.VACCINE.title)
         if (Feature.MILK_BANK !in features && (existingMilk.isNotEmpty() || events.any { it.milkStorage != null })) {
             add(MILK_HISTORY)
         }

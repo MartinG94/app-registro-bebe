@@ -40,6 +40,7 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
     var includeGrowth by rememberSaveable { mutableStateOf(false) }
     var includeSleep by rememberSaveable { mutableStateOf(false) }
     var includeMedication by rememberSaveable { mutableStateOf(false) }
+    var includeVaccines by rememberSaveable { mutableStateOf(false) }
     var includePediatric by rememberSaveable { mutableStateOf(false) }
     var includeAnswers by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
@@ -68,7 +69,7 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
             PageHeader("Consulta pediátrica", ::back)
             PendingList(pending, data, model) {
                 // A new report must not inherit consent for an older set of notes, answers or photos.
-                start = minOf(pending.minOfOrNull { it.start }?.date() ?: today, today.minusDays(6))
+                start = minOf(pending.minOfOrNull { it.recordDate() } ?: today, today.minusDays(6))
                 end = today
                 mode = ReportDetail.MARKED
                 identity = false
@@ -77,6 +78,7 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
                 includeGrowth = false
                 includeSleep = false
                 includeMedication = false
+                includeVaccines = false
                 selected = emptyList()
                 prepare = true
             }
@@ -84,7 +86,7 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
         }
         val zone = ZoneId.systemDefault()
         val period = remember(data.events, start, end, zone) { data.carePeriod(start, end, zone) }
-        val photos = remember(period) { period.photoOptions() }
+        val photos = remember(period, data.vaccineCard) { period.photoOptions(data.vaccineCard) }
         if (picking) {
             PageHeader("Elegir fotos", ::back)
             PhotoChoices(photos, selected, model.photos, { id ->
@@ -109,6 +111,7 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
                 includeGrowth = false
                 includeSleep = false
                 includeMedication = false
+                includeVaccines = false
                 includePediatric = false
                 includeAnswers = false
                 selected = emptyList()
@@ -120,11 +123,14 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
         val controls = remember(data.growth, start, end) { data.growth.filter { it.date in start..end } }
         val hasSleep = period.sleepSummary.days.isNotEmpty()
         val hasMedication = period.medication.isNotEmpty()
+        val hasVaccines = period.vaccinations.isNotEmpty()
+        val extraData = hasSleep || hasMedication || hasVaccines || period.pediatric.isNotEmpty() || data.vaccineCard.isNotEmpty()
         val canPreview = count > 0 || (includeGrowth && controls.isNotEmpty()) || (includeSleep && hasSleep) ||
-            (includeMedication && hasMedication) ||
+            (includeMedication && hasMedication) || (includeVaccines && hasVaccines) ||
             (includePediatric && period.pediatric.isNotEmpty()) || selected.isNotEmpty()
         val hasAnswers = (includePediatric && period.pediatric.any { it.answer != null }) ||
             (includeMedication && period.medication.any { it.answer != null }) ||
+            (includeVaccines && period.vaccinations.any { it.answer != null }) ||
             (includeSleep && period.sleeps.any { mode.includes(it) && it.answer != null }) ||
             period.records.any { mode.includes(it) && it.answer != null }
         val marked = period.records.count { it.consult } + if (includeSleep) period.sleeps.count { it.consult } else 0
@@ -141,15 +147,22 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
             Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(when (count) {
-                        0 -> if (hasSleep || hasMedication) "Hay registros para incluir" else "Sin cuidados en estas fechas"
+                        0 -> if (extraData) "Hay datos para incluir" else "Sin cuidados en estas fechas"
                         1 -> "1 registro en el resumen"
                         else -> "$count registros en el resumen"
                     }, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                     Text(if (count > 0) "Incluye los totales y el resumen diario de tomas, extracciones y pañales."
-                        else if (hasSleep || hasMedication || period.pediatric.isNotEmpty()) "Elegí qué incluir en el informe."
+                        else if (extraData) "Elegí qué incluir en el informe."
                         else if (controls.isNotEmpty()) "Podés preparar un informe solo de crecimiento."
                         else "Elegí otro período.",
                         fontSize = 14.sp, lineHeight = 19.sp)
+                }
+            }
+            if (hasVaccines) {
+                ReportCheck("Incluir vacunación", includeVaccines,
+                    "Vacunas aplicadas en el período, con dosis, lote, lugar y notas. Las fotos se eligen aparte.") {
+                    includeVaccines = it
+                    includeAnswers = false
                 }
             }
             if (hasMedication) {
@@ -188,6 +201,8 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
             } else if (data.growth.isNotEmpty()) Hint("No hay controles de crecimiento en este período.")
             if (count > 0 || (includeSleep && period.sleeps.isNotEmpty())) {
                 Heading("Detalle de cuidados")
+                Hint(if (includeSleep) "Tomas, extracciones, pañales y tramos de sueño."
+                    else "Tomas, extracciones y pañales.")
                 Options(ReportDetail.entries.map { it.title }, mode.title) { title ->
                     mode = ReportDetail.entries.first { it.title == title }
                     includeAnswers = false
@@ -196,7 +211,7 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
                     ReportDetail.NONE -> "Se omiten las notas y los detalles de los cuidados."
                     ReportDetail.ALL -> "Se incluirán los cuidados elegidos con sus notas."
                     ReportDetail.MARKED -> when (marked) {
-                        0 -> "No hay cuidados marcados. El resumen de cuidados se incluirá sin sus notas."
+                        0 -> "No hay registros marcados en estas categorías. Se incluirán solo sus totales."
                         1 -> "Se incluirá el registro marcado con su nota."
                         else -> "Se incluirán los $marked registros marcados con sus notas."
                     }
@@ -209,7 +224,7 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
                     includeAnswers = it
                 }
             }
-            if (count > 0 || controls.isNotEmpty() || period.pediatric.isNotEmpty() || hasSleep || hasMedication) {
+            if (count > 0 || controls.isNotEmpty() || extraData) {
                 if (data.profile.name.isNotBlank() || data.profile.birth.isNotEmpty()) {
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         .toggleable(identity, role = Role.Checkbox) { identity = it },
@@ -227,6 +242,7 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
                         Text("Elegir fotos · ${selected.size} de ${photos.size}")
                     }
                     Hint("Solo se adjuntan las fotos que elijas. Al cambiar las fechas se borra la selección.")
+                    if (data.vaccineCard.isNotEmpty()) Hint("El álbum del carnet está disponible para cualquier período.")
                 } else if (count > 0) Hint("No hay fotos en este período.")
             }
             Spacer(Modifier.height(4.dp))
@@ -240,7 +256,8 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
                     runCatching {
                         withContext(Dispatchers.IO) {
                             val report = period.report(mode, profile, selected.toSet(), checks,
-                                includePediatric, includeAnswers && hasAnswers, includeSleep, includeMedication)
+                                includePediatric, includeAnswers && hasAnswers, includeSleep, includeMedication,
+                                includeVaccines, data.vaccineCard)
                             val result = model.reports.generate(report, model.photos)
                             Triple(result.first, result.second, report.filename)
                         }
@@ -349,7 +366,7 @@ private fun ConsultationCard(event: Care, data: Journal, model: JournalModel) {
                     KindBadge(event.kind)
                     Column(Modifier.weight(1f)) {
                         Text(event.kind.title, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                        Hint("${event.start.date().format(reportDate)} · ${event.start.time()}")
+                        Hint(event.recordStamp())
                     }
                     Symbol(Glyph.NEXT, 18, MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -386,7 +403,7 @@ private fun ColumnScope.PhotoChoices(items: List<ReportPhoto>, selected: List<St
                                      toggle: (String) -> Unit, done: () -> Unit) {
     LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Hint("Tocá una foto para ampliarla. Cada foto que marques irá en el PDF con su fecha, hora y tipo de cuidado.") }
+        item { Hint("Tocá una foto para ampliarla. Solo las que marques irán en el PDF, con los datos que ves acá.") }
         items(items, key = { it.id }) { event ->
             val id = event.id
             val checked = id in selected

@@ -31,7 +31,7 @@ fun History(data: Journal, now: Long, model: JournalModel, consultation: () -> U
         if (filter == "Todos") data.byDay()
         else data.events.filter {
             if (filter == "Pediatría") it.kind.isPediatric else it.kind.title == filter
-        }.groupBy { it.start.date() }
+        }.groupBy { it.recordDate() }
     }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp)) {
         item {
@@ -48,6 +48,14 @@ fun History(data: Journal, now: Long, model: JournalModel, consultation: () -> U
             if (filters.size > 1) Options(filters, filter) { selected = it }
             Spacer(Modifier.height(12.dp))
         }
+        if (filter == Kind.VACCINE.title && Feature.VACCINE !in features) {
+            if (data.vaccineCard.isNotEmpty()) item {
+                Heading("Carnet de vacunación")
+                PhotoStrip(model.photos, data.vaccineCard)
+            }
+            if (data.vaccinePlans.isNotEmpty()) item { Heading("Programadas") }
+            items(data.vaccinePlans) { plan -> VaccinePlanCard(plan, model, now.date(), readOnly = true) }
+        }
         when (filter) {
             GROWTH_HISTORY -> items(data.growth.sortedByDescending { it.day }) { check ->
                 GrowthRow(check, data.profile) { model.sheet = Sheet.Measurement(editDay = check.day) }
@@ -60,11 +68,14 @@ fun History(data: Journal, now: Long, model: JournalModel, consultation: () -> U
                 MovementCard(move)
                 Spacer(Modifier.height(10.dp))
             }
-            else -> if (groups.isEmpty()) item { Hint("Todavía no hay registros para mostrar.") }
+            else -> if (groups.isEmpty()) item {
+                Hint(if (filter == Kind.VACCINE.title) "Todavía no hay vacunas aplicadas."
+                    else "Todavía no hay registros para mostrar.")
+            }
         }
         groups.forEach { (_, events) ->
             item {
-                Heading(events.first().start.dayLabel(now.date()), Modifier.padding(vertical = 12.dp))
+                Heading(events.first().recordDate().dayLabel(now.date()), Modifier.padding(vertical = 12.dp))
             }
             items(events, key = { it.id }) { EventRow(it, model) }
         }
@@ -73,7 +84,7 @@ fun History(data: Journal, now: Long, model: JournalModel, consultation: () -> U
 
 @Composable
 fun EventRow(event: Care, model: JournalModel, today: LocalDate? = null) {
-    val detail = event.dose?.description() ?: buildList {
+    val detail = event.vaccine?.description()?.ifBlank { "Aplicada" } ?: event.dose?.description() ?: buildList {
         if (event.kind == Kind.BREAST) add(event.segments.map { it.side }.distinct().joinToString(" y "))
         else add(event.detail)
         event.ml?.let { add("$it ml") }
@@ -86,7 +97,7 @@ fun EventRow(event: Care, model: JournalModel, today: LocalDate? = null) {
         KindBadge(event.kind)
         Column(Modifier.weight(1f)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                Text(event.dose?.name ?: event.kind.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(event.vaccine?.name ?: event.dose?.name ?: event.kind.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 if (event.consult) {
                     Box(Modifier.semantics { contentDescription = "Consultar al pediatra" }) {
                         Symbol(Glyph.BOOKMARK, 18, MaterialTheme.colorScheme.primary)
@@ -113,8 +124,9 @@ fun EventRow(event: Care, model: JournalModel, today: LocalDate? = null) {
             }
         }
         Column(horizontalAlignment = Alignment.End) {
-            if (today != null && event.start.date() != today) Hint(event.start.dayLabel(today))
-            Text(event.start.time(), fontWeight = FontWeight.Medium)
+            if (today != null && event.recordDate() != today) Hint(event.recordDate().dayLabel(today))
+            if (event.vaccine == null) Text(event.start.time(), fontWeight = FontWeight.Medium)
+            else if (event.photoIds.size > 1) Hint("${event.photoIds.size} fotos")
             if (event.start != event.end) Hint("a ${event.end.time()}")
             if (event.kind == Kind.SLEEP && event.start.date() != event.end.date()) {
                 Hint("${event.start.date().dayOfMonth}/${event.start.date().monthValue} – " +

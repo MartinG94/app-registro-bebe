@@ -24,7 +24,7 @@ import java.time.ZoneId
 import java.util.UUID
 
 @Composable
-private fun TreatmentDate(day: Long?, label: String, base: Long, change: (Long) -> Unit) {
+internal fun PlannedDate(day: Long?, label: String, base: Long, change: (Long) -> Unit) {
     val date = LocalDate.ofEpochDay(day ?: base)
     val context = LocalContext.current
     OutlinedButton(onClick = {
@@ -33,7 +33,7 @@ private fun TreatmentDate(day: Long?, label: String, base: Long, change: (Long) 
     }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         Symbol(Glyph.CALENDAR, 18)
         Spacer(Modifier.width(8.dp))
-        Text(if (day == null) "$label (opcional)" else "$label · ${date.format(reportDate)}")
+        Text(if (day == null) label else "$label · ${date.format(reportDate)}")
     }
 }
 
@@ -124,9 +124,9 @@ internal fun TreatmentForm(edit: Treatment?, data: Journal, model: JournalModel)
             Hint(if (actual) "El intervalo se cuenta desde la hora real. Si el aviso queda pendiente, el siguiente espera tu confirmación."
                 else "Los horarios se mantienen aunque registres una dosis más tarde.")
         }
-        TreatmentDate(start, "Inicio", start) { start = it }
+        PlannedDate(start, "Inicio", start) { start = it }
         ScheduleTimes(if (interval) times.take(1) else times, !interval) { times = it }
-        TreatmentDate(end, "Último día", start) { end = it }
+        PlannedDate(end, if (end == null) "Último día (opcional)" else "Último día", start) { end = it }
         if (end == null) Hint("Sin fecha final. Podés finalizarlo cuando corresponda.")
         else TextButton(onClick = { end = null }) { Text("Quitar fecha final") }
         Field("Indicaciones o nota (opcional)", note) { note = it }

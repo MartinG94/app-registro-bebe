@@ -22,6 +22,7 @@ private val groups = listOf(
         FeatureItem(Feature.DIAPER, "Pañales", Glyph.DIAPER),
         FeatureItem(Feature.SLEEP, "Sueño", Glyph.SLEEP),
         FeatureItem(Feature.MEDICINE, "Medicamentos y suplementos", Glyph.MEDICINE),
+        FeatureItem(Feature.VACCINE, "Vacunación", Glyph.VACCINE),
         FeatureItem(Feature.GROWTH, "Peso y crecimiento", Glyph.GROWTH)
     ),
     "Alimentación" to listOf(

@@ -286,9 +286,11 @@ private class PediatricPdf(private val pdf: PdfDocument, private val report: Con
 
     fun detail() {
         val (pediatric, records) = report.entries.partition { it.kind.isPediatric }
-        val (medication, cares) = records.partition { it.kind == Kind.MEDICINE }
+        val (vaccines, rest) = records.partition { it.kind == Kind.VACCINE }
+        val (medication, cares) = rest.partition { it.kind == Kind.MEDICINE }
         section(if (report.mode == ReportDetail.MARKED) "Para consultar" else "Detalle de cuidados", cares)
         section("Medicamentos y suplementos", medication)
+        section("Vacunas aplicadas", vaccines)
         section("Preguntas y observaciones", pediatric)
     }
 

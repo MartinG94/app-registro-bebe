@@ -31,7 +31,7 @@ class BackupTest {
 
     @Test fun roundTripIncludesProfileSettingsPlanEventsFlagsAndPhotos() {
         val bytes = encode()
-        assertEquals(7, bytes[4].toInt())
+        assertEquals(8, bytes[4].toInt())
         val text = bytes.toString(Charsets.ISO_8859_1)
         for (value in listOf("Perfil privado", "Detalle privado", imageId, photo.decodeToString())) {
             assertFalse(text.contains(value))
@@ -65,7 +65,7 @@ class BackupTest {
     @Test fun invalidVersionsLengthsAndFilesFailClosed() {
         val bytes = encode()
         fun read(value: ByteArray) = readBackup(value.inputStream(), password) { id, _ -> id }
-        assertThrows(UnknownBackupVersion::class.java) { read(bytes.clone().apply { this[4] = 8 }) }
+        assertThrows(UnknownBackupVersion::class.java) { read(bytes.clone().apply { this[4] = 9 }) }
         assertThrows(InvalidBackupFile::class.java) { read("not a backup".encodeToByteArray()) }
         assertThrows(IllegalArgumentException::class.java) { read(bytes.clone().apply { this[29] = 127 }) }
         assertThrows(IllegalArgumentException::class.java) { read(bytes + 42.toByte()) }
@@ -90,6 +90,28 @@ class BackupTest {
         assertTrue(Kind.DIAPER.title in restored.historyFilters)
         assertEquals(journal.events, restored.events)
         assertEquals(journal, restored.withFeatures(Features()))
+    }
+
+    @Test fun versionSevenRetainsHiddenFeaturesAndStartsWithVaccinationVisible() {
+        // Synthetic diary exported with the 0.1.16 writer (7275213).
+        val bytes = Base64.getDecoder().decode(
+            "UkJCSwcvar/5Khh+KiIbTVi4sNv07VSxBYTxcScAAAFsiA/MqyvBBzv0Z/kplo1tFOhVXQuPPVCYtzQcfRgr5I/d0ZV4M2fs" +
+            "NBuF/0klMm7S/Fnbetbe2pOFfRMX3VQLwsCNx1+0Z08+K+Plp0Zys+WH4FXnxg3XBLNAxWV3elBWWmUzUezTt8+d20wyzt6Z" +
+            "L7vokuNdvsOuNYz00bwOleeW4ytPw0+JqofW/jkJc0HdUNG5yzIL+mJWG0wkJ/aY1r9c0Y0NWE+0KfFtsOwUHHR2G9HQ6ogz" +
+            "ikx4u6qw87eohlrGCZ9/YLz4VMt46ljyxbivP4jwjlCfQfBZh/d+9kPq4wn25ruycXEyxbYWoMOkZVCCyyeIfLBabIo2bcLv" +
+            "svL0X6DbOCxavNq/d7n7k/m+4LBq/bpmsaVj6etWZi85IWQiM4XOBYpxu4kwKPeBWfFPjah8JVa4KsTJRsw/WUxIZjbiy9Yy" +
+            "wibvSusbwgssF7iSMpLxkwY8k70lO8GzG/MiVecBNrNOz4uAQwAAAWQ9T+3Wt8Wpc2trdisWNZUCM6zkVoj3/+hMEGQYz8lW" +
+            "w3SRHrq7BXBxP8ZdKnNHmqrLa7Qb7c4W7nYcEqV9w91l4vkJMwqSb3RLWkMjSYia/jomp2ECRYONNQo4TpbTZ+ClD8/TDsIj" +
+            "LDXovkVO9KS/NZxvrTKQeqO84lEKkJDIgIy1T3Jx+gUIL+dv+itlaBbrMLFjQGlNz0fhGDPPjRGv2yv6qCrJX8Bt9MOVf3rR" +
+            "s7y3ob53m6Y7preKUa0hc+v02juyZWTOAwZHA0yHXpL2hOdSC2UPUXwiaHZ61P5TCSlpSRu2NyUU7lOLwrQ88B8iIRnOmv/m" +
+            "xi57LIsOhEBycOKidXJUjTT8yIXlM+ebROXQcABUnkBRjlvgDmwomWnlzeL4RK5vOoOjchdXoO460EqjP2OjkOhxrWFuKLvR" +
+            "yWP567JFvXLqFcseee5P4AjC6SCS/xFEZXbCG21R1dJI7ih0QQ=="
+        )
+        val data = readBackup(bytes.inputStream(), "Ejemplo4826".toCharArray()) { _, _ -> error("Sin fotos") }.journal
+        assertEquals(Kind.DIAPER, data.events.single().kind)
+        assertEquals(setOf(Feature.SLEEP, Feature.MEDICINE), data.features.hidden)
+        assertTrue(Feature.VACCINE in data.features)
+        assertTrue(data.vaccineCard.isEmpty() && data.vaccinePlans.isEmpty())
     }
 
     @Test fun importsVersionSixWithAllFeaturesAndOriginalDose() {

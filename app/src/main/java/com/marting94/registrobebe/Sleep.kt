@@ -137,7 +137,7 @@ internal fun Journal.calendarMonth(month: YearMonth, zone: ZoneId): Map<LocalDat
     val first = month.atDay(1)
     val last = month.atEndOfMonth()
     for (item in events) {
-        val start = item.start.inZone(zone).toLocalDate()
+        val start = item.recordDate(zone)
         val through = if (item.kind == Kind.SLEEP) (item.end - 1).inZone(zone).toLocalDate() else start
         var day = maxOf(first, start)
         while (day <= through && day <= last) {

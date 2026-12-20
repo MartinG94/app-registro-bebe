@@ -1,6 +1,6 @@
 # Registro Bebé
 
-Diario para Android que funciona sin conexión en un solo celular. Permite registrar pecho, mamadera, extracción, pañal, sueño, medicamentos y suplementos, y consultar la próxima ventana de toma desde el último fin real.
+Diario para Android que funciona sin conexión en un solo celular. Permite registrar pecho, mamadera, extracción, pañal, sueño, medicación, suplementos y vacunas. La próxima ventana de toma se calcula desde el último fin real.
 
 **[Descargar la última APK](https://github.com/MartinG94/app-registro-bebe/releases/latest/download/RegistroBebe.apk)** · [Ver versiones](https://github.com/MartinG94/app-registro-bebe/releases) · [Alcance y dominio](docs/alcance-y-dominio.md)
 
@@ -40,6 +40,18 @@ Entrá en **Hoy → Perfil y ajustes → Personalizar funciones**. Todas las opc
 - **Los avisos programados siguen activos.** Podés responder desde la notificación y terminar los cronómetros en curso. Para cambiar un aviso de medicación, volvé a mostrar la función y editá el tratamiento.
 - **Manos libres** requiere **Pecho**. El **Plan** necesita **Pecho** o **Mamadera**. Si ocultás **Estadísticas**, el acceso a **Peso y crecimiento** pasa a **Hoy**.
 - Las copias guardan todo el diario y la selección de funciones. Al importar una copia anterior a esta opción se muestran todos los accesos.
+
+### Vacunación
+
+Entrá en **Hoy → Vacunación**.
+
+- En **Dosis**, tocá **Registrar vacuna aplicada** y copiá del carnet el nombre y la fecha real. Podés agregar dosis o refuerzo, lote, lugar, nota, varias fotos y una marca para consultar al pediatra.
+- En **Programar una dosis**, elegí la fecha prevista y, si querés, un único día y hora para el aviso. Android puede demorarlo. Tocá **Editar** para cambiar o quitar la fecha. Al recibir la vacuna, usá **Registrar aplicación** en la fecha programada y revisá los datos antes de guardar.
+- En **Calendario**, el círculo vacío señala una vacuna programada y el punto lleno indica registros. Solo las aplicaciones confirmadas se agregan al diario y a **Incluir vacunación** en el informe PDF.
+- En **Carnet**, guardá fotos de las páginas completas. Este álbum es independiente de las fotos de cada dosis. Para el PDF elegís cada imagen por separado.
+- En **Guía argentina** podés consultar sin conexión un resumen del [Calendario Nacional de Vacunación 2026](https://www.argentina.gob.ar/salud/vacunas) hasta los 11 años. Para verificar cambios o dosis pendientes, consultá el sitio oficial o el vacunatorio. La app no calcula el esquema de tu bebé.
+
+Si ocultás el acceso, en **Diario → Vacunación** siguen disponibles las aplicaciones, las fechas programadas y el álbum. Los avisos siguen activos.
 
 ### Medicamentos y suplementos
 
@@ -104,7 +116,7 @@ Entrá en **Hoy → Perfil y ajustes → Copias de seguridad**. Si editaste el p
 
 La copia incluye perfil, ajustes, plan, omisiones, registros, notas, marcas de consulta, preguntas, respuestas, observaciones con todas sus fotos, controles de crecimiento, preferencias de las curvas y el banco de leche con sus movimientos. Si hay una toma en curso, se conserva en pausa con el tiempo acumulado hasta la copia. La toma original continúa. Los informes PDF se pueden volver a generar desde el diario.
 
-La copia también incluye el sueño, los tratamientos y el historial de medicación. Al restaurar, revisá las administraciones posteriores a la copia y los avisos. Si había un tramo de sueño en curso, tocá **Revisar** y confirmá la hora del despertar. La app lee copias desde la versión 0.1.8. **Restaurar una copia antigua reemplaza todos los datos**, incluidos los registros que todavía no existían en esa versión. Revisá el resumen de ambos diarios antes de confirmar.
+La copia también incluye el sueño, los tratamientos, la medicación, las vacunas, las fechas programadas y las fotos del carnet. Al restaurar, revisá las administraciones posteriores a la copia y los avisos. Se reprograman solo los avisos futuros de vacunación. Si había un tramo de sueño en curso, tocá **Revisar** y confirmá la hora del despertar. La app lee copias desde la versión 0.1.8. **Restaurar una copia antigua reemplaza todos los datos**, incluidos los registros que todavía no existían en esa versión. Revisá el resumen de ambos diarios antes de confirmar.
 
 **Para restaurar**, instalá la app en el celular de destino, abrí **Restaurar una copia**, elegí el archivo y verificá la contraseña. Revisá la fecha y las cantidades de registros y fotos. **Restaurar esta copia → Reemplazar** sustituye el diario completo del celular de destino. Si querés conservar lo que ya había, cancelá y hacé otra copia primero. El permiso de notificaciones y el widget se configuran en cada celular.
 
@@ -157,7 +169,7 @@ En **Perfil y ajustes**, activá **Avisos de tomas y extracciones**, concedé el
 
 Al registrar un pañal u otro cuidado, elegí **Sacar foto** o **Galería** y guardá el registro. Podés agregar una foto después, incluso a una toma ya cronometrada. El ícono de imagen identifica los registros con foto. Abrí el registro y tocá la imagen para ampliarla.
 
-Cada toma, extracción, pañal, tramo de sueño o registro de medicación admite una foto. Una observación admite varias. Podés quitarlas por separado y guardar los cambios. La app guarda una copia local privada sin los metadatos originales. Reemplazarla, quitarla o borrar el registro elimina esa copia. Si elegiste una imagen de la galería, el original queda intacto.
+Cada toma, extracción, pañal, tramo de sueño o registro de medicación admite una foto. Las observaciones y las vacunas aplicadas admiten varias. Podés quitarlas por separado y guardar los cambios. La app guarda una copia local privada sin los metadatos originales. Reemplazarla, quitarla o borrar el registro elimina esa copia. Si elegiste una imagen de la galería, el original queda intacto.
 
 ## Abrir en Android Studio
 
