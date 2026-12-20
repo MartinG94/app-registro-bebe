@@ -44,7 +44,12 @@ private fun Journal.countLabel(): String {
         1 -> " · 1 control de crecimiento"
         else -> " · ${growth.size} controles de crecimiento"
     }
-    return records + (if (photos == 1) " · 1 foto" else " · $photos fotos") + stock + checks
+    val plans = when (treatments.size) {
+        0 -> ""
+        1 -> " · 1 tratamiento"
+        else -> " · ${treatments.size} tratamientos"
+    }
+    return records + (if (photos == 1) " · 1 foto" else " · $photos fotos") + stock + checks + plans
 }
 
 @Composable
@@ -129,7 +134,7 @@ private fun BackupHome(data: Journal, model: JournalModel, restore: () -> Unit) 
         else -> "Todavía no guardaste una copia en este celular."
     }
     BackupCard("Tu diario", data.countLabel(), status)
-    Hint("La copia incluye el perfil, los ajustes, el plan, el crecimiento, el sueño, el banco de leche, los registros y sus fotos. Podés abrirla en otro celular con tu contraseña.")
+    Hint("La copia incluye el perfil, los ajustes, el plan, el crecimiento, el sueño, los tratamientos, el banco de leche, los registros y sus fotos. Podés abrirla en otro celular con tu contraseña.")
     if (data.sleep != null) Hint("Al restaurar vas a poder revisar el fin del sueño pendiente antes de guardarlo.")
     Primary("Crear copia", enabled = !model.busy, action = model.backups::create)
     OutlinedButton(onClick = restore, enabled = !model.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
@@ -240,6 +245,7 @@ private fun ReviewBackup(content: BackupContent, current: Journal, flow: BackupC
     if (data.profile.name.isNotBlank()) Text(data.profile.name, fontWeight = FontWeight.SemiBold)
     if (data.timer != null) Hint("La copia contiene una toma en pausa. Podés retomarla desde Hoy.")
     if (data.sleep != null) Hint("Hay un sueño pendiente. Revisá el horario del despertar en Hoy → Sueño.")
+    if (data.treatments.isNotEmpty()) Hint("Revisá las dosis y los avisos de los tratamientos después de restaurar. La copia puede no incluir las últimas administraciones.")
     Heading("En este celular")
     Text(current.countLabel())
     if (current.timer != null || current.sleep != null) Hint("También se reemplazarán los cronómetros actuales.")

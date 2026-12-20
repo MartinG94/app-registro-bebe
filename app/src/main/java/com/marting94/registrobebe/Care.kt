@@ -13,6 +13,7 @@ enum class Kind(val title: String, val options: List<String>) {
     PUMP("Extracción", listOf("Izquierdo", "Derecho", "Ambos")),
     DIAPER("Pañal", listOf("Pis", "Caca", "Ambos")),
     SLEEP("Sueño", listOf(NAP, NIGHT)),
+    MEDICINE("Medicación", listOf("Medicamento", "Suplemento")),
     OBSERVATION("Observación", emptyList()),
     QUESTION("Pregunta", emptyList());
 
@@ -67,7 +68,8 @@ data class Care(
     val milkStorage: MilkStorage? = null,
     val milkUsed: Map<String, Int> = emptyMap(),
     val additionalPhotos: List<String> = emptyList(),
-    val answer: PediatricAnswer? = null
+    val answer: PediatricAnswer? = null,
+    val dose: Dose? = null
 ) {
     // The first photo keeps its original key so existing diary rows need no migration.
     val photoIds get() = listOfNotNull(photoId) + additionalPhotos
@@ -79,6 +81,10 @@ data class Care(
     fun error(now: Long): String? = when {
         end < start -> "El fin debe ser igual o posterior al inicio."
         end > now -> "Elegí una hora real que ya haya pasado."
+        (kind == Kind.MEDICINE) != (dose != null) -> "Revisá el registro de medicación."
+        dose != null && (start < 0 || end != start || slot != null || plannedFrom != null || plannedTo != null ||
+            ml != null || milkStorage != null || milkUsed.isNotEmpty() || segments.isNotEmpty() ||
+            !dose.valid()) -> "Revisá el nombre, la dosis y el horario de la medicación."
         kind == Kind.SLEEP && end == start -> "El despertar tiene que ser posterior al inicio."
         kind == Kind.SLEEP && (start < 0 || slot != null || plannedFrom != null || plannedTo != null ||
             ml != null || milkStorage != null || milkUsed.isNotEmpty() || segments.isNotEmpty()) ->
@@ -148,7 +154,8 @@ data class Journal(
     val timer: NursingTimer? = null,
     val existingMilk: List<ExistingMilk> = emptyList(),
     val growth: List<GrowthCheck> = emptyList(),
-    val sleep: SleepTimer? = null
+    val sleep: SleepTimer? = null,
+    val treatments: List<Treatment> = emptyList()
 ) {
     val lastFeed get() = events.filter { it.kind.isFeed }.maxByOrNull { it.end }
     val lastBreast get() = events.filter { it.kind == Kind.BREAST }.maxByOrNull { it.end }

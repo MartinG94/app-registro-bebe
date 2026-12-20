@@ -111,7 +111,7 @@ fun StatisticsScreen(data: Journal, today: LocalDate, report: (LocalDate, LocalD
                             .padding(16.dp)) {
                             Symbol(Glyph.CHART, 30, MaterialTheme.colorScheme.onPrimaryContainer)
                         }
-                        val noCare = data.events.none { !it.kind.isPediatric && it.kind != Kind.SLEEP }
+                        val noCare = data.events.none { it.kind.isFeed || it.kind == Kind.PUMP || it.kind == Kind.DIAPER }
                         Heading(if (noCare) "Alimentación y pañales" else "Sin tomas, extracciones ni pañales")
                         Text(if (noCare) "Cuando guardes una toma, una extracción o un pañal, vas a ver acá la evolución por día."
                             else "Probá con otras fechas o elegí un período más largo.",

@@ -58,7 +58,7 @@ fun History(data: Journal, now: Long, model: JournalModel, consultation: () -> U
 
 @Composable
 fun EventRow(event: Care, model: JournalModel, today: LocalDate? = null) {
-    val detail = buildList {
+    val detail = event.dose?.description() ?: buildList {
         if (event.kind == Kind.BREAST) add(event.segments.map { it.side }.distinct().joinToString(" y "))
         else add(event.detail)
         event.ml?.let { add("$it ml") }
@@ -71,7 +71,7 @@ fun EventRow(event: Care, model: JournalModel, today: LocalDate? = null) {
         KindBadge(event.kind)
         Column(Modifier.weight(1f)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                Text(event.kind.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(event.dose?.name ?: event.kind.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 if (event.consult) {
                     Box(Modifier.semantics { contentDescription = "Consultar al pediatra" }) {
                         Symbol(Glyph.BOOKMARK, 18, MaterialTheme.colorScheme.primary)

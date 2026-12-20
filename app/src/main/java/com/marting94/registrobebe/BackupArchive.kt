@@ -22,7 +22,7 @@ private const val MAX_ROW_BYTES = 1024 * 1024
 private const val MAX_JSON_BYTES = 48 * 1024 * 1024
 private const val MAX_EVENTS = 100_000
 private const val MAGIC = 0x5242424B // RBBK
-private const val VERSION = 5
+private const val VERSION = 6
 private const val TAG_BYTES = 16
 private val backupJson = Json { encodeDefaults = true }
 
@@ -109,6 +109,7 @@ internal fun Journal.writeBackup(
     if (events.size > MAX_EVENTS) throw BackupTooLarge()
     require(milkError() == null)
     require(sleepError(createdAt) == null)
+    require(medicineError(createdAt) == null)
     // Only the snapshot is paused. Resuming after a transfer must not count the intervening hours.
     val settings = copy(events = emptyList(), timer = timer?.pause(createdAt), sleep = sleep?.snapshot(createdAt))
     settings.checkSettings()
@@ -169,17 +170,20 @@ internal fun readBackup(input: InputStream, password: CharArray, stage: (String,
     require(index.count in 0..MAX_EVENTS && index.createdAt > 0)
     index.settings.checkSettings()
     if (version < 5) require(index.settings.sleep == null && !index.settings.profile.sleepNotice)
+    if (version < 6) require(index.settings.treatments.isEmpty())
     val records = List(index.count) {
         val event = backupJson.decodeFromString<Care>(json())
         checks.event(event)
         if (version < 4) require(!event.kind.isPediatric && event.additionalPhotos.isEmpty() && event.answer == null)
         if (version < 5) require(event.kind != Kind.SLEEP)
+        if (version < 6) require(event.kind != Kind.MEDICINE)
         event.withPhotos(event.photoIds.map { id -> stage(id, read(MAX_PHOTO_BYTES)) })
     }
     require(source.read() == -1)
     val journal = index.settings.copy(events = records.sortedByDescending { it.start })
     require(journal.milkError() == null)
     require(journal.sleepError(index.createdAt) == null)
+    require(journal.medicineError(index.createdAt) == null)
     journal.plan()
     return BackupContent(index.createdAt, journal)
 }

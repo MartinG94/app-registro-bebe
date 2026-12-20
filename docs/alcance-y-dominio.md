@@ -27,6 +27,7 @@ La pregunta principal al abrir la app es «¿Cuándo terminó de comer y cuándo
 | F14 · Consulta pediátrica | Guardar observaciones independientes con varias fotos y nota opcional, anotar preguntas y conservar la respuesta del pediatra. |
 | F15 · Manos libres | Controlar el cronómetro de pecho con la pantalla encendida mediante Acceso por voz de Android, sin pedir acceso al micrófono desde el diario. |
 | F16 · Sueño | Registrar cada tramo, sugerir siesta o noche por la hora, agrupar despertares y repartir la duración entre los días sin dividir el registro original. |
+| F17 · Medicación | Anotar medicamentos y suplementos puntuales o programados. Elegir horarios diarios o intervalos desde la hora prevista o real. Confirmar cada registro y poder posponer el aviso diez minutos. |
 
 La ficha es una referencia personal para organizar horarios. El original y sus datos identificatorios quedan fuera del repositorio. Las metas impresas y los consejos clínicos no se convierten en diagnósticos, límites ni alertas de salud.
 
@@ -37,6 +38,7 @@ La ficha es una referencia personal para organizar horarios. El original y sus d
 | Abrir **Hoy** | Consultar la próxima ventana, el tiempo desde el fin de la última toma, el último pecho, la extracción pendiente y los registros recientes. Empezar sin completar el perfil. |
 | Registrar **Pecho** | Elegir izquierdo o derecho. Iniciar, pausar, reanudar, cambiar de lado y finalizar. Recuperar el cronómetro al volver. También se puede cargar a mano, con un cambio de lado. |
 | Registrar **Sueño** | Iniciar y cerrar cada tramo desde Hoy, corregir horarios o cargar manualmente. Ver la rutina junto a tomas y pañales, la noche completa y el resumen de 7, 15 o 30 días. |
+| Abrir **Medicamentos y suplementos** | Cargar un tratamiento con fechas, frecuencia y avisos opcionales. Confirmar administraciones y omisiones, registrar dosis puntuales, adjuntar una foto y revisar el historial. |
 | Usar **Manos libres** desde Hoy | Iniciar el cronómetro eligiendo el lado o retomar la toma en curso. Los controles tienen nombres pronunciables y se pueden activar al tacto o con Acceso por voz. |
 | Registrar **Mamadera** | Elegir leche materna o fórmula, ingresar los ml tomados y confirmar inicio y fin. Si también hubo pecho, guardar dos tomas. |
 | Registrar **Extracción** | Indicar izquierdo, derecho o ambos, inicio, fin y volumen total en ml. Puede vincularse a un turno o quedar libre. Se admite registrar 0 ml. |
@@ -63,7 +65,7 @@ El diario se guarda en el celular. Descargar otra APK no transfiere el diario. D
 ### Más adelante
 
 - Web y sincronización entre dispositivos. Cada cuidador tendrá su propia cuenta y figurará por nombre en el registro. Habrá que definir invitaciones, permisos, conflictos y el tratamiento de las correcciones y bajas sin conexión.
-- Quedan fuera de esta entrega el cálculo de vencimientos, la edad corregida por prematuridad, los objetivos clínicos, la medicación, otros cuidados, múltiples bebés y el uso institucional.
+- Quedan fuera de esta entrega el cálculo de vencimientos, la edad corregida por prematuridad, los objetivos clínicos, el cálculo de dosis, otros cuidados, múltiples bebés y el uso institucional.
 
 ## 4. Cómo se calcula el plan
 
@@ -144,6 +146,13 @@ Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se
 | RN-53 | El diario conserva un registro por tramo. El calendario y los totales distribuyen el tiempo hasta cada medianoche local. De 22:00 a 02:00 corresponden dos horas a cada día. Un fin a las 00:00 no ocupa el día siguiente. | F16 |
 | RN-54 | El promedio usa los días con tiempo de sueño guardado. La siesta cuenta una vez al comenzar. El tramo más largo mide la parte continua dentro del período. El PDF agrega el resumen de sueño a pedido y el detalle sigue la fecha de inicio. | F9, F16 |
 | RN-55 | La copia guarda el cronómetro pendiente hasta la hora de creación. Al restaurar hay que confirmar el fin o descartarlo. El widget y el aviso silencioso opcional abren los controles sin registrar un despertar. | F7, F10, F16 |
+| RN-56 | El nombre, el tipo y la dosis con unidad los transcribe la persona. Una administración puntual queda fuera del tratamiento. La app no prescribe, convierte unidades ni compensa dosis omitidas. | F17 |
+| RN-57 | Un tratamiento tiene inicio y último día opcional inclusive. Se puede finalizar antes. Los horarios diarios siguen la zona de creación del tratamiento. Un intervalo fijo de horas enteras conserva el origen programado aunque se registre tarde. | F17 |
+| RN-58 | En el modo Hora real, la siguiente referencia se calcula desde la hora efectiva confirmada. Un horario sin confirmar permanece pendiente. Una omisión avanza al primer intervalo previsto posterior a la omisión. La app nunca infiere una administración. | F17 |
+| RN-59 | Cada horario admite un solo registro. La app detecta administraciones del mismo nombre en el mismo minuto. El historial conserva la dosis indicada, la administrada cuando corresponde y ambas horas. Corregir o borrar actualiza los próximos avisos. Finalizar conserva el historial. | F17 |
+| RN-60 | Los avisos se activan por tratamiento. Administrado y Omitir abren una confirmación editable. Posponer mueve solo ese aviso diez minutos. Un aviso vencido no modifica el diario. En horarios fijos se muestra el último pendiente y el próximo previsto. | F17 |
+| RN-61 | El diario y el calendario usan la fecha real de cada registro, incluidas las omisiones explícitas. La medicación queda fuera de las estadísticas de alimentación y del plan de lactancia. El PDF incluye los registros del período y sus notas solo a pedido. Fotos y respuestas se eligen aparte. | F9, F17 |
+| RN-62 | La copia conserva tratamientos y registros de medicación. Se comprueban asociaciones y duplicados antes de restaurar. Se cancelan los avisos pospuestos del diario anterior y se programan los próximos horarios. | F10, F17 |
 
 **Ejemplo.** Una toma de las 08:00 termina a las 08:25. La ventana siguiente es 10:55–11:25 e incluye la extracción de media mañana. Si se pospone el aviso a las 10:55, se programa de nuevo para las 11:05 y la ventana sigue siendo 10:55–11:25. Si se corrige el fin a las 08:50, ambas acciones pasan a 11:20–11:50. Si se omite la extracción, la toma sigue pendiente. Si el fin real es a las 00:10, la próxima ventana cae a las 02:40–03:10 del mismo día.
 
@@ -191,7 +200,7 @@ La app genera un archivo cifrado temporal en su caché privada y lo entrega al d
 
 Al restaurar, cada foto recibe un identificador nuevo para que pueda coexistir con las fotos anteriores. La app comprueba el archivo y solicita confirmación. Una transacción de SQLite reemplaza los registros y verifica que puedan volver a leerse antes de confirmar los cambios. Una vez confirmados, se eliminan las fotos que quedaron sin referencias. Si la app se interrumpe, en el próximo inicio se conservan las fotos asociadas al diario persistido.
 
-La app escribe archivos `.rbb` de versión 5 y lee las versiones 1 a 5. La versión 2 incorpora el banco de leche. La versión 3 agrega los controles y la tabla elegida. La versión 4 guarda preguntas, observaciones, respuestas y varias fotos por observación. La versión 5 agrega los tramos de sueño, el cronómetro pendiente y la preferencia del aviso. Las copias anteriores se abren sin sueño registrado y con ese aviso desactivado.
+La app escribe archivos `.rbb` de versión 6 y lee las versiones 1 a 6. La versión 2 incorpora el banco de leche. La versión 3 agrega los controles y la tabla elegida. La versión 4 guarda preguntas, observaciones, respuestas y varias fotos por observación. La versión 5 agrega los tramos de sueño, el cronómetro pendiente y la preferencia del aviso. La versión 6 incluye tratamientos, avisos y registros de medicamentos y suplementos. Las copias anteriores se abren sin tratamientos.
 
 Todas las versiones usan una cabecera `RBBK`, versión, sal aleatoria de 16 bytes y un prefijo aleatorio de 8 bytes. La clave de 256 bits se deriva con PBKDF2-HMAC-SHA256 y 600 000 iteraciones. Cada bloque se cifra con AES-GCM, etiqueta de 128 bits, cabecera autenticada y un valor único formado por el prefijo y un contador de 32 bits que comienza en cero. Se escribe el tamaño de cada bloque cifrado en 4 bytes. Los enteros se escriben en orden de mayor a menor peso.
 
@@ -227,6 +236,8 @@ Un **esquema** define el intervalo y la secuencia de referencia. Un **turno** es
 | CambioDeRecipiente | Traslado a otra ubicación o descarte de una cantidad, con fecha y motivo opcional del descarte. | F11 |
 | CambioDePanal | Evento puntual con contenido, color y consistencia. | F2, F4 pág. 2, F5 |
 | TramoDeSueno | Intervalo continuo entre dormirse y despertar, clasificado como siesta o noche. La agrupación nocturna se calcula a partir de los tramos. | F16 |
+| Tratamiento | Indicación transcrita, frecuencia, vigencia y preferencia de avisos. | F17 |
+| RegistroDeMedicacion | Administración u omisión confirmada, vinculada a un horario o independiente si fue puntual. | F17 |
 
 ### Diagrama de clases
 
@@ -354,6 +365,10 @@ classDiagram
     EventoDeCuidado <|-- ExtraccionDeLeche
     EventoDeCuidado <|-- CambioDePanal
     EventoDeCuidado <|-- TramoDeSueno
+    EventoDeCuidado <|-- RegistroDeMedicacion
+    Bebe "1" --> "0..*" Tratamiento : tiene
+    Tratamiento "0..1" --> "0..*" RegistroDeMedicacion : organiza
+    CopiaDeSeguridad ..> Tratamiento : conserva
     TomaDeLeche "1" *-- "0..*" SegmentoPecho : contiene
     TomaDeLeche "1" *-- "0..1" DetalleMamadera : detalla
     ExtraccionDeLeche "0..1" --> "0..1" Recipiente : origina

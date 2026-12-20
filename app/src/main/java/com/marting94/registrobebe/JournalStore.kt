@@ -57,6 +57,7 @@ class JournalStore(context: Context) : SQLiteOpenHelper(context, "diario.db", nu
         require(after.milkError() == null)
         require(after.growthError() == null)
         require(after.sleepError() == null)
+        require(after.medicineError() == null)
         val remaining = previous.associateBy { it.id }.toMutableMap()
         for (event in after.events) {
             if (remaining.remove(event.id) != event) {

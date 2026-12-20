@@ -44,6 +44,7 @@ private val dark = darkColorScheme(
 }
 
 enum class Glyph(val path: String) {
+    MEDICINE("M4.5 19.5A5 5 0 0 1 4.5 12.5L12.5 4.5A5 5 0 0 1 19.5 11.5L11.5 19.5A5 5 0 0 1 4.5 19.5ZM8.5 8.5L15.5 15.5M14.5 7L16 5.8"),
     SLEEP("M20.8 14A9 9 0 1 1 10 3.2A7.5 7.5 0 0 0 20.8 14ZM17 2V8M14 5H20M21 8V11M19.5 9.5H22.5"),
     VOICE("M3 10V14M7 6V18M12 3V21M17 7V17M21 10V14"),
     OBSERVATION("M14 3H6Q4 3 4 5V19Q4 21 6 21H18Q20 21 20 19V13M8 15L9 11L18 2L21 5L12 14ZM16 4L19 7M8 18H15"),
@@ -99,6 +100,7 @@ val Kind.colors get() = when (this) {
     Kind.PUMP -> Color(0xFFD7EEE6) to Color(0xFF206453)
     Kind.DIAPER -> Color(0xFFFFEDC5) to Color(0xFF855816)
     Kind.SLEEP -> Color(0xFFE3E7FF) to Color(0xFF4A5292)
+    Kind.MEDICINE -> Color(0xFFDAF1F2) to Color(0xFF196773)
     Kind.OBSERVATION -> Color(0xFFFFE1E6) to Color(0xFF944159)
     Kind.QUESTION -> Color(0xFFDBECFC) to Color(0xFF315D87)
 }

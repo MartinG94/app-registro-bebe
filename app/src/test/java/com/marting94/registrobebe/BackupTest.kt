@@ -31,7 +31,7 @@ class BackupTest {
 
     @Test fun roundTripIncludesProfileSettingsPlanEventsFlagsAndPhotos() {
         val bytes = encode()
-        assertEquals(5, bytes[4].toInt())
+        assertEquals(6, bytes[4].toInt())
         val text = bytes.toString(Charsets.ISO_8859_1)
         for (value in listOf("Perfil privado", "Detalle privado", imageId, photo.decodeToString())) {
             assertFalse(text.contains(value))
@@ -65,7 +65,7 @@ class BackupTest {
     @Test fun invalidVersionsLengthsAndFilesFailClosed() {
         val bytes = encode()
         fun read(value: ByteArray) = readBackup(value.inputStream(), password) { id, _ -> id }
-        assertThrows(UnknownBackupVersion::class.java) { read(bytes.clone().apply { this[4] = 6 }) }
+        assertThrows(UnknownBackupVersion::class.java) { read(bytes.clone().apply { this[4] = 7 }) }
         assertThrows(InvalidBackupFile::class.java) { read("not a backup".encodeToByteArray()) }
         assertThrows(IllegalArgumentException::class.java) { read(bytes.clone().apply { this[29] = 127 }) }
         assertThrows(IllegalArgumentException::class.java) { read(bytes + 42.toByte()) }
@@ -77,6 +77,26 @@ class BackupTest {
         assertFalse(old.profile.sleepNotice)
         assertNull(old.sleep)
         assertEquals(old, readBackup(encode(old).inputStream(), password) { id, _ -> id }.journal)
+    }
+
+    @Test fun importsVersionFiveWithoutTreatmentsAndPreservesSleep() {
+        // Synthetic nap exported with the 0.1.14 writer (021db42).
+        val bytes = Base64.getDecoder().decode(
+            "UkJCSwUsHwUXGAGjVucfuqkHjgA1bKIEDGeyWhgAAAEx5R+mQwd4nfQpSDBgncQkmFs53vIzAs4Sys87yPvbK2Pfz4psaqzs" +
+            "nNLeF96NjWSqJfgNGas9B9x9tMfEW62z5QLLJRN45+v/CT/iThxCBnVwbkuLcFhuRjJxwuRH5JUJ/Zks3UjJj5P9RO3F/RsF" +
+            "kU1truVZ1fDhNR0v9ggSF+2xymNZ/wZWAWBk8uSBMue8sDHD81qdhJ9fjRpwWlhZjQM7LM3QAzeEw5SZ432QCmRc7QERXwvc" +
+            "8gfmtxjMmKm+hY10U11oypfhwoECaTRm7HtbJXp4fhRwYCbBNDXOiTmd/kkFKUSGgcwtP5L0Gcfu20UoqyAe8pSaFsJIKH5r" +
+            "ql4kDa2XxTWRF0eG0Ky9grDzN9vLa/g+hSCrYK40OfsDQKpyacRujRBDS4/M0xAJQ8oAAAE9HmDhHfOTDsLg68IEX/yGCkJF" +
+            "fDizsQDcg9+2jqW/Dmj5KeSiGMCAAtVlREYrn2vNwOloKEElVmx2rGuScxvUbggSqs/yJ546bXFJZzRy1oubdmSWI/W7zhUk" +
+            "+KR+cvqVCsMB0EMcHnipQuqMvww9n2mmDJmRh/G6n0JZtd7LsE3Ca6GuzFqW7lSfiN0AsDLl6liTDooKFjFQ9alAyerAlGpS" +
+            "utoAZAGBxT0sEocQm7bHeoMe56Bj8ihVG2vGQIOI6PUNG9AehpWAuC0+cQDvQs9g6F+jMQgr0uKA753LDzvUQPnEw9TG08F1" +
+            "5O5OWHfPW7amtPxeEkBcQOMuuiN7mDJO0hgPUS7qQa8tZcoDcS4EMAU/1ETjGLQ1W9kxVIJHrVwxPnqczsxCUTtcvVUBgPDP" +
+            "kaYjIJY93CAvpOQ="
+        )
+        val restored = readBackup(bytes.inputStream(), "Ejemplo4826".toCharArray()) { _, _ -> error("Sin fotos") }
+        assertTrue(restored.journal.treatments.isEmpty())
+        assertEquals(49 * MINUTE, restored.journal.events.single().duration)
+        assertEquals(Kind.SLEEP, restored.journal.events.single().kind)
     }
 
     @Test fun importsVersionFourPreservingConsultationAndStartingWithoutSleep() {

@@ -2,6 +2,7 @@ package com.marting94.registrobebe
 
 import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.serialization.Serializable
 
@@ -68,7 +69,9 @@ internal fun Journal.updateConsultation(event: Care): Journal =
 
 fun Journal.unmark(event: Care): Journal = updateConsultation(event.copy(consult = false))
 
-internal fun Care.consultationDescription(separator: String = " · ") = buildList {
+internal fun Care.consultationDescription(separator: String = " · ", zone: ZoneId = ZoneId.systemDefault()) = dose?.let {
+    "$detail · ${it.name} · ${it.description(zone)}"
+} ?: buildList {
     if (kind == Kind.BREAST && segments.isNotEmpty()) {
         add(segments.map { it.side }.distinct().joinToString(" y "))
     } else add(detail)
@@ -79,7 +82,7 @@ internal fun Care.consultationDescription(separator: String = " · ") = buildLis
 }.joinToString(separator)
 
 internal fun CarePeriod.photoOptions(): List<ReportPhoto> =
-    (records + pediatric + sleeps).filter { it.photoId != null }.sortedByDescending { it.start }.flatMap { event ->
+    (records + pediatric + sleeps + medication).filter { it.photoId != null }.sortedByDescending { it.start }.flatMap { event ->
         val start = Instant.ofEpochMilli(event.start).atZone(zone)
         val ids = event.photoIds
         ids.mapIndexed { index, id ->
@@ -90,24 +93,27 @@ internal fun CarePeriod.photoOptions(): List<ReportPhoto> =
 
 fun CarePeriod.report(mode: ReportDetail, profile: Profile?, selected: Set<String>,
                       checks: List<GrowthCheck> = emptyList(), includePediatric: Boolean = false,
-                      includeAnswers: Boolean = false, includeSleep: Boolean = false): ConsultationReport {
+                      includeAnswers: Boolean = false, includeSleep: Boolean = false,
+                      includeMedication: Boolean = false): ConsultationReport {
     val growth = growthRows(checks)
     val notes = if (includePediatric) pediatric else emptyList()
     val photos = photoOptions().filter { it.id in selected }
     val sleep = sleepSummary.takeIf { includeSleep && it.days.isNotEmpty() }
-    require(records.isNotEmpty() || growth.isNotEmpty() || notes.isNotEmpty() || photos.isNotEmpty() || sleep != null)
+    val doses = if (includeMedication) medication else emptyList()
+    require(records.isNotEmpty() || growth.isNotEmpty() || notes.isNotEmpty() || photos.isNotEmpty() ||
+        sleep != null || doses.isNotEmpty())
     val identity = profile?.let {
         listOfNotNull(it.name.trim().takeIf(String::isNotEmpty), it.birth.takeIf(String::isNotEmpty)?.let { birth ->
             "Nacimiento " + LocalDate.parse(birth).format(reportDate)
         }).joinToString("   ·   ").ifBlank { null }
     }
     val details = mutableListOf<ReportEntry>()
-    for (event in records + (if (includeSleep) sleeps else emptyList()) + notes) {
+    for (event in records + (if (includeSleep) sleeps else emptyList()) + notes + doses) {
         val start = Instant.ofEpochMilli(event.start).atZone(zone)
         val end = Instant.ofEpochMilli(event.end).atZone(zone)
         val date = start.toLocalDate()
         val time = start.format(clock)
-        if (!event.kind.isPediatric && !mode.includes(event)) continue
+        if (!event.kind.isPediatric && event.kind != Kind.MEDICINE && !mode.includes(event)) continue
         val span = when {
             event.end == event.start -> time
             date == end.toLocalDate() -> "$time - ${end.format(clock)}"
@@ -117,7 +123,7 @@ fun CarePeriod.report(mode: ReportDetail, profile: Profile?, selected: Set<Strin
             val answered = Instant.ofEpochMilli(it.at).atZone(zone)
             "Respuesta del ${answered.format(reportDate)} · ${answered.format(clock)}\n${it.text}"
         }
-        val description = if (!event.kind.isPediatric) event.consultationDescription("   ·   ") else buildList {
+        val description = if (!event.kind.isPediatric) event.consultationDescription("   ·   ", zone) else buildList {
             add(if (event.consult) "Pendiente" else "Consultada")
             val count = event.photoIds.count { it in selected }
             if (count > 0) add(if (count == 1) "1 foto adjunta" else "$count fotos adjuntas")

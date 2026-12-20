@@ -59,13 +59,16 @@ sealed interface Sheet {
         val captureId: String? = null,
         val fromMilk: String? = null,
         val additionalPhotos: List<String> = edit?.additionalPhotos.orEmpty(),
-        val sleepDay: Long? = null
+        val sleepDay: Long? = null,
+        val doseSlot: DoseSlot? = null,
+        val omit: Boolean = false
     ) : Sheet {
         val photoIds get() = listOfNotNull(photoId) + additionalPhotos
         fun withPhotos(ids: List<String>) = copy(photoId = ids.firstOrNull(), additionalPhotos = ids.drop(1))
     }
     data class Answer(val event: Care) : Sheet
     data object SleepTiming : Sheet
+    data class TreatmentForm(val edit: Treatment? = null) : Sheet
     data class Container(val id: String) : Sheet
     data class Reserve(val id: String? = null) : Sheet
     data class Discard(val id: String) : Sheet
@@ -196,6 +199,9 @@ class JournalModel(application: Application, private val state: SavedStateHandle
         if (previous.events !== next.events || previous.sleep != next.sleep) {
             next.sleepError()?.let { error = it; return }
         }
+        if (previous.events !== next.events || previous.treatments !== next.treatments) {
+            next.medicineError()?.let { error = it; return }
+        }
         busy = true
         viewModelScope.launch {
             runCatching { withContext(Dispatchers.IO) {
@@ -239,6 +245,7 @@ private fun App(model: JournalModel) {
     var consultation by rememberSaveable { mutableStateOf(false) }
     var milk by rememberSaveable { mutableStateOf(false) }
     var growth by rememberSaveable { mutableStateOf(false) }
+    var medication by rememberSaveable { mutableStateOf(false) }
     var sleepDay by rememberSaveable { mutableStateOf<Long?>(null) }
     var followToday by rememberSaveable { mutableStateOf(false) }
     var sleepLength by rememberSaveable { mutableIntStateOf(7) }
@@ -271,6 +278,7 @@ private fun App(model: JournalModel) {
             tab = Tab.HOME
             milk = false
             growth = false
+            medication = request.shortcut == Shortcut.MEDICINE || request.shortcut == Shortcut.OMIT_DOSE
             sleepDay = null
             sleepLength = 7
             if (request.shortcut == Shortcut.SLEEP) {
@@ -297,15 +305,17 @@ private fun App(model: JournalModel) {
     }
     BackHandler(milk && model.sheet == null) { milk = false }
     BackHandler(growth && model.sheet == null) { growth = false }
+    BackHandler(medication && model.sheet == null) { medication = false }
     BackHandler(sleepDay != null && model.sheet == null) { sleepDay = null }
-    BackHandler(tab != Tab.HOME && model.sheet == null && !consultation && !milk && !growth && sleepDay == null && !model.backups.open) {
+    val showTabs = !consultation && !milk && !growth && !medication && sleepDay == null && !model.backups.open
+    BackHandler(tab != Tab.HOME && model.sheet == null && showTabs) {
         tab = if (tab == Tab.CALENDAR && calendarFromStats) Tab.STATS else Tab.HOME
         calendarFromStats = false
     }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            if (!consultation && !milk && !growth && sleepDay == null && !model.backups.open) BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (showTabs) BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val compact = maxWidth.value / LocalDensity.current.fontScale < 380
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
                     Tab.entries.forEach { item ->
@@ -338,6 +348,8 @@ private fun App(model: JournalModel) {
                         ConsultationScreen(data, model, now.date(), reportStart, reportEnd) { consultation = false }
                     } else if (growth) {
                         GrowthScreen(data, model) { growth = false }
+                    } else if (medication) {
+                        MedicationScreen(data, model, now) { medication = false }
                     } else if (sleepDay != null) {
                         val date = if (followToday) now.date() else LocalDate.ofEpochDay(sleepDay!!)
                         key(sleepRequest) {
@@ -345,7 +357,7 @@ private fun App(model: JournalModel) {
                         }
                     } else when (tab) {
                         Tab.HOME -> Home(data, plan, now, model, { milk = true }, { openConsultation() },
-                            { sleepLength = 7; openSleep(now.date()) }) { tab = it }
+                            { sleepLength = 7; openSleep(now.date()) }, { medication = true }) { tab = it }
                         Tab.PLAN -> PlanScreen(data, plan, now, model)
                         Tab.HISTORY -> History(data, now, model) { openConsultation() }
                         Tab.CALENDAR -> CalendarScreen(data, now.date(), calendarDay, model,
@@ -374,8 +386,12 @@ private fun App(model: JournalModel) {
                                 .padding(start = 22.dp, end = 22.dp, bottom = 26.dp),
                                 verticalArrangement = Arrangement.spacedBy(14.dp)) {
                                 when (sheet) {
-                                    is Sheet.Entry -> if (sheet.kind.isPediatric) PediatricForm(sheet, data, model)
-                                        else EntryForm(sheet, data, model)
+                                    is Sheet.Entry -> when {
+                                        sheet.kind.isPediatric -> PediatricForm(sheet, data, model)
+                                        sheet.kind == Kind.MEDICINE -> DoseForm(sheet, data, model)
+                                        else -> EntryForm(sheet, data, model)
+                                    }
+                                    is Sheet.TreatmentForm -> TreatmentForm(sheet.edit, data, model)
                                     is Sheet.Answer -> AnswerForm(sheet.event, data, model)
                                     Sheet.SleepTiming -> SleepTimingForm(data, model)
                                     is Sheet.Container -> ContainerForm(sheet.id, data, model)

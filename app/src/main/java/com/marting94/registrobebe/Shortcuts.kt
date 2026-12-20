@@ -10,11 +10,12 @@ private const val PREFIX = "com.marting94.registrobebe.OPEN."
 
 internal fun Intent.forSlot(slot: Slot) = setData("registrobebe://turno/${slot.token}".toUri())
 
-fun Context.openApp(shortcut: Shortcut, slot: Slot? = null): PendingIntent {
+fun Context.openApp(shortcut: Shortcut, slot: Slot? = null, doseToken: String? = null): PendingIntent {
     val intent = Intent(this, MainActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         .setAction(PREFIX + shortcut.name)
     if (slot != null) intent.forSlot(slot)
+    if (doseToken != null) intent.data = "registrobebe://medicacion/$doseToken".toUri()
     return PendingIntent.getActivity(this, 0, intent, IMMUTABLE)
 }
 
@@ -31,6 +32,12 @@ fun JournalModel.handleShortcut(request: QuickRequest) {
     val expired = "Ese turno cambió. Revisá el plan antes de registrar."
     when (request.shortcut) {
         Shortcut.HOME, Shortcut.SLEEP -> Unit // Navigation only. A shortcut never records an event.
+        Shortcut.MEDICINE, Shortcut.OMIT_DOSE -> if (request.token != null) {
+            val due = data.medicationWindows(System.currentTimeMillis()).mapNotNull { it.pending }
+                .find { it.token == request.token && it.treatment.alerts }
+            if (due == null) notice = "Este aviso ya no está vigente. Revisá el historial."
+            else sheet = Sheet.Entry(Kind.MEDICINE, doseSlot = due, omit = request.shortcut == Shortcut.OMIT_DOSE)
+        }
         Shortcut.BACKUP -> openBackups()
         Shortcut.BREAST, Shortcut.BOTTLE, Shortcut.DIAPER -> {
             val kind = Kind.valueOf(request.shortcut.name)

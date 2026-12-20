@@ -1,6 +1,6 @@
 # Registro Bebé
 
-Diario para Android que funciona sin conexión en un solo celular. Permite registrar pecho, mamadera, extracción, pañal y sueño, y consultar la próxima ventana de toma desde el último fin real.
+Diario para Android que funciona sin conexión en un solo celular. Permite registrar pecho, mamadera, extracción, pañal, sueño, medicamentos y suplementos, y consultar la próxima ventana de toma desde el último fin real.
 
 **[Descargar la última APK](https://github.com/MartinG94/app-registro-bebe/releases/latest/download/RegistroBebe.apk)** · [Ver versiones](https://github.com/MartinG94/app-registro-bebe/releases) · [Alcance y dominio](docs/alcance-y-dominio.md)
 
@@ -31,6 +31,18 @@ El diario y las copias locales funcionan sin internet ni cuentas. La descarga de
 - En **Datos** o desde **Hoy → Estadísticas**, consultá el gráfico diario y compará períodos de 7, 15 o 30 días.
 - En **Datos → Peso y crecimiento**, registrá las medidas al nacer y en cada control. Podés consultar y corregir las mediciones en el historial o desde el calendario.
 - Desde el ícono de perfil en **Hoy** podés cambiar el intervalo, completar el perfil y activar avisos locales. Los horarios son orientativos. Android puede demorar las notificaciones.
+
+### Medicamentos y suplementos
+
+Entrá en **Hoy → Medicamentos y suplementos**. Copiá el nombre, la dosis y la unidad de la indicación profesional. La app no calcula dosis ni recomienda cómo actuar si falta una.
+
+- **Dosis puntual** guarda una administración sin asociarla a un tratamiento. Si corresponde a un horario programado, registrala desde la tarjeta de ese tratamiento.
+- **Nuevo tratamiento** permite elegir uno o varios horarios diarios o un intervalo en horas enteras. Elegí el inicio y, si corresponde, el último día inclusive. En **Editar** podés cambiar las indicaciones, activar los avisos o finalizar el tratamiento. Los registros anteriores conservan sus datos.
+- **Horario original** mantiene la secuencia prevista. **Hora real** cuenta el intervalo desde la última administración confirmada. Si el horario está pendiente, la app espera que lo revises. Al confirmar una omisión, busca el siguiente horario de la secuencia prevista.
+- **Administrado** abre la confirmación. Verificá el nombre, la dosis administrada con su unidad y la hora real antes de guardar. **Omitir** pide confirmación y deja constancia de la omisión. Podés agregar una nota, una foto y marcar el registro para consultar al pediatra.
+- **Posponer 10 min** mueve solo el aviso. Las notificaciones se activan por tratamiento y Android puede demorarlas. Los avisos fijos muestran el horario pendiente más reciente. El paso del tiempo no genera registros.
+
+En **Historial**, **Diario → Medicación** o **Calendario**, tocá un registro para corregirlo o eliminarlo. En el informe PDF, **Incluir medicamentos y suplementos** agrega las administraciones y omisiones del período con sus notas. Las respuestas y las fotos se eligen aparte.
 
 ### Sueño
 
@@ -83,7 +95,7 @@ Entrá en **Hoy → Perfil y ajustes → Copias de seguridad**. Si editaste el p
 
 La copia incluye perfil, ajustes, plan, omisiones, registros, notas, marcas de consulta, preguntas, respuestas, observaciones con todas sus fotos, controles de crecimiento, preferencias de las curvas y el banco de leche con sus movimientos. Si hay una toma en curso, se conserva en pausa con el tiempo acumulado hasta la copia. La toma original continúa. Los informes PDF se pueden volver a generar desde el diario.
 
-La copia también incluye el sueño. Si había un tramo en curso, al restaurar tocá **Revisar** y confirmá la hora real del despertar. La app lee copias desde la versión 0.1.8. **Restaurar una copia antigua reemplaza todos los datos**, incluidos los registros que todavía no existían en esa versión. Revisá el resumen de ambos diarios antes de confirmar.
+La copia también incluye el sueño, los tratamientos y el historial de medicación. Al restaurar, revisá las administraciones posteriores a la copia y los avisos. Si había un tramo de sueño en curso, tocá **Revisar** y confirmá la hora del despertar. La app lee copias desde la versión 0.1.8. **Restaurar una copia antigua reemplaza todos los datos**, incluidos los registros que todavía no existían en esa versión. Revisá el resumen de ambos diarios antes de confirmar.
 
 **Para restaurar**, instalá la app en el celular de destino, abrí **Restaurar una copia**, elegí el archivo y verificá la contraseña. Revisá la fecha y las cantidades de registros y fotos. **Restaurar esta copia → Reemplazar** sustituye el diario completo del celular de destino. Si querés conservar lo que ya había, cancelá y hacé otra copia primero. El permiso de notificaciones y el widget se configuran en cada celular.
 
@@ -136,7 +148,7 @@ En **Perfil y ajustes**, activá **Avisos de tomas y extracciones**, concedé el
 
 Al registrar un pañal u otro cuidado, elegí **Sacar foto** o **Galería** y guardá el registro. Podés agregar una foto después, incluso a una toma ya cronometrada. El ícono de imagen identifica los registros con foto. Abrí el registro y tocá la imagen para ampliarla.
 
-Cada toma, extracción, pañal o tramo de sueño admite una foto. Una observación admite varias. Podés quitarlas por separado y guardar los cambios. La app guarda una copia local privada sin los metadatos originales. Reemplazarla, quitarla o borrar el registro elimina esa copia. Si elegiste una imagen de la galería, el original queda intacto.
+Cada toma, extracción, pañal, tramo de sueño o registro de medicación admite una foto. Una observación admite varias. Podés quitarlas por separado y guardar los cambios. La app guarda una copia local privada sin los metadatos originales. Reemplazarla, quitarla o borrar el registro elimina esa copia. Si elegiste una imagen de la galería, el original queda intacto.
 
 ## Abrir en Android Studio
 
