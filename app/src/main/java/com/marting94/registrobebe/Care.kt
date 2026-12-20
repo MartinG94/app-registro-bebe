@@ -142,7 +142,8 @@ data class Profile(
     val reminders: Boolean = false,
     val backupDays: Int = 0,
     val growthTable: GrowthTable? = null,
-    val sleepNotice: Boolean = false
+    val sleepNotice: Boolean = false,
+    val features: Features = Features()
 )
 
 @Serializable

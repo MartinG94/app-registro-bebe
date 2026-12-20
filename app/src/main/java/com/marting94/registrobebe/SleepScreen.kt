@@ -88,7 +88,7 @@ internal fun SleepScreen(data: Journal, model: JournalModel, now: Long, day: Loc
         PageHeader("Sueño", back)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            item { SleepControls(data, model, now) }
+            if (Feature.SLEEP in data.features || data.sleep != null) item { SleepControls(data, model, now) }
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { choose(day.minusDays(1)) },
@@ -109,7 +109,9 @@ internal fun SleepScreen(data: Journal, model: JournalModel, now: Long, day: Loc
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                     itemVerticalAlignment = Alignment.CenterVertically) {
                     Heading("Tramos de sueño")
-                    TextButton(onClick = { model.sheet = Sheet.Entry(Kind.SLEEP, sleepDay = day.toEpochDay()) },
+                    if (Feature.SLEEP in data.features) TextButton(onClick = {
+                        model.sheet = Sheet.Entry(Kind.SLEEP, sleepDay = day.toEpochDay())
+                    },
                         enabled = !model.busy) {
                         Symbol(Glyph.PLUS, 18)
                         Spacer(Modifier.width(4.dp))
@@ -145,7 +147,7 @@ internal fun SleepScreen(data: Journal, model: JournalModel, now: Long, day: Loc
                 }
             }
             item { SleepTrends(data, day, zone, initialLength) }
-            item { SleepNotice(data, model) }
+            if (Feature.SLEEP in data.features) item { SleepNotice(data, model) }
         }
     }
 }

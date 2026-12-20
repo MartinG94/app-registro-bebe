@@ -32,7 +32,7 @@ internal fun ContainerForm(id: String, data: Journal, model: JournalModel) {
         Hint("Descartados ${item.discarded} ml")
     }
     if (item.remaining > 0) {
-        Primary("Usar en mamadera", enabled = !model.busy) {
+        if (Feature.BOTTLE in data.features) Primary("Usar en mamadera", enabled = !model.busy) {
             val slot = data.slotFor(Kind.BOTTLE, data.plan(), System.currentTimeMillis())
             model.sheet = Sheet.Entry(Kind.BOTTLE, slot = slot, fromMilk = id)
         }

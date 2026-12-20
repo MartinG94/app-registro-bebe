@@ -23,7 +23,10 @@ fun PageTitle(text: String) {
 
 @Composable
 fun History(data: Journal, now: Long, model: JournalModel, consultation: () -> Unit) {
-    var filter by rememberSaveable { mutableStateOf("Todos") }
+    val features = data.features
+    val filters = remember(data) { data.historyFilters }
+    var selected by rememberSaveable { mutableStateOf("Todos") }
+    val filter = selected.takeIf { it in filters } ?: "Todos"
     val groups = remember(data, filter, now.date()) {
         if (filter == "Todos") data.byDay()
         else data.events.filter {
@@ -36,17 +39,29 @@ fun History(data: Journal, now: Long, model: JournalModel, consultation: () -> U
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 itemVerticalAlignment = Alignment.CenterVertically) {
                 PageTitle("Diario")
-                FilledTonalButton(onClick = consultation) {
+                if (Feature.CONSULTATION in features) FilledTonalButton(onClick = consultation) {
                     Symbol(Glyph.BOOKMARK, 18)
                     Spacer(Modifier.width(6.dp))
                     Text(if (pending > 0) "Consulta · $pending" else "Consulta")
                 }
             }
-            Options(listOf("Todos") + Kind.entries.filterNot { it.isPediatric }.map { it.title } + "Pediatría",
-                filter) { filter = it }
+            if (filters.size > 1) Options(filters, filter) { selected = it }
             Spacer(Modifier.height(12.dp))
         }
-        if (groups.isEmpty()) item { Hint("Todavía no hay registros para mostrar.") }
+        when (filter) {
+            GROWTH_HISTORY -> items(data.growth.sortedByDescending { it.day }) { check ->
+                GrowthRow(check, data.profile) { model.sheet = Sheet.Measurement(editDay = check.day) }
+            }
+            TREATMENT_HISTORY -> items(data.medicationWindows(now)) { window ->
+                TreatmentCard(window, model, now, readOnly = true)
+                Spacer(Modifier.height(10.dp))
+            }
+            MILK_HISTORY -> items(data.milkBank().movements()) { move ->
+                MovementCard(move)
+                Spacer(Modifier.height(10.dp))
+            }
+            else -> if (groups.isEmpty()) item { Hint("Todavía no hay registros para mostrar.") }
+        }
         groups.forEach { (_, events) ->
             item {
                 Heading(events.first().start.dayLabel(now.date()), Modifier.padding(vertical = 12.dp))
@@ -112,9 +127,10 @@ fun EventRow(event: Care, model: JournalModel, today: LocalDate? = null) {
 
 @Composable
 fun PlanScreen(data: Journal, plan: Plan, now: Long, model: JournalModel) {
-    val upcoming = (plan.feeds + plan.pumps).distinctBy { it.key }.sortedBy { it.from }
+    val pumps = Feature.PUMP in data.features
+    val upcoming = (plan.feeds + if (pumps) plan.pumps else emptyList()).distinctBy { it.key }.sortedBy { it.from }
     val omitted = data.choices.values.flatMap { c ->
-        listOfNotNull(c.skippedFeed?.let { it to false }, c.skippedPump?.let { it to true })
+        listOfNotNull(c.skippedFeed?.let { it to false }, c.skippedPump?.takeIf { pumps }?.let { it to true })
     }.sortedByDescending { it.first.from }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -125,8 +141,8 @@ fun PlanScreen(data: Journal, plan: Plan, now: Long, model: JournalModel) {
         }
         items(upcoming, key = { it.key }) { slot ->
             val feed = slot in plan.feeds
-            val pump = slot in plan.pumps
-            val type = data.choices[slot.key]?.feed
+            val pump = pumps && slot in plan.pumps
+            val type = data.features.feedChoice(data.choices[slot.key]?.feed)
             Surface(shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     Hint(slot.from.dayLabel(now.date()) + if (slot.to < now) " · Pendiente" else "")
@@ -176,14 +192,17 @@ fun PlanScreen(data: Journal, plan: Plan, now: Long, model: JournalModel) {
 }
 
 @Composable
-fun PickFeed(slot: Slot, data: Journal, model: JournalModel) {
+fun PickFeed(sheet: Sheet.Pick, data: Journal, model: JournalModel) {
+    val slot = sheet.slot
     val choice = data.choices[slot.key] ?: Choice()
-    var kind by remember { mutableStateOf(choice.feed) }
+    val features = if (sheet.fromNotice) Features() else data.features
+    val types = features.actions.filter { it.isFeed }
+    var kind by remember { mutableStateOf(features.feedChoice(choice.feed)) }
     Heading("Toma · ${slot.window}")
-    Hint("Elegí el tipo de toma. Podés cambiarlo cuando quieras.")
-    Options(listOf("Pecho", "Mamadera"), kind?.title) {
-        kind = if (it == "Pecho") Kind.BREAST else Kind.BOTTLE
-    }
+    if (types.size > 1) {
+        Hint("Elegí el tipo de toma. Podés cambiarlo cuando quieras.")
+        Options(types.map { it.title }, kind?.title) { title -> kind = types.first { it.title == title } }
+    } else kind?.let { Text(it.title) }
     Primary("Registrar ahora", enabled = kind != null) { model.openEntry(kind!!, slot) }
     OutlinedButton(onClick = {
         model.save(data.copy(choices = data.choices + (slot.key to choice.copy(feed = kind))), "Turno actualizado")

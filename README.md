@@ -32,6 +32,15 @@ El diario y las copias locales funcionan sin internet ni cuentas. La descarga de
 - En **Datos → Peso y crecimiento**, registrá las medidas al nacer y en cada control. Podés consultar y corregir las mediciones en el historial o desde el calendario.
 - Desde el ícono de perfil en **Hoy** podés cambiar el intervalo, completar el perfil y activar avisos locales. Los horarios son orientativos. Android puede demorar las notificaciones.
 
+### Personalizar funciones
+
+Entrá en **Hoy → Perfil y ajustes → Personalizar funciones**. Todas las opciones vienen seleccionadas. Desmarcá los accesos que no usás y tocá **Guardar selección**. Para recuperarlos juntos, elegí **Mostrar todas** y guardá.
+
+- Ocultar un acceso cambia la interfaz y el widget. El **Diario** sigue disponible. Podés consultar los registros con sus fotos y notas, incluso en el calendario, las estadísticas y los informes PDF que uses.
+- **Los avisos programados siguen activos.** Podés responder desde la notificación y terminar los cronómetros en curso. Para cambiar un aviso de medicación, volvé a mostrar la función y editá el tratamiento.
+- **Manos libres** requiere **Pecho**. El **Plan** necesita **Pecho** o **Mamadera**. Si ocultás **Estadísticas**, el acceso a **Peso y crecimiento** pasa a **Hoy**.
+- Las copias guardan todo el diario y la selección de funciones. Al importar una copia anterior a esta opción se muestran todos los accesos.
+
 ### Medicamentos y suplementos
 
 Entrá en **Hoy → Medicamentos y suplementos**. Copiá el nombre, la dosis y la unidad de la indicación profesional. La app no calcula dosis ni recomienda cómo actuar si falta una.

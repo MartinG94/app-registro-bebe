@@ -29,8 +29,8 @@ private val peach = Color(0xFFFFD4A1)
 private val softWhite = Color(0xFFD4F0E6)
 
 @Composable
-fun DailyChart(stats: Statistics, metric: Metric, today: LocalDate,
-               changeMetric: (Metric) -> Unit, openDay: (LocalDate) -> Unit) {
+fun DailyChart(stats: Statistics, metric: Metric, metrics: List<Metric>, today: LocalDate,
+               changeMetric: (Metric) -> Unit, openDay: ((LocalDate) -> Unit)?) {
     val period = stats.current
     val days = period.days
     val current = period.totals[metric]
@@ -45,7 +45,7 @@ fun DailyChart(stats: Statistics, metric: Metric, today: LocalDate,
         Column(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 5.dp)) {
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 itemVerticalAlignment = Alignment.CenterVertically) {
-                MetricMenu(metric, changeMetric)
+                MetricMenu(metric, metrics, changeMetric)
                 Text(metric.format(current), Modifier.padding(horizontal = 5.dp),
                     fontSize = if (metric == Metric.GAP) 24.sp else 32.sp,
                     fontWeight = FontWeight.SemiBold, letterSpacing = (-0.6).sp)
@@ -70,11 +70,14 @@ fun DailyChart(stats: Statistics, metric: Metric, today: LocalDate,
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 DayStep(true, selection > 0) { selection-- }
                 Row(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp))
-                    .clickable(role = Role.Button, onClickLabel = "Abrir en calendario") { openDay(day.date) }
+                    .then(if (openDay == null) Modifier else Modifier.clickable(
+                        role = Role.Button, onClickLabel = "Abrir en calendario") { openDay(day.date) })
                     .semantics { liveRegion = LiveRegionMode.Polite },
                     horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    Symbol(Glyph.CALENDAR, 17, peach)
-                    Spacer(Modifier.width(7.dp))
+                    if (openDay != null) {
+                        Symbol(Glyph.CALENDAR, 17, peach)
+                        Spacer(Modifier.width(7.dp))
+                    }
                     Text(label, textAlign = TextAlign.Center, fontWeight = FontWeight.Medium, fontSize = 15.sp)
                 }
                 DayStep(false, selection < days.lastIndex) { selection++ }
@@ -84,7 +87,7 @@ fun DailyChart(stats: Statistics, metric: Metric, today: LocalDate,
 }
 
 @Composable
-private fun MetricMenu(metric: Metric, change: (Metric) -> Unit) {
+private fun MetricMenu(metric: Metric, metrics: List<Metric>, change: (Metric) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
         Row(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp))
@@ -97,7 +100,7 @@ private fun MetricMenu(metric: Metric, change: (Metric) -> Unit) {
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false },
             shape = RoundedCornerShape(20.dp), containerColor = MaterialTheme.colorScheme.surface) {
-            Metric.entries.forEach { item ->
+            metrics.forEach { item ->
                 DropdownMenuItem(
                     text = { Text(item.title, fontWeight = if (metric == item) FontWeight.Bold else FontWeight.Normal) },
                     onClick = { change(item); expanded = false },

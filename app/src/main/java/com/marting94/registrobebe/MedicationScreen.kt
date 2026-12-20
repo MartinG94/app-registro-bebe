@@ -143,7 +143,7 @@ private fun Treatment.scheduleLabel() = when {
 }
 
 @Composable
-private fun TreatmentCard(window: MedicationWindow, model: JournalModel, now: Long) {
+internal fun TreatmentCard(window: MedicationWindow, model: JournalModel, now: Long, readOnly: Boolean = false) {
     val plan = window.treatment
     val slot = window.visible
     val context = LocalContext.current
@@ -159,11 +159,13 @@ private fun TreatmentCard(window: MedicationWindow, model: JournalModel, now: Lo
                     Hint(plan.type)
                     Text(plan.name, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
                 }
-                TextButton(onClick = { model.sheet = Sheet.TreatmentForm(plan) }, enabled = !model.busy) {
+                if (readOnly) Hint(if (active) "En curso" else "Finalizado")
+                else TextButton(onClick = { model.sheet = Sheet.TreatmentForm(plan) }, enabled = !model.busy) {
                     Text(if (active) "Editar" else "Ver")
                 }
             }
             Text("Dosis indicada · ${plan.dose}", fontWeight = FontWeight.Medium)
+            if (readOnly) Hint("Inicio · ${plan.firstDate.format(reportDate)}")
             Hint(plan.scheduleLabel())
             if (plan.zone != ZoneId.systemDefault().id) Hint("Horario de origen · ${plan.zone}")
             plan.lastDate?.let { Hint("Hasta el ${it.format(reportDate)} inclusive") }
@@ -183,7 +185,7 @@ private fun TreatmentCard(window: MedicationWindow, model: JournalModel, now: Lo
                         if (window.pending != null && window.next != null) Hint("Siguiente · ${window.next.at.doseTime(now)}")
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (!readOnly) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Button(enabled = !model.busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                         onClick = { model.sheet = Sheet.Entry(Kind.MEDICINE, doseSlot = slot) }) {
                         Text(if (window.pending != null) "Administrado" else "Registrar una dosis ya dada")
@@ -193,7 +195,7 @@ private fun TreatmentCard(window: MedicationWindow, model: JournalModel, now: Lo
                         Text("Omitir")
                     }
                 }
-                if (canPostpone && later <= now) TextButton(onClick = {
+                if (!readOnly && canPostpone && later <= now) TextButton(onClick = {
                     context.sendBroadcast(context.postponeIntent(slot.token))
                     pendingLater = System.currentTimeMillis() + 10 * MINUTE
                 }, modifier = Modifier.fillMaxWidth()) { Text("Posponer aviso 10 min") }

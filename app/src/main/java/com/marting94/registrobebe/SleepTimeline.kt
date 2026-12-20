@@ -62,6 +62,7 @@ internal fun SleepTimeline(data: Journal, day: LocalDate, now: Long, zone: ZoneI
                 }
             }
             for (kind in listOf(Kind.SLEEP, Kind.BREAST, Kind.BOTTLE, Kind.DIAPER)) {
+                if (!data.features.shows(kind) && marks.none { it.kind == kind }) continue
                 val rows = marks.filter { it.kind == kind }
                 val legend = rows.joinToString("   ·   ") {
                     val end = if (it.end == limit) "24:00" else it.end.time()

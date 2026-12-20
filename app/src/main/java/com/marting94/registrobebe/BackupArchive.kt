@@ -22,7 +22,7 @@ private const val MAX_ROW_BYTES = 1024 * 1024
 private const val MAX_JSON_BYTES = 48 * 1024 * 1024
 private const val MAX_EVENTS = 100_000
 private const val MAGIC = 0x5242424B // RBBK
-private const val VERSION = 6
+private const val VERSION = 7
 private const val TAG_BYTES = 16
 private val backupJson = Json { encodeDefaults = true }
 
@@ -171,6 +171,7 @@ internal fun readBackup(input: InputStream, password: CharArray, stage: (String,
     index.settings.checkSettings()
     if (version < 5) require(index.settings.sleep == null && !index.settings.profile.sleepNotice)
     if (version < 6) require(index.settings.treatments.isEmpty())
+    if (version < 7) require(index.settings.features == Features())
     val records = List(index.count) {
         val event = backupJson.decodeFromString<Care>(json())
         checks.event(event)

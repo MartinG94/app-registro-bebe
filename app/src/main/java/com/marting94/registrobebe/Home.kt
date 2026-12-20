@@ -23,16 +23,20 @@ import java.util.Locale
 
 @Composable
 fun Home(data: Journal, plan: Plan, now: Long, model: JournalModel, openMilk: () -> Unit,
-         consultation: () -> Unit, openSleep: () -> Unit, medication: () -> Unit, go: (Tab) -> Unit) {
+         consultation: () -> Unit, openSleep: () -> Unit, medication: () -> Unit,
+         growth: () -> Unit, report: () -> Unit, go: (Tab) -> Unit) {
+    val features = data.features
+    val actions = features.actions
+    val events = data.events
     var handsFree by rememberSaveable { mutableStateOf(false) }
-    if (handsFree) {
+    if (handsFree && features.handsFree) {
         HandsFreeScreen(data, plan, now, model) { handsFree = false }
         return
     }
     val date = now.date()
     val today = remember(data, date) { data.today(date) }
     val next = plan.next
-    val pump = plan.pumps.firstOrNull()
+    val pump = plan.pumps.firstOrNull()?.takeIf { features.plan && Feature.PUMP in features }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
         Row(Modifier.padding(top = 16.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -47,7 +51,8 @@ fun Home(data: Journal, plan: Plan, now: Long, model: JournalModel, openMilk: ()
             }
         }
         val timer = data.timer
-        if (timer == null) {
+        if (timer != null) TimerCard(timer, data, model, now)
+        else if (features.plan) {
             Surface(onClick = { model.sheet = Sheet.Pick(next) }, color = pine,
                 contentColor = Color.White, shape = RoundedCornerShape(26.dp)) {
                 BoxWithConstraints(Modifier.fillMaxWidth().background(Brush.horizontalGradient(
@@ -71,17 +76,19 @@ fun Home(data: Journal, plan: Plan, now: Long, model: JournalModel, openMilk: ()
                         Text(next.window, style = TextStyle(fontSize = if (space < 310) 27.sp else 30.sp, fontWeight = FontWeight.SemiBold,
                             letterSpacing = (-0.9).sp, fontFeatureSettings = "tnum"), modifier = Modifier.padding(vertical = 6.dp))
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(data.choices[next.key]?.feed?.title ?: "Elegir tipo de toma", fontSize = 14.sp)
+                            Text(features.feedChoice(data.choices[next.key]?.feed)?.title ?: "Elegir tipo de toma", fontSize = 14.sp)
                             Symbol(Glyph.NEXT, 17)
                         }
                     }
                 }
             }
-        } else TimerCard(timer, data, model, now)
-        Spacer(Modifier.height(14.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Stat("Última toma", data.lastFeed?.let { "Hace ${elapsed(now - it.end)}" } ?: "Sin registro", Modifier.weight(1f))
-            Stat("Último pecho", data.lastBreast?.lastSide ?: "Sin registro", Modifier.weight(1f))
+        }
+        if (features.feeds) {
+            Spacer(Modifier.height(14.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Stat("Última toma", data.lastFeed?.let { "Hace ${elapsed(now - it.end)}" } ?: "Sin registro", Modifier.weight(1f))
+                if (Feature.BREAST in features) Stat("Último pecho", data.lastBreast?.lastSide ?: "Sin registro", Modifier.weight(1f))
+            }
         }
         if (pump != null) {
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { go(Tab.PLAN) }
@@ -93,81 +100,121 @@ fun Home(data: Journal, plan: Plan, now: Long, model: JournalModel, openMilk: ()
                 Symbol(Glyph.NEXT, 18)
             }
         }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-            itemVerticalAlignment = Alignment.CenterVertically) {
-            Heading("Registrar")
-            TextButton(onClick = { handsFree = true }, enabled = !model.busy) {
-                Symbol(Glyph.VOICE, 18)
-                Spacer(Modifier.width(6.dp))
-                Text("Manos libres")
+        if (features.feeds) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        if (actions.isNotEmpty()) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically) {
+                Heading("Registrar")
+                if (features.handsFree) TextButton(onClick = { handsFree = true }, enabled = !model.busy) {
+                    Symbol(Glyph.VOICE, 18)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Manos libres")
+                }
             }
-        }
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val columns = if (maxWidth.value / LocalDensity.current.fontScale < 316) 2 else 4
-            Column {
-                listOf(Kind.BREAST, Kind.BOTTLE, Kind.PUMP, Kind.DIAPER).chunked(columns).forEach { group ->
-                    Row(Modifier.fillMaxWidth()) {
-                        group.forEach { kind ->
-                            Action(kind, Modifier.weight(1f)) {
-                                model.openEntry(kind, data.slotFor(kind, plan, now))
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val columns = if (maxWidth.value / LocalDensity.current.fontScale < 316) 2 else 4
+                Column {
+                    actions.chunked(columns).forEach { group ->
+                        Row(Modifier.fillMaxWidth()) {
+                            group.forEach { kind ->
+                                Action(kind, Modifier.weight(1f)) {
+                                    model.openEntry(kind, data.slotFor(kind, plan, now))
+                                }
                             }
                         }
                     }
                 }
             }
+            Spacer(Modifier.height(12.dp))
         }
-        Spacer(Modifier.height(12.dp))
-        SleepShortcut(data, model, now, openSleep)
-        Spacer(Modifier.height(10.dp))
-        MedicationShortcut(data, now, medication)
-        Spacer(Modifier.height(10.dp))
-        MilkShortcut(remember(data) { data.milkBank().total }, openMilk)
-        Spacer(Modifier.height(10.dp))
-        Surface(onClick = consultation, shape = RoundedCornerShape(18.dp)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Symbol(Glyph.QUESTION, 23, MaterialTheme.colorScheme.primary)
-                Column(Modifier.weight(1f)) {
-                    Text("Consulta pediátrica", fontWeight = FontWeight.SemiBold)
-                    val pending = remember(data.events) { data.events.count { it.consult } }
-                    Hint(when (pending) {
-                        0 -> "Observaciones, fotos y preguntas"
-                        1 -> "1 pendiente"
-                        else -> "$pending pendientes"
-                    })
+        if (Feature.SLEEP in features || data.sleep != null) {
+            SleepShortcut(data, model, now, openSleep)
+            Spacer(Modifier.height(10.dp))
+        }
+        if (Feature.MEDICINE in features) {
+            MedicationShortcut(data, now, medication)
+            Spacer(Modifier.height(10.dp))
+        }
+        if (Feature.MILK_BANK in features) {
+            MilkShortcut(remember(data) { data.milkBank().total }, openMilk)
+            Spacer(Modifier.height(10.dp))
+        }
+        if (Feature.CONSULTATION in features) {
+            Surface(onClick = consultation, shape = RoundedCornerShape(18.dp)) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Symbol(Glyph.QUESTION, 23, MaterialTheme.colorScheme.primary)
+                    Column(Modifier.weight(1f)) {
+                        Text("Consulta pediátrica", fontWeight = FontWeight.SemiBold)
+                        val pending = remember(events) { events.count { it.consult } }
+                        Hint(when (pending) {
+                            0 -> "Observaciones, fotos y preguntas"
+                            1 -> "1 pendiente"
+                            else -> "$pending pendientes"
+                        })
+                    }
+                    Symbol(Glyph.NEXT, 18, MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Symbol(Glyph.NEXT, 18, MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+        if (Feature.GROWTH in features && !features.statistics) {
+            GrowthShortcut(data, growth)
+            Spacer(Modifier.height(10.dp))
+        }
+        if (features.report && Feature.CONSULTATION !in features && !features.statistics) {
+            OutlinedButton(onClick = report, modifier = Modifier.fillMaxWidth()) {
+                Symbol(Glyph.DOCUMENT, 18)
+                Spacer(Modifier.width(6.dp))
+                Text("Preparar informe PDF")
             }
         }
-        Spacer(Modifier.height(8.dp))
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-            itemVerticalAlignment = Alignment.CenterVertically) {
-            Heading("Resumen de hoy")
-            TextButton(onClick = { go(Tab.STATS) }) {
-                Symbol(Glyph.CHART, 18)
-                Spacer(Modifier.width(5.dp))
-                Text("Estadísticas")
+        if (!features.hasEvents && Feature.MILK_BANK !in features && Feature.GROWTH !in features) {
+            Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Heading("Elegí qué querés registrar")
+                    Hint("Tus registros se conservan. Volvé a mostrar las funciones que necesites.")
+                    Primary("Personalizar funciones") { model.sheet = Sheet.Customize }
+                }
             }
         }
-        Spacer(Modifier.height(4.dp))
-        Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
-            Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                val pumps = today.filter { it.kind == Kind.PUMP }
-                Count(today.count { it.kind.isFeed }.toString(), "Tomas", Modifier.weight(1f))
-                VerticalDivider(Modifier.height(34.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                Count("${pumps.sumOf { it.ml ?: 0 }} ml", "Extraídos", Modifier.weight(1f))
-                VerticalDivider(Modifier.height(34.dp), color = MaterialTheme.colorScheme.outlineVariant)
-                Count(today.count { it.kind == Kind.DIAPER }.toString(), "Pañales", Modifier.weight(1f))
+        if (actions.isNotEmpty()) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically) {
+                Heading("Resumen de hoy")
+                if (features.statistics) TextButton(onClick = { go(Tab.STATS) }) {
+                    Symbol(Glyph.CHART, 18)
+                    Spacer(Modifier.width(5.dp))
+                    Text("Estadísticas")
+                }
             }
+            Spacer(Modifier.height(4.dp))
+            val counts = buildList {
+                if (features.feeds) add(today.count { it.kind.isFeed }.toString() to "Tomas")
+                if (Feature.PUMP in features) {
+                    val total = today.filter { it.kind == Kind.PUMP }.sumOf { it.ml ?: 0 }
+                    add("$total ml" to "Extraídos")
+                }
+                if (Feature.DIAPER in features) add(today.count { it.kind == Kind.DIAPER }.toString() to "Pañales")
+            }
+            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    counts.forEachIndexed { index, (value, label) ->
+                        if (index > 0) VerticalDivider(Modifier.height(34.dp), color = MaterialTheme.colorScheme.outlineVariant)
+                        Count(value, label, Modifier.weight(1f))
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
         }
-        Spacer(Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Heading("Últimos registros", Modifier.weight(1f))
-            TextButton(onClick = { go(Tab.HISTORY) }) { Text("Ver diario") }
+        if (features.recent && (events.isNotEmpty() || features.hasEvents)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Heading("Últimos registros", Modifier.weight(1f))
+                TextButton(onClick = { go(Tab.HISTORY) }) { Text("Ver diario") }
+            }
+            if (events.isEmpty()) Hint("Tus registros van a aparecer acá.")
+            events.take(3).forEach { EventRow(it, model, date) }
         }
-        if (data.events.isEmpty()) Hint("Tus registros van a aparecer acá.")
-        data.events.take(3).forEach { EventRow(it, model, date) }
         Spacer(Modifier.height(24.dp))
     }
 }

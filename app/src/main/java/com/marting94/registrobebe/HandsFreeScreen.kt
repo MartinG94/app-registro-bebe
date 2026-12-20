@@ -37,7 +37,9 @@ internal fun HandsFreeScreen(data: Journal, plan: Plan, now: Long, model: Journa
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (timer == null) {
                 Heading("Iniciar toma a pecho")
-                Hint("Turno de ${plan.next.window}" + (data.lastBreast?.let { " · Último pecho ${it.lastSide.lowercase()}" } ?: ""))
+                val info = listOfNotNull("Turno de ${plan.next.window}".takeIf { data.features.plan },
+                    data.lastBreast?.let { "Último pecho ${it.lastSide.lowercase()}" })
+                if (info.isNotEmpty()) Hint(info.joinToString(" · "))
                 Kind.BREAST.options.forEach { side ->
                     Primary("Pecho ${side.lowercase()}", enabled = !model.busy) {
                         val start = System.currentTimeMillis()

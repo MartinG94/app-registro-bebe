@@ -31,7 +31,7 @@ class BackupTest {
 
     @Test fun roundTripIncludesProfileSettingsPlanEventsFlagsAndPhotos() {
         val bytes = encode()
-        assertEquals(6, bytes[4].toInt())
+        assertEquals(7, bytes[4].toInt())
         val text = bytes.toString(Charsets.ISO_8859_1)
         for (value in listOf("Perfil privado", "Detalle privado", imageId, photo.decodeToString())) {
             assertFalse(text.contains(value))
@@ -65,7 +65,7 @@ class BackupTest {
     @Test fun invalidVersionsLengthsAndFilesFailClosed() {
         val bytes = encode()
         fun read(value: ByteArray) = readBackup(value.inputStream(), password) { id, _ -> id }
-        assertThrows(UnknownBackupVersion::class.java) { read(bytes.clone().apply { this[4] = 7 }) }
+        assertThrows(UnknownBackupVersion::class.java) { read(bytes.clone().apply { this[4] = 8 }) }
         assertThrows(InvalidBackupFile::class.java) { read("not a backup".encodeToByteArray()) }
         assertThrows(IllegalArgumentException::class.java) { read(bytes.clone().apply { this[29] = 127 }) }
         assertThrows(IllegalArgumentException::class.java) { read(bytes + 42.toByte()) }
@@ -75,8 +75,43 @@ class BackupTest {
         val old = Json.decodeFromString<Journal>("""{"firstSlot":180002,"profile":{"name":"Bebé"}}""")
         assertEquals(0, old.profile.backupDays)
         assertFalse(old.profile.sleepNotice)
+        assertEquals(Features(), old.features)
         assertNull(old.sleep)
         assertEquals(old, readBackup(encode(old).inputStream(), password) { id, _ -> id }.journal)
+    }
+
+    @Test fun hiddenRecordsAndPhotosAreStillBackedUpAndCanBeShownAgain() {
+        val hidden = journal.withFeatures(Features(setOf(Feature.DIAPER, Feature.PUMP, Feature.PLAN)))
+        val restored = readBackup(encode(hidden).inputStream(), password) { id, image ->
+            assertArrayEquals(photo, image)
+            id
+        }.journal
+        assertEquals(hidden, restored)
+        assertTrue(Kind.DIAPER.title in restored.historyFilters)
+        assertEquals(journal.events, restored.events)
+        assertEquals(journal, restored.withFeatures(Features()))
+    }
+
+    @Test fun importsVersionSixWithAllFeaturesAndOriginalDose() {
+        // Synthetic supplement exported with the 0.1.15 writer (24e3623).
+        val bytes = Base64.getDecoder().decode(
+            "UkJCSwY+yBk+/LK5hLccL/eigU3PF0B1xrQxAX0AAAFAhCKwG6vLYp0GKemYdqbLE9P/jWsZZlt+33QNaYc44joWvS68w8DO" +
+            "AoQOCoEHz8/Jkc+F9/M/MjIs5Mu84wPBDXh4+r+1O4dsQXpH3OlJj/A4OcbqsBnkw222pkVjsaI+lWtFH1d5NRBGsqmYlLe4" +
+            "gm/qf/A0ksZ8VAd0Gai2ApYFhab0+KAOo+nEcpupnDR8nhtQT1RUWw7wGbGTPN86Ax8OGB9rAIRVhCSnySxfaZ+gzpYLvLaU" +
+            "t9oMJ4PDbRABNTewDGvknQcKqD63Z5yQXif8i21nJtnHqHuXGqVyZHu2LBt9jYVP0tEEfwXWnueW2qobtsrM4QUrY9gcSPZR" +
+            "ib+01UtB1NQJGyAHiVOjtL+q8nqMTPZO4NSEMaJmGXuuGMS5+jeqiJoPff7vQUpQx/CzfM+FLxXZM646Wj7ZOQIAAAHSwt5Z" +
+            "GsKu3jzZH5NJsQizKEEmMnktEcHU4LP/2B7wu9y3xKNDMu9zqlvn560hOZk0duWmC0IxToi5juTgrfVn0FkWF8X/ZlNSPI0M" +
+            "EukiFNYZEmDT0F1qb48JpXdZNtqLoHAiNHQdVifuDnL3rM0I+DTaUIzurYil9Ubts2UV8PKo+7+9HthkbWwlM36L72w/XwUh" +
+            "xFc5TtJuCKOPquSr48/HWJnAdl0DXXXDnUsprYDd5CLuoPJbB0DgcRtSQ8sIlqpSw2GFzhrOspvouWRmqtdyEWmGgh5vuK8w" +
+            "D7RY/V5zI5uJqyIKwis2CSis9CZPzYObhjnJwyny6itEL+kKRiA28NmN9JKro2QRmnveNTNhq5HVvuxp6wIHfJRbjH0NYmdp" +
+            "6+sRYs3Alu8nHIH127QoA/pXj/En/zERMgJ3FeZHvOAL3wA+wxPf3kun4iN/ovk512SxhG4vjmeiNsAaByCKfcmcuhGUG4Iy" +
+            "5Qk36q2w5Ofr+fWsmw//fpkRUYED7r7Xe4DUfwP9oQnCEHXiv7Kt7DLCkR4PLwCA1gyHbks6M9Dniz1lOUxExcUrRoeCOXjh" +
+            "5RZ1r9OHklwtOmF6bTEbLbcDh067Omsx+CegA9bb2Q=="
+        )
+        val data = readBackup(bytes.inputStream(), "Ejemplo4826".toCharArray()) { _, _ -> error("Sin fotos") }.journal
+        assertEquals(Features(), data.features)
+        assertTrue(data.profile.sleepNotice)
+        assertEquals(Dose("Ejemplo", "Prueba"), data.events.single().dose)
     }
 
     @Test fun importsVersionFiveWithoutTreatmentsAndPreservesSleep() {

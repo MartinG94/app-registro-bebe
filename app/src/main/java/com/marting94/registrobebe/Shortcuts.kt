@@ -45,7 +45,7 @@ fun JournalModel.handleShortcut(request: QuickRequest) {
                 openEntry(kind, data.slotFor(kind, plan, System.currentTimeMillis()))
             }
         }
-        Shortcut.FEED -> if (target?.feed == true) sheet = Sheet.Pick(target.slot) else notice = expired
+        Shortcut.FEED -> if (target?.feed == true) sheet = Sheet.Pick(target.slot, fromNotice = true) else notice = expired
         Shortcut.PUMP -> if (target?.pump == true) openEntry(Kind.PUMP, target.slot) else notice = expired
         Shortcut.TIMER -> when {
             data.timer != null -> Unit // Hoy already has the controls for the running timer.

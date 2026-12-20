@@ -74,9 +74,10 @@ sealed interface Sheet {
     data class Discard(val id: String) : Sheet
     data class Measurement(val editDay: Long? = null, val atBirth: Boolean = false) : Sheet
     data object GrowthSettings : Sheet
-    data class Pick(val slot: Slot) : Sheet
+    data class Pick(val slot: Slot, val fromNotice: Boolean = false) : Sheet
     data class Start(val slot: Slot) : Sheet
     data object Settings : Sheet
+    data object Customize : Sheet
 }
 
 class JournalModel(application: Application, private val state: SavedStateHandle) : AndroidViewModel(application) {
@@ -232,7 +233,15 @@ class JournalModel(application: Application, private val state: SavedStateHandle
 
 enum class Tab(val title: String, val glyph: Glyph) {
     HOME("Hoy", Glyph.HOME), PLAN("Plan", Glyph.CLOCK), HISTORY("Diario", Glyph.BOOK),
-    CALENDAR("Calendario", Glyph.CALENDAR), STATS("Datos", Glyph.CHART)
+    CALENDAR("Calendario", Glyph.CALENDAR), STATS("Datos", Glyph.CHART);
+
+    fun visible(features: Features) = when (this) {
+        HOME -> true
+        PLAN -> features.plan
+        HISTORY -> true
+        CALENDAR -> features.calendar
+        STATS -> features.statistics
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -268,6 +277,7 @@ private fun App(model: JournalModel) {
         val request = model.quickRequest ?: return@LaunchedEffect
         if (data == null || model.busy) return@LaunchedEffect
         model.quickRequest = null
+        if (!data.accepts(request)) return@LaunchedEffect
         if (model.backups.open) {
             if (request.shortcut != Shortcut.BACKUP) model.error = "Cerrá Copias de seguridad antes de usar este acceso."
         } else if (consultation) {
@@ -278,7 +288,8 @@ private fun App(model: JournalModel) {
             tab = Tab.HOME
             milk = false
             growth = false
-            medication = request.shortcut == Shortcut.MEDICINE || request.shortcut == Shortcut.OMIT_DOSE
+            medication = Feature.MEDICINE in data.features &&
+                (request.shortcut == Shortcut.MEDICINE || request.shortcut == Shortcut.OMIT_DOSE)
             sleepDay = null
             sleepLength = 7
             if (request.shortcut == Shortcut.SLEEP) {
@@ -307,7 +318,9 @@ private fun App(model: JournalModel) {
     BackHandler(growth && model.sheet == null) { growth = false }
     BackHandler(medication && model.sheet == null) { medication = false }
     BackHandler(sleepDay != null && model.sheet == null) { sleepDay = null }
-    val showTabs = !consultation && !milk && !growth && !medication && sleepDay == null && !model.backups.open
+    val tabs = Tab.entries.filter { data != null && it.visible(data.features) }
+    val showTabs = !consultation && !milk && !growth && !medication && sleepDay == null &&
+        !model.backups.open && model.sheet != Sheet.Customize
     BackHandler(tab != Tab.HOME && model.sheet == null && showTabs) {
         tab = if (tab == Tab.CALENDAR && calendarFromStats) Tab.STATS else Tab.HOME
         calendarFromStats = false
@@ -315,10 +328,10 @@ private fun App(model: JournalModel) {
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            if (showTabs) BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (showTabs && tabs.size > 1) BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val compact = maxWidth.value / LocalDensity.current.fontScale < 380
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
-                    Tab.entries.forEach { item ->
+                    tabs.forEach { item ->
                         NavigationBarItem(selected = tab == item, onClick = {
                             calendarFromStats = false
                             tab = item
@@ -340,7 +353,9 @@ private fun App(model: JournalModel) {
             } else {
                 val plan = remember(data, now.date()) { data.plan() }
                 Box(Modifier.widthIn(max = 620.dp).fillMaxSize()) {
-                    if (model.backups.open) {
+                    if (model.sheet == Sheet.Customize) {
+                        FeatureScreen(data, model)
+                    } else if (model.backups.open) {
                         BackupScreen(data, model)
                     } else if (milk) {
                         MilkBankScreen(data, model) { milk = false }
@@ -355,9 +370,10 @@ private fun App(model: JournalModel) {
                         key(sleepRequest) {
                             SleepScreen(data, model, now, date, sleepLength, ::openSleep) { sleepDay = null }
                         }
-                    } else when (tab) {
+                    } else when (tab.takeIf { it in tabs } ?: Tab.HOME) {
                         Tab.HOME -> Home(data, plan, now, model, { milk = true }, { openConsultation() },
-                            { sleepLength = 7; openSleep(now.date()) }, { medication = true }) { tab = it }
+                            { sleepLength = 7; openSleep(now.date()) }, { medication = true }, { growth = true },
+                            { openConsultation(now.date().minusDays(6), now.date()) }) { tab = it }
                         Tab.PLAN -> PlanScreen(data, plan, now, model)
                         Tab.HISTORY -> History(data, now, model) { openConsultation() }
                         Tab.CALENDAR -> CalendarScreen(data, now.date(), calendarDay, model,
@@ -375,7 +391,7 @@ private fun App(model: JournalModel) {
                     }
                 }
                 val sheet = model.sheet
-                if (sheet != null) {
+                if (sheet != null && sheet != Sheet.Customize) {
                     ModalBottomSheet(
                         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
                         onDismissRequest = { if (!model.busy) model.sheet = null },
@@ -399,9 +415,10 @@ private fun App(model: JournalModel) {
                                     is Sheet.Discard -> DiscardForm(sheet.id, data, model)
                                     is Sheet.Measurement -> MeasurementForm(sheet, data, model)
                                     Sheet.GrowthSettings -> GrowthSettingsForm(data, model)
-                                    is Sheet.Pick -> PickFeed(sheet.slot, data, model)
+                                    is Sheet.Pick -> PickFeed(sheet, data, model)
                                     is Sheet.Start -> StartTimer(sheet.slot, data, model)
                                     Sheet.Settings -> SettingsForm(data, model)
+                                    Sheet.Customize -> Unit // Full screen above, with a fixed save button.
                                 }
                             }
                         }

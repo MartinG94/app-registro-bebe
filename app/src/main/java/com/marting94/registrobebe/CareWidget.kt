@@ -25,9 +25,12 @@ internal fun Context.updateCareWidgets(journal: Journal, plan: Plan) {
     val now = System.currentTimeMillis()
     val today = now.date()
     val next = plan.next
+    val features = journal.features
     val timer = journal.timer
     val running = timer?.runningSince != null
-    val title = if (timer == null) {
+    val title = if (timer == null && !features.plan) {
+        "Registro Bebé"
+    } else if (timer == null) {
         val label = when {
             journal.lastFeed == null -> "Toma de referencia"
             next.to < now -> "Toma pendiente"
@@ -42,6 +45,15 @@ internal fun Context.updateCareWidgets(journal: Journal, plan: Plan) {
         setTextViewText(R.id.widget_heading, title)
         setTextViewText(R.id.widget_last, feed)
         setTextViewText(R.id.widget_change, diaper)
+        fun show(id: Int, visible: Boolean) = setViewVisibility(id, if (visible) View.VISIBLE else View.GONE)
+        show(R.id.widget_last, features.feeds)
+        show(R.id.widget_change, Feature.DIAPER in features)
+        show(R.id.widget_breast, Feature.BREAST in features)
+        show(R.id.widget_bottle, Feature.BOTTLE in features)
+        show(R.id.widget_diaper, Feature.DIAPER in features)
+        show(R.id.widget_sleep, Feature.SLEEP in features || journal.sleep != null)
+        show(R.id.widget_stats, features.feeds || Feature.DIAPER in features)
+        show(R.id.widget_actions, features.feeds || Feature.DIAPER in features)
         setViewVisibility(R.id.widget_window, if (running) View.GONE else View.VISIBLE)
         setViewVisibility(R.id.widget_clock, if (running) View.VISIBLE else View.GONE)
         val duration = timer?.activeTime(now)?.coerceAtLeast(0) ?: 0L
@@ -53,8 +65,11 @@ internal fun Context.updateCareWidgets(journal: Journal, plan: Plan) {
         setChronometer(R.id.widget_sleep_clock, SystemClock.elapsedRealtime() - (sleep?.duration(now) ?: 0L),
             null, sleep != null)
         setOnClickPendingIntent(R.id.widget_sleep, openApp(Shortcut.SLEEP))
-        setTextViewText(R.id.widget_window, if (timer == null) next.window else
-            "%02d:%02d".format(Locale.ROOT, duration / MINUTE, duration / 1000 % 60))
+        setTextViewText(R.id.widget_window, when {
+            timer != null -> "%02d:%02d".format(Locale.ROOT, duration / MINUTE, duration / 1000 % 60)
+            features.plan -> next.window
+            else -> "Abrir Hoy"
+        })
         setOnClickPendingIntent(android.R.id.background, openApp(Shortcut.HOME))
         setOnClickPendingIntent(R.id.widget_breast, openApp(Shortcut.BREAST))
         setOnClickPendingIntent(R.id.widget_bottle, openApp(Shortcut.BOTTLE))

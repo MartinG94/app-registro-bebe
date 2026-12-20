@@ -175,14 +175,15 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
     val stored = if (kind == Kind.PUMP) destination?.let {
         MilkStorage(it, label.trim(), edit?.milkStorage?.changes.orEmpty())
     } else null
-    if (kind == Kind.PUMP) {
+    if (kind == Kind.PUMP && (Feature.MILK_BANK in data.features || edit?.milkStorage != null)) {
         MilkDestination(destination, { destination = it }, label, { label = it },
             edit?.milkStorage?.takeIf { it.changes.isNotEmpty() })
     }
     val maternal = kind == Kind.BOTTLE && detail == "Materna"
     val bank = remember(data, edit?.id, maternal) { if (maternal) data.milkBank(edit?.id) else null }
     val portions = if (bank != null && useBank) bank.portions(ml.toIntOrNull() ?: 0, selected) else emptyMap()
-    if (bank != null && (bank.available.isNotEmpty() || useBank)) {
+    if (bank != null && (Feature.MILK_BANK in data.features || !edit?.milkUsed.isNullOrEmpty()) &&
+        (bank.available.isNotEmpty() || useBank)) {
         MilkSource(bank, start, ml.toIntOrNull() ?: 0, useBank, { useBank = it },
             selected, portions) { selected = it }
     }
@@ -210,12 +211,14 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
     Field("Nota (opcional)", note) { note = it }
     PhotoField(sheet, model)
     edit?.answer?.let { AnswerText(it) }
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        .toggleable(consult, enabled = !model.busy, role = Role.Checkbox) { consult = it },
-        verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(checked = consult, onCheckedChange = null)
-        Spacer(Modifier.width(12.dp))
-        Text("Consultar al pediatra")
+    if (Feature.CONSULTATION in data.features || edit?.consult == true) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .toggleable(consult, enabled = !model.busy, role = Role.Checkbox) { consult = it },
+            verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = consult, onCheckedChange = null)
+            Spacer(Modifier.width(12.dp))
+            Text("Consultar al pediatra")
+        }
     }
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     Primary(if (edit == null) "Guardar" else "Guardar cambios", enabled = !model.busy) {
@@ -252,7 +255,8 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
         }
         if (deleting) Confirm("¿Eliminar registro?", buildString {
             append(if (sleep) "Se quitará del diario y de los totales de sueño."
-                else "Se quitará del diario y se actualizará el plan.")
+                else if (data.features.plan && (kind.isFeed || kind == Kind.PUMP)) "Se quitará del diario y se actualizará el plan."
+                else "Se quitará del diario.")
             if (edit.photoId != null) append(" También se eliminará la foto guardada en la app.")
             if (edit.answer != null) append(" También se eliminará la respuesta guardada.")
             if (edit.milkUsed.isNotEmpty()) append(" Se devolverán ${edit.ml} ml a sus recipientes.")
@@ -282,42 +286,54 @@ fun SettingsForm(data: Journal, model: JournalModel) {
     Heading("Perfil y ajustes")
     val edited = name != p.name || birth != p.birth || min != p.minMinutes.toString() ||
         max != p.maxMinutes.toString() || reminders != (p.reminders && context.canNotify())
+    FilledTonalButton(onClick = { model.sheet = Sheet.Customize }, enabled = !edited && !model.busy,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        Symbol(Glyph.CUSTOMIZE, 20)
+        Spacer(Modifier.width(8.dp))
+        Text("Personalizar funciones")
+    }
     OutlinedButton(onClick = { model.openBackups() }, enabled = !edited && !model.busy,
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         Symbol(Glyph.BACKUP, 20)
         Spacer(Modifier.width(8.dp))
         Text("Copias de seguridad")
     }
-    if (edited) Hint("Guardá los ajustes antes de abrir las copias o buscar actualizaciones.")
+    if (edited) Hint("Guardá los ajustes antes de abrir estas opciones.")
     UpdateButton(model.updates, enabled = !model.busy && !edited)
     Field("Nombre o apodo", name) { name = it }
     val date = birth.takeIf { it.isNotEmpty() }?.let { LocalDate.parse(it) }
     Hint("Fecha de nacimiento")
     DayButton(date, date?.format(dateFormat) ?: "Elegir fecha", Modifier.fillMaxWidth()) { birth = it.toString() }
-    Heading("Intervalo entre tomas")
-    Hint("Se cuenta desde el fin real de la última toma.")
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Field("Mínimo (min)", min, Modifier.weight(1f), true) { min = it }
-        Field("Máximo (min)", max, Modifier.weight(1f), true) { max = it }
+    if (data.features.plan) {
+        Heading("Intervalo entre tomas")
+        Hint("Se cuenta desde el fin real de la última toma.")
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Field("Mínimo (min)", min, Modifier.weight(1f), true) { min = it }
+            Field("Máximo (min)", max, Modifier.weight(1f), true) { max = it }
+        }
     }
     val lower = min.toIntOrNull() ?: 0
     val upper = max.toIntOrNull() ?: 0
     val valid = lower > 0 && upper >= lower && upper <= 1440
-    if (valid) Hint("Entre ${elapsed(lower * MINUTE)} y ${elapsed(upper * MINUTE)}")
-    else Text("Ingresá entre 1 y 1440 minutos, con el mínimo primero.", color = MaterialTheme.colorScheme.error)
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("Avisos de tomas y extracciones", Modifier.weight(1f))
-        Switch(checked = reminders, onCheckedChange = {
-            if (it && Build.VERSION.SDK_INT >= 33 && !context.canNotify()) {
-                launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            } else {
-                reminders = it && context.canNotify()
-                denied = it && !reminders
-            }
-        })
+    if (data.features.plan) {
+        if (valid) Hint("Entre ${elapsed(lower * MINUTE)} y ${elapsed(upper * MINUTE)}")
+        else Text("Ingresá entre 1 y 1440 minutos, con el mínimo primero.", color = MaterialTheme.colorScheme.error)
     }
-    Hint(if (denied) "Podés habilitar las notificaciones en los ajustes de Android."
-        else "Los avisos son orientativos. Android puede demorarlos para ahorrar batería.")
+    if (data.features.plan || p.reminders) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Avisos de tomas y extracciones", Modifier.weight(1f))
+            Switch(checked = reminders, onCheckedChange = {
+                if (it && Build.VERSION.SDK_INT >= 33 && !context.canNotify()) {
+                    launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    reminders = it && context.canNotify()
+                    denied = it && !reminders
+                }
+            })
+        }
+        Hint(if (denied) "Podés habilitar las notificaciones en los ajustes de Android."
+            else "Los avisos son orientativos. Android puede demorarlos para ahorrar batería.")
+    }
     val widgets = context.getSystemService(AppWidgetManager::class.java)
     if (widgets.isRequestPinAppWidgetSupported) {
         OutlinedButton(onClick = {

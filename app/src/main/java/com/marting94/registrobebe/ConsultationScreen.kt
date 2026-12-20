@@ -312,7 +312,7 @@ private fun PendingList(pending: List<Care>, data: Journal, model: JournalModel,
                 }
             }
         }
-        item {
+        if (data.features.report) item {
             OutlinedButton(onClick = create, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Symbol(Glyph.DOCUMENT, 19)
                 Spacer(Modifier.width(8.dp))

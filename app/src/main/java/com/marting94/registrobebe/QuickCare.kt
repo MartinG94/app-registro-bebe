@@ -5,6 +5,7 @@ import kotlin.math.abs
 
 // Use the same links when registering from Hoy or from the launcher.
 fun Journal.slotFor(kind: Kind, plan: Plan, now: Long): Slot? = when {
+    !features.plan || !features.shows(kind) -> null
     kind.isFeed -> plan.next.takeUnless { it.key == timer?.slot?.key }
     kind == Kind.PUMP -> plan.pumps.firstOrNull()?.takeIf { abs(it.from - now) <= 60 * MINUTE }
     else -> null
@@ -13,6 +14,17 @@ fun Journal.slotFor(kind: Kind, plan: Plan, now: Long): Slot? = when {
 enum class Shortcut { HOME, BREAST, BOTTLE, DIAPER, FEED, PUMP, TIMER, BACKUP, SLEEP, MEDICINE, OMIT_DOSE }
 
 data class QuickRequest(val shortcut: Shortcut, val token: String? = null)
+
+// Old widget buttons can outlive a settings change. Notification actions keep their
+// normal slot validation even when the matching registration shortcut is hidden.
+fun Journal.accepts(request: QuickRequest) = when (request.shortcut) {
+    Shortcut.BREAST -> Feature.BREAST in features
+    Shortcut.BOTTLE -> Feature.BOTTLE in features
+    Shortcut.DIAPER -> Feature.DIAPER in features
+    Shortcut.SLEEP -> Feature.SLEEP in features || sleep != null
+    Shortcut.MEDICINE, Shortcut.OMIT_DOSE -> Feature.MEDICINE in features || request.token != null
+    Shortcut.BACKUP, Shortcut.HOME, Shortcut.FEED, Shortcut.TIMER, Shortcut.PUMP -> true
+}
 
 // A corrected time invalidates shortcuts and snoozes for the old window.
 val Slot.token get() = "${key}_${from}_$to"

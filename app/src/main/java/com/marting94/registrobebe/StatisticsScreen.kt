@@ -49,7 +49,9 @@ fun StatisticsScreen(data: Journal, today: LocalDate, report: (LocalDate, LocalD
     val stats = remember(data.events, end, length, zone) { data.statistics(end, length, zone) }
     val current = stats.current
     val previous = stats.previous
-    var metric by rememberSaveable {
+    val metrics = remember(data) { data.historyMetrics() }
+    val showSleep = remember(data) { Feature.SLEEP in data.features || data.events.any { it.kind == Kind.SLEEP } }
+    var selected by rememberSaveable {
         mutableStateOf(when {
             current.totals.feeds > 0 -> Metric.FEEDS
             current.totals.diapers > 0 -> Metric.DIAPERS
@@ -57,22 +59,25 @@ fun StatisticsScreen(data: Journal, today: LocalDate, report: (LocalDate, LocalD
             else -> Metric.FEEDS
         })
     }
+    val metric = selected.takeIf { it in metrics } ?: metrics.firstOrNull()
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
     LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(16.dp)) {
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) { PageTitle("Estadísticas") }
-                if (LocalDensity.current.fontScale <= 1.15f) {
-                    TextButton(onClick = { report(current.start, current.end) }) {
-                        Symbol(Glyph.DOCUMENT, 18)
-                        Spacer(Modifier.width(4.dp))
-                        Text("PDF")
-                    }
-                } else {
-                    IconButton(onClick = { report(current.start, current.end) },
-                        modifier = Modifier.semantics { contentDescription = "Preparar informe PDF" }) {
-                        Symbol(Glyph.DOCUMENT, 22, MaterialTheme.colorScheme.primary)
+                if (data.features.report) {
+                    if (LocalDensity.current.fontScale <= 1.15f) {
+                        TextButton(onClick = { report(current.start, current.end) }) {
+                            Symbol(Glyph.DOCUMENT, 18)
+                            Spacer(Modifier.width(4.dp))
+                            Text("PDF")
+                        }
+                    } else {
+                        IconButton(onClick = { report(current.start, current.end) },
+                            modifier = Modifier.semantics { contentDescription = "Preparar informe PDF" }) {
+                            Symbol(Glyph.DOCUMENT, 22, MaterialTheme.colorScheme.primary)
+                        }
                     }
                 }
                 IconButton(onClick = { help = true }, modifier = Modifier.semantics {
@@ -80,10 +85,14 @@ fun StatisticsScreen(data: Journal, today: LocalDate, report: (LocalDate, LocalD
                 }) { Symbol(Glyph.INFO, 24, MaterialTheme.colorScheme.primary) }
             }
             Spacer(Modifier.height(10.dp))
-            GrowthShortcut(data, openGrowth)
-            Spacer(Modifier.height(10.dp))
-            SleepStatsShortcut(data, current.start, current.end) { openSleep(current.end, length) }
-            Spacer(Modifier.height(10.dp))
+            if (Feature.GROWTH in data.features) {
+                GrowthShortcut(data, openGrowth)
+                Spacer(Modifier.height(10.dp))
+            }
+            if (showSleep) {
+                SleepStatsShortcut(data, current.start, current.end) { openSleep(current.end, length) }
+                Spacer(Modifier.height(10.dp))
+            }
             PeriodPicker(length) { length = it; offset = 0 }
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { offset += length }, modifier = Modifier.semantics {
@@ -102,7 +111,9 @@ fun StatisticsScreen(data: Journal, today: LocalDate, report: (LocalDate, LocalD
                 }
             }
         }
-        if (current.recordedDays == 0 && previous.recordedDays == 0) {
+        if (metric == null) {
+            if (!showSleep) item { Hint("Todavía no hay datos para comparar en este período.") }
+        } else if (current.recordedDays == 0 && previous.recordedDays == 0) {
             item {
                 Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
                     Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
@@ -112,8 +123,8 @@ fun StatisticsScreen(data: Journal, today: LocalDate, report: (LocalDate, LocalD
                             Symbol(Glyph.CHART, 30, MaterialTheme.colorScheme.onPrimaryContainer)
                         }
                         val noCare = data.events.none { it.kind.isFeed || it.kind == Kind.PUMP || it.kind == Kind.DIAPER }
-                        Heading(if (noCare) "Alimentación y pañales" else "Sin tomas, extracciones ni pañales")
-                        Text(if (noCare) "Cuando guardes una toma, una extracción o un pañal, vas a ver acá la evolución por día."
+                        Heading(if (noCare) "Evolución diaria" else "Sin registros en estas fechas")
+                        Text(if (noCare) "Cuando guardes los primeros cuidados, vas a ver acá la evolución por día."
                             else "Probá con otras fechas o elegí un período más largo.",
                             textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -121,7 +132,7 @@ fun StatisticsScreen(data: Journal, today: LocalDate, report: (LocalDate, LocalD
             }
         } else {
             item {
-                DailyChart(stats, metric, today, { metric = it }, openDay)
+                DailyChart(stats, metric, metrics, today, { selected = it }, openDay.takeIf { data.features.calendar })
                 val note = when (metric) {
                     Metric.DRUNK -> "Solo se suman los ml registrados en mamaderas."
                     Metric.GAP -> "Si faltan tomas en el diario, el intervalo medio puede parecer más largo."
@@ -136,8 +147,8 @@ fun StatisticsScreen(data: Journal, today: LocalDate, report: (LocalDate, LocalD
                     Modifier.padding(top = 3.dp, bottom = 12.dp))
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val compact = maxWidth.value / LocalDensity.current.fontScale < 320
-                    ComparisonTable(current, previous, metric, compact) {
-                        metric = it
+                    ComparisonTable(current, previous, metric, metrics, compact) {
+                        selected = it
                         scope.launch { list.animateScrollToItem(0) }
                     }
                 }
@@ -170,15 +181,15 @@ private fun PeriodPicker(length: Int, onSelect: (Int) -> Unit) {
 }
 
 @Composable
-private fun ComparisonTable(current: StatsPeriod, previous: StatsPeriod, selected: Metric, compact: Boolean,
-                            select: (Metric) -> Unit) {
+private fun ComparisonTable(current: StatsPeriod, previous: StatsPeriod, selected: Metric, metrics: List<Metric>,
+                            compact: Boolean, select: (Metric) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(shape = RoundedCornerShape(22.dp)) {
         Column(Modifier.fillMaxWidth().selectableGroup()) {
             ComparisonRow("Período", current.range(true), previous.range(true), compact, header = true)
             ComparisonRow("Días con datos", "${current.recordedDays}/${current.days.size}",
                 "${previous.recordedDays}/${previous.days.size}", compact)
-            Metric.entries.forEach { metric ->
+            metrics.forEach { metric ->
                 val main = metric in listOf(Metric.FEEDS, Metric.PUMPS, Metric.DIAPERS)
                 if (main) HorizontalDivider(color = colors.outlineVariant)
                 val active = metric == selected

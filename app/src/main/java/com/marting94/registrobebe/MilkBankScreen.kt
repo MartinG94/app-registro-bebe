@@ -70,7 +70,9 @@ internal fun MilkBankScreen(data: Journal, model: JournalModel, back: () -> Unit
                 item {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         val button = Modifier.weight(1f).heightIn(min = 48.dp)
-                        Button(onClick = { model.openEntry(Kind.PUMP, data.slotFor(Kind.PUMP, data.plan(), System.currentTimeMillis())) },
+                        if (Feature.PUMP in data.features) Button(onClick = {
+                            model.openEntry(Kind.PUMP, data.slotFor(Kind.PUMP, data.plan(), System.currentTimeMillis()))
+                        },
                             modifier = button, enabled = !model.busy, contentPadding = PaddingValues(8.dp)) {
                             Symbol(Glyph.PLUS, 18)
                             Spacer(Modifier.width(4.dp))
@@ -100,8 +102,10 @@ internal fun MilkBankScreen(data: Journal, model: JournalModel, back: () -> Unit
                         Surface(shape = RoundedCornerShape(20.dp)) {
                             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 Heading("Sin leche guardada")
-                                Hint("En una extracción, elegí Heladera o Freezer para guardar todo el volumen.")
-                                Hint("Si ya tenés leche guardada, usá «Cargar reserva». No se sumará a las extracciones del día.")
+                                if (Feature.PUMP in data.features) {
+                                    Hint("En una extracción, elegí Heladera o Freezer para guardar todo el volumen.")
+                                }
+                                Hint("Si ya tenés leche guardada, usá «Cargar reserva».")
                             }
                         }
                     }
@@ -159,15 +163,15 @@ private fun ContainerCard(item: MilkContainer, open: () -> Unit) {
 }
 
 @Composable
-private fun MovementCard(move: MilkMovement, open: () -> Unit) {
+internal fun MovementCard(move: MilkMovement, open: (() -> Unit)? = null) {
     Surface(shape = RoundedCornerShape(16.dp)) {
-        Column(Modifier.fillMaxWidth().clickable { open() }.padding(14.dp),
+        Column(Modifier.fillMaxWidth().then(if (open == null) Modifier else Modifier.clickable(onClick = open)).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(move.title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
                 if (move.delta != 0) Text((if (move.delta > 0) "+" else "") + "${move.delta} ml",
                     fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                Symbol(Glyph.NEXT, 16)
+                if (open != null) Symbol(Glyph.NEXT, 16)
             }
             Hint(if ((move.bottle?.milkUsed?.size ?: 0) > 1) move.at.milkDate()
                 else move.item.name + " · " + move.at.milkDate())

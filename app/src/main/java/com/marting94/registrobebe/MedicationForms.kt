@@ -229,10 +229,12 @@ internal fun DoseForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
     Field(if (skipped) "Motivo (opcional)" else "Nota (opcional)", note) { note = it }
     PhotoField(sheet, model)
     edit?.answer?.let { AnswerText(it) }
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(consult, role = Role.Checkbox) { consult = it },
-        verticalAlignment = Alignment.CenterVertically) {
-        Checkbox(checked = consult, onCheckedChange = null)
-        Text("Consultar al pediatra", Modifier.padding(start = 10.dp))
+    if (Feature.CONSULTATION in data.features || edit?.consult == true) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(consult, role = Role.Checkbox) { consult = it },
+            verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = consult, onCheckedChange = null)
+            Text("Consultar al pediatra", Modifier.padding(start = 10.dp))
+        }
     }
     Primary(when {
         edit != null -> "Guardar cambios"

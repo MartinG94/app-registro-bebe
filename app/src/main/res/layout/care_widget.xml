@@ -27,7 +27,7 @@
         </LinearLayout>
     </FrameLayout>
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="22dp"
+    <LinearLayout android:id="@+id/widget_stats" android:layout_width="match_parent" android:layout_height="22dp"
         android:orientation="horizontal" android:paddingHorizontal="4dp" android:layout_marginBottom="5dp">
         <TextView android:id="@+id/widget_last" style="@style/WidgetText.Stat"
             android:text="@string/widget_last_empty" />
@@ -35,7 +35,7 @@
             android:gravity="center_vertical|end" android:text="@string/widget_diaper_empty" />
     </LinearLayout>
 
-    <LinearLayout android:layout_width="match_parent" android:layout_height="48dp"
+    <LinearLayout android:id="@+id/widget_actions" android:layout_width="match_parent" android:layout_height="48dp"
         android:orientation="horizontal">
         <TextView android:id="@+id/widget_breast" style="@style/WidgetText.Button"
             android:text="@string/widget_breast_button" android:textColor="#893B28"

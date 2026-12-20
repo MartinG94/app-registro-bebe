@@ -28,6 +28,7 @@ La pregunta principal al abrir la app es «¿Cuándo terminó de comer y cuándo
 | F15 · Manos libres | Controlar el cronómetro de pecho con la pantalla encendida mediante Acceso por voz de Android, sin pedir acceso al micrófono desde el diario. |
 | F16 · Sueño | Registrar cada tramo, sugerir siesta o noche por la hora, agrupar despertares y repartir la duración entre los días sin dividir el registro original. |
 | F17 · Medicación | Anotar medicamentos y suplementos puntuales o programados. Elegir horarios diarios o intervalos desde la hora prevista o real. Confirmar cada registro y poder posponer el aviso diez minutos. |
+| F18 · Personalización | Elegir desde Ajustes qué funciones mostrar. Todas comienzan seleccionadas. Conservar los datos consultables y poder responder los avisos aunque el acceso esté oculto. |
 
 La ficha es una referencia personal para organizar horarios. El original y sus datos identificatorios quedan fuera del repositorio. Las metas impresas y los consejos clínicos no se convierten en diagnósticos, límites ni alertas de salud.
 
@@ -53,6 +54,7 @@ La ficha es una referencia personal para organizar horarios. El original y sus d
 | Adjuntar una foto | Tomar una foto con la cámara o elegir una de la galería. Verla ampliada, cambiarla o quitarla al editar. Se puede guardar el cuidado sin foto. |
 | Consultar el **Plan** | Elegir pecho o mamadera por turno, registrar una acción, marcarla como omitida o consultar las próximas ventanas. La extracción tiene su propio estado. |
 | Configurar | Nombre o apodo, fecha de nacimiento, intervalo mínimo y máximo, y notificaciones locales opcionales. Sin permiso siguen disponibles el indicador y el registro. |
+| **Personalizar funciones** | Elegir accesos de cuidados, alimentación y seguimiento. Guardar la selección o volver a mostrar todas las opciones. Hoy, Diario y Ajustes permanecen accesibles. |
 | Actualizar la app | Consultar la versión instalada desde Perfil y ajustes. Al tocar Buscar actualizaciones, consultar la última publicación estable en GitHub. Elegir si se descarga la APK e iniciar la actualización una vez verificada. |
 | Abrir **Copias de seguridad** | Desde Perfil y ajustes, crear una copia cifrada, verificarla y restaurarla en este u otro celular. Elegir una ubicación con el selector de Android, incluido Google Drive si está disponible. |
 | Usar el **widget** | Ver próxima toma o cronómetro, sueño en curso, fin de la última toma y último pañal. Abrir Hoy, Pecho, Mamadera, Pañal o Sueño. Se agrega desde Android o desde los ajustes si el sistema lo admite. |
@@ -153,6 +155,9 @@ Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se
 | RN-60 | Los avisos se activan por tratamiento. Administrado y Omitir abren una confirmación editable. Posponer mueve solo ese aviso diez minutos. Un aviso vencido no modifica el diario. En horarios fijos se muestra el último pendiente y el próximo previsto. | F17 |
 | RN-61 | El diario y el calendario usan la fecha real de cada registro, incluidas las omisiones explícitas. La medicación queda fuera de las estadísticas de alimentación y del plan de lactancia. El PDF incluye los registros del período y sus notas solo a pedido. Fotos y respuestas se eligen aparte. | F9, F17 |
 | RN-62 | La copia conserva tratamientos y registros de medicación. Se comprueban asociaciones y duplicados antes de restaurar. Se cancelan los avisos pospuestos del diario anterior y se programan los próximos horarios. | F10, F17 |
+| RN-63 | El perfil guarda las funciones ocultas. Las funciones nuevas y las que no figuran en la selección se muestran por defecto. Ocultarlas cambia los accesos, formularios y botones del widget. | F18 |
+| RN-64 | El historial, las fotos, las notas, los cálculos y los informes conservan todos los datos. El Diario mantiene los filtros con registros y permite consultar los tratamientos, controles y movimientos de leche si se oculta su módulo. | F18 |
+| RN-65 | La selección no cancela ni activa avisos. Las notificaciones se pueden responder. Los cronómetros pendientes permanecen accesibles hasta cerrarlos. Manos libres requiere Pecho y el plan requiere al menos una modalidad de toma. | F7, F18 |
 
 **Ejemplo.** Una toma de las 08:00 termina a las 08:25. La ventana siguiente es 10:55–11:25 e incluye la extracción de media mañana. Si se pospone el aviso a las 10:55, se programa de nuevo para las 11:05 y la ventana sigue siendo 10:55–11:25. Si se corrige el fin a las 08:50, ambas acciones pasan a 11:20–11:50. Si se omite la extracción, la toma sigue pendiente. Si el fin real es a las 00:10, la próxima ventana cae a las 02:40–03:10 del mismo día.
 
@@ -200,7 +205,7 @@ La app genera un archivo cifrado temporal en su caché privada y lo entrega al d
 
 Al restaurar, cada foto recibe un identificador nuevo para que pueda coexistir con las fotos anteriores. La app comprueba el archivo y solicita confirmación. Una transacción de SQLite reemplaza los registros y verifica que puedan volver a leerse antes de confirmar los cambios. Una vez confirmados, se eliminan las fotos que quedaron sin referencias. Si la app se interrumpe, en el próximo inicio se conservan las fotos asociadas al diario persistido.
 
-La app escribe archivos `.rbb` de versión 6 y lee las versiones 1 a 6. La versión 2 incorpora el banco de leche. La versión 3 agrega los controles y la tabla elegida. La versión 4 guarda preguntas, observaciones, respuestas y varias fotos por observación. La versión 5 agrega los tramos de sueño, el cronómetro pendiente y la preferencia del aviso. La versión 6 incluye tratamientos, avisos y registros de medicamentos y suplementos. Las copias anteriores se abren sin tratamientos.
+La app escribe archivos `.rbb` de versión 7 y lee las versiones 1 a 7. La versión 2 incorpora el banco de leche. La versión 3 agrega los controles y la tabla elegida. La versión 4 guarda preguntas, observaciones, respuestas y varias fotos por observación. La versión 5 agrega los tramos de sueño, el cronómetro pendiente y la preferencia del aviso. La versión 6 incluye tratamientos, avisos y registros de medicamentos y suplementos. La versión 7 conserva la selección de funciones del perfil. Al restaurar versiones anteriores se muestran todas las funciones.
 
 Todas las versiones usan una cabecera `RBBK`, versión, sal aleatoria de 16 bytes y un prefijo aleatorio de 8 bytes. La clave de 256 bits se deriva con PBKDF2-HMAC-SHA256 y 600 000 iteraciones. Cada bloque se cifra con AES-GCM, etiqueta de 128 bits, cabecera autenticada y un valor único formado por el prefijo y un contador de 32 bits que comienza en cero. Se escribe el tamaño de cada bloque cifrado en 4 bytes. Los enteros se escriben en orden de mayor a menor peso.
 
