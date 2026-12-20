@@ -22,6 +22,8 @@ private const val CHANNEL = "turnos"
 private const val ALARM = "com.marting94.registrobebe.REMINDER"
 private const val SNOOZE = "com.marting94.registrobebe.SNOOZE"
 private const val NOTICE_ID = 1
+private const val SLEEP_ID = 3
+private const val SLEEP_CHANNEL = "sleep"
 private const val SLOT_ID = "slot_id"
 
 fun Context.canNotify(): Boolean =
@@ -50,15 +52,46 @@ internal fun BroadcastReceiver.refreshAsync(context: Context, intent: Intent? = 
 internal fun Context.refreshCare(journal: Journal, trigger: Intent? = null): String? {
     val plan = journal.plan()
     val alarms = runCatching { scheduleReminders(journal, plan, trigger) }
+    val sleep = runCatching { updateSleepNotice(journal) }
     val backup = runCatching { scheduleBackupReminder(journal.profile.backupDays) }
     val widgets = runCatching { updateCareWidgets(journal, plan) }
     alarms.exceptionOrNull()?.let { Log.e("Registro", "Error de avisos", it) }
     widgets.exceptionOrNull()?.let { Log.e("Registro", "Error de widget", it) }
     return when {
         alarms.isFailure -> "No se pudo programar el aviso. Tu diario se conservó."
+        sleep.isFailure -> "No se pudo actualizar el aviso de sueño."
         backup.isFailure -> "No se pudo programar el recordatorio de copia."
         widgets.isFailure -> "No se pudo actualizar el widget. Tu diario se conservó."
         else -> null
+    }
+}
+
+private fun Context.updateSleepNotice(journal: Journal) {
+    val manager = getSystemService(NotificationManager::class.java)
+    val timer = journal.sleep
+    if (!journal.profile.sleepNotice || timer == null || timer.savedAt != null || !canNotify()) {
+        manager.cancel(SLEEP_ID)
+        return
+    }
+    manager.createNotificationChannel(NotificationChannel(SLEEP_CHANNEL, "Sueño en curso",
+        NotificationManager.IMPORTANCE_LOW))
+    val open = openApp(Shortcut.SLEEP)
+    val notice = Notification.Builder(this, SLEEP_CHANNEL)
+        .setSmallIcon(R.drawable.ic_notice)
+        .setContentTitle("${timer.type} en curso")
+        .setContentText("Se durmió a las ${timer.start.time()}")
+        .setVisibility(Notification.VISIBILITY_PRIVATE)
+        .setOngoing(true)
+        .setOnlyAlertOnce(true)
+        .setWhen(timer.start)
+        .setUsesChronometer(true)
+        .setShowWhen(true)
+        .setContentIntent(open)
+        .addAction(Notification.Action.Builder(null, "Ver sueño", open).build())
+        .build()
+    if (Build.VERSION.SDK_INT < 33 ||
+        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
+        manager.notify(SLEEP_ID, notice)
     }
 }
 

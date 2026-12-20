@@ -47,6 +47,12 @@ internal fun Context.updateCareWidgets(journal: Journal, plan: Plan) {
         val duration = timer?.activeTime(now)?.coerceAtLeast(0) ?: 0L
         // The launcher ticks a running Chronometer. A paused timer stays fixed on reinflation.
         setChronometer(R.id.widget_clock, SystemClock.elapsedRealtime() - duration, null, running)
+        val sleep = journal.sleep?.takeIf { it.savedAt == null }
+        setViewVisibility(R.id.widget_sun, if (sleep == null) View.VISIBLE else View.GONE)
+        setViewVisibility(R.id.widget_sleep_clock, if (sleep == null) View.GONE else View.VISIBLE)
+        setChronometer(R.id.widget_sleep_clock, SystemClock.elapsedRealtime() - (sleep?.duration(now) ?: 0L),
+            null, sleep != null)
+        setOnClickPendingIntent(R.id.widget_sleep, openApp(Shortcut.SLEEP))
         setTextViewText(R.id.widget_window, if (timer == null) next.window else
             "%02d:%02d".format(Locale.ROOT, duration / MINUTE, duration / 1000 % 60))
         setOnClickPendingIntent(android.R.id.background, openApp(Shortcut.HOME))

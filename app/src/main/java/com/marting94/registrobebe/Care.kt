@@ -12,6 +12,7 @@ enum class Kind(val title: String, val options: List<String>) {
     BOTTLE("Mamadera", listOf("Materna", "Fórmula")),
     PUMP("Extracción", listOf("Izquierdo", "Derecho", "Ambos")),
     DIAPER("Pañal", listOf("Pis", "Caca", "Ambos")),
+    SLEEP("Sueño", listOf(NAP, NIGHT)),
     OBSERVATION("Observación", emptyList()),
     QUESTION("Pregunta", emptyList());
 
@@ -78,6 +79,10 @@ data class Care(
     fun error(now: Long): String? = when {
         end < start -> "El fin debe ser igual o posterior al inicio."
         end > now -> "Elegí una hora real que ya haya pasado."
+        kind == Kind.SLEEP && end == start -> "El despertar tiene que ser posterior al inicio."
+        kind == Kind.SLEEP && (start < 0 || slot != null || plannedFrom != null || plannedTo != null ||
+            ml != null || milkStorage != null || milkUsed.isNotEmpty() || segments.isNotEmpty()) ->
+            "Revisá los datos del sueño."
         answer != null && (answer.text.isBlank() || answer.at < start || answer.at > now) ->
             "Revisá el texto y la fecha de la respuesta."
         additionalPhotos.isNotEmpty() && (kind != Kind.OBSERVATION || photoId == null ||
@@ -130,7 +135,8 @@ data class Profile(
     val maxMinutes: Int = 180,
     val reminders: Boolean = false,
     val backupDays: Int = 0,
-    val growthTable: GrowthTable? = null
+    val growthTable: GrowthTable? = null,
+    val sleepNotice: Boolean = false
 )
 
 @Serializable
@@ -141,7 +147,8 @@ data class Journal(
     val profile: Profile = Profile(),
     val timer: NursingTimer? = null,
     val existingMilk: List<ExistingMilk> = emptyList(),
-    val growth: List<GrowthCheck> = emptyList()
+    val growth: List<GrowthCheck> = emptyList(),
+    val sleep: SleepTimer? = null
 ) {
     val lastFeed get() = events.filter { it.kind.isFeed }.maxByOrNull { it.end }
     val lastBreast get() = events.filter { it.kind == Kind.BREAST }.maxByOrNull { it.end }

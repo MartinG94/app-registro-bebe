@@ -40,7 +40,7 @@ private fun StatsPeriod.range(compact: Boolean = false): String {
 
 @Composable
 fun StatisticsScreen(data: Journal, today: LocalDate, report: (LocalDate, LocalDate) -> Unit,
-                     openGrowth: () -> Unit, openDay: (LocalDate) -> Unit) {
+                     openGrowth: () -> Unit, openSleep: (LocalDate, Int) -> Unit, openDay: (LocalDate) -> Unit) {
     var length by rememberSaveable { mutableIntStateOf(7) }
     var offset by rememberSaveable { mutableIntStateOf(0) }
     var help by rememberSaveable { mutableStateOf(false) }
@@ -82,6 +82,8 @@ fun StatisticsScreen(data: Journal, today: LocalDate, report: (LocalDate, LocalD
             Spacer(Modifier.height(10.dp))
             GrowthShortcut(data, openGrowth)
             Spacer(Modifier.height(10.dp))
+            SleepStatsShortcut(data, current.start, current.end) { openSleep(current.end, length) }
+            Spacer(Modifier.height(10.dp))
             PeriodPicker(length) { length = it; offset = 0 }
             Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { offset += length }, modifier = Modifier.semantics {
@@ -109,8 +111,8 @@ fun StatisticsScreen(data: Journal, today: LocalDate, report: (LocalDate, LocalD
                             .padding(16.dp)) {
                             Symbol(Glyph.CHART, 30, MaterialTheme.colorScheme.onPrimaryContainer)
                         }
-                        val noCare = data.events.none { !it.kind.isPediatric }
-                        Heading(if (noCare) "Todavía no hay cuidados" else "Sin cuidados en estas fechas")
+                        val noCare = data.events.none { !it.kind.isPediatric && it.kind != Kind.SLEEP }
+                        Heading(if (noCare) "Alimentación y pañales" else "Sin tomas, extracciones ni pañales")
                         Text(if (noCare) "Cuando guardes una toma, una extracción o un pañal, vas a ver acá la evolución por día."
                             else "Probá con otras fechas o elegí un período más largo.",
                             textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)

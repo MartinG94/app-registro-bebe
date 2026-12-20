@@ -98,7 +98,9 @@ fun Journal.statistics(end: LocalDate, days: Int, zone: ZoneId = ZoneId.systemDe
 // Reports and statistics share the same day boundaries and interval calculation.
 data class CarePeriod(val start: LocalDate, val end: LocalDate, val records: List<Care>,
                       val byDay: Map<LocalDate, CareTotals>, val zone: ZoneId,
-                      val pediatric: List<Care> = emptyList())
+                      val pediatric: List<Care> = emptyList(),
+                      val sleeps: List<Care> = emptyList(),
+                      val sleepSummary: SleepSummary = SleepSummary(emptyList(), 0))
 
 fun Journal.carePeriod(start: LocalDate, end: LocalDate, zone: ZoneId = ZoneId.systemDefault()): CarePeriod {
     require(!start.isAfter(end))
@@ -107,7 +109,7 @@ fun Journal.carePeriod(start: LocalDate, end: LocalDate, zone: ZoneId = ZoneId.s
     val totals = linkedMapOf<LocalDate, CareTotals>()
     // The first gap can start before the visible range. Attribute it to the second feed.
     var lastEnd = events.asSequence().filter { it.kind.isFeed && it.start < from }.maxOfOrNull { it.end }
-    val (pediatric, period) = events.filter { it.start in from until endExclusive }
+    val (pediatric, period) = events.filter { it.kind != Kind.SLEEP && it.start in from until endExclusive }
         .sortedWith(compareBy(Care::start, Care::end)).partition { it.kind.isPediatric }
     for (care in period) {
         val date = Instant.ofEpochMilli(care.start).atZone(zone).toLocalDate()
@@ -123,7 +125,7 @@ fun Journal.carePeriod(start: LocalDate, end: LocalDate, zone: ZoneId = ZoneId.s
                 )
             }
             Kind.PUMP -> CareTotals(pumps = 1, expressedMl = care.ml?.toLong() ?: 0L)
-            Kind.OBSERVATION, Kind.QUESTION -> continue
+            Kind.OBSERVATION, Kind.QUESTION, Kind.SLEEP -> continue
             Kind.DIAPER -> CareTotals(
                 diapers = 1,
                 wet = if (care.detail == "Pis" || care.detail == "Ambos") 1 else 0,
@@ -132,5 +134,7 @@ fun Journal.carePeriod(start: LocalDate, end: LocalDate, zone: ZoneId = ZoneId.s
         }
         totals[date] = (totals[date] ?: CareTotals()) + contribution
     }
-    return CarePeriod(start, end, period, totals, zone, pediatric)
+    val sleeps = events.filter { it.kind == Kind.SLEEP && it.start in from until endExclusive }
+        .sortedBy { it.start }
+    return CarePeriod(start, end, period, totals, zone, pediatric, sleeps, events.sleepSummary(start, end, zone))
 }

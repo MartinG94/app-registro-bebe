@@ -1,6 +1,7 @@
 package com.marting94.registrobebe
 
 import java.io.ByteArrayOutputStream
+import java.util.Base64
 import java.util.UUID
 import javax.crypto.BadPaddingException
 import kotlinx.serialization.json.Json
@@ -30,7 +31,7 @@ class BackupTest {
 
     @Test fun roundTripIncludesProfileSettingsPlanEventsFlagsAndPhotos() {
         val bytes = encode()
-        assertEquals(4, bytes[4].toInt())
+        assertEquals(5, bytes[4].toInt())
         val text = bytes.toString(Charsets.ISO_8859_1)
         for (value in listOf("Perfil privado", "Detalle privado", imageId, photo.decodeToString())) {
             assertFalse(text.contains(value))
@@ -64,7 +65,7 @@ class BackupTest {
     @Test fun invalidVersionsLengthsAndFilesFailClosed() {
         val bytes = encode()
         fun read(value: ByteArray) = readBackup(value.inputStream(), password) { id, _ -> id }
-        assertThrows(UnknownBackupVersion::class.java) { read(bytes.clone().apply { this[4] = 5 }) }
+        assertThrows(UnknownBackupVersion::class.java) { read(bytes.clone().apply { this[4] = 6 }) }
         assertThrows(InvalidBackupFile::class.java) { read("not a backup".encodeToByteArray()) }
         assertThrows(IllegalArgumentException::class.java) { read(bytes.clone().apply { this[29] = 127 }) }
         assertThrows(IllegalArgumentException::class.java) { read(bytes + 42.toByte()) }
@@ -73,7 +74,43 @@ class BackupTest {
     @Test fun existingDiariesHaveRemindersOffAndEmptyJournalCanMove() {
         val old = Json.decodeFromString<Journal>("""{"firstSlot":180002,"profile":{"name":"Bebé"}}""")
         assertEquals(0, old.profile.backupDays)
+        assertFalse(old.profile.sleepNotice)
+        assertNull(old.sleep)
         assertEquals(old, readBackup(encode(old).inputStream(), password) { id, _ -> id }.journal)
+    }
+
+    @Test fun importsVersionFourPreservingConsultationAndStartingWithoutSleep() {
+        // Synthetic question and answer exported with the 0.1.13 writer (671a660).
+        val bytes = Base64.getDecoder().decode(
+            "UkJCSwQFMqCRtjXHLAIeN4HlVRzVyx6O0ScF6aAAAAEQzEc6/Wyoq0jjy++v8YEYBdNV/eBxZZwKx3TSHTE2Ytr06/WTkoy6" +
+            "pHX5l1Jb2MrSwNHwmouU0VrsVM6DXkjLEgJVBgSTkVQB1yW9VX/P9o9KdjFsGo4UGhvT4UAKS1ixeaCld3KBCZdvi0EVcjnC" +
+            "JwPhLNog622Be/2Ev+IPMB0vflXxyCWsRYtOao4MBe2LhjIqnyBdaWgY9IUvFq5Dlnp6kwUPcZvYYRVk/zG4P9viqwL0lWrX" +
+            "s79Nxnj+29BkfUmK9PDRzbtDQWhemXM1zhC3eJedkRN28qKaNRyEuXGBqst5siaRefcVMubgbJKdVMNc6zm/7BZMdJ1H/nrS" +
+            "X+kE4bqpEpXK5/XAa2ZyH1IAAAF7Qx+XSlPLJQUr2lN4hQ1QrjCfNQ84SpHQPdZvHAVlsHojU3wjoYqEFCDOOYuP8NIrjHjC" +
+            "itkeqHKSL/IOSSvEpLRcZXekoKqlbrWtVgbcV0cYjaPcVMs/az6m2/bi6msILrSVJlHNbdNhJVze2p3XZmkkHejkqyR+sb88" +
+            "l8MNUyxY/v9/yRRbJmj7iYiMUTRQXtc4vXZq1yNtiXlWA0JJO/DsavQ+kP/2PCPcMSRzmJYSAP/B98fXf6CCHNRuw1+r6Ifh" +
+            "//EN2hl6BqgbGh6YzlhNAHunTdGXhA9wbAjMlMYV8qkWoWqRpiMp7Zr7R6EAFQGbc1CZlpRlgtgYjheIRxX8RXD88U6DRux4" +
+            "8U4Hkvx36R3YUvCKAUQLc2kAZZXwmxsT/dxy4TjE7T6nK51opSrNHXa/16tD8GXAC5CzjUv84PsC4tUm70hcal3nzwr9/D6Y" +
+            "81/C4rMUjduYu7dZDRfF/pXZpHKsoHG1YWkusKrVIqJVnd35DbX7qQ=="
+        )
+        val restored = readBackup(bytes.inputStream(), "Ejemplo4826".toCharArray()) { _, _ -> error("Sin fotos") }
+        assertNull(restored.journal.sleep)
+        assertFalse(restored.journal.profile.sleepNotice)
+        assertEquals("Respuesta de ejemplo", restored.journal.events.single().answer?.text)
+    }
+
+    @Test fun sleepingDuringBackupRequiresConfirmationAndNeverAddsTransferTime() {
+        val data = journal.copy(profile = journal.profile.copy(sleepNotice = true))
+            .record(Care(Kind.SLEEP, date - 40 * MINUTE, date - 20 * MINUTE, NAP))
+            .startSleep(date - 10 * MINUTE, NIGHT)
+        val restored = readBackup(encode(data).inputStream(), password) { id, _ -> id }.journal
+        assertEquals(data.copy(sleep = data.sleep!!.snapshot(date)), restored)
+        assertNull(data.sleep.savedAt)
+        assertEquals(10 * MINUTE, restored.sleep!!.duration(date + 500 * MINUTE))
+        assertThrows(IllegalArgumentException::class.java) { restored.finishSleep(date + 500 * MINUTE) }
+        assertThrows(IllegalArgumentException::class.java) {
+            encode(data.record(Care(Kind.SLEEP, date - MINUTE, date, NAP)))
+        }
     }
 
     @Test fun transferPausesTheTimerOnlyInTheBackup() {

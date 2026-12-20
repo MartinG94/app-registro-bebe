@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">Registro Bebé</string>
-    <string name="widget_description">Próxima toma, últimos horarios y accesos para registrar cuidados.</string>
+    <string name="widget_description">Próxima toma, sueño, últimos horarios y accesos para registrar cuidados.</string>
+    <string name="widget_sleep">Sueño</string>
     <string name="widget_next">Próxima toma</string>
     <string name="widget_last_empty">Última toma · —</string>
     <string name="widget_diaper_empty">Último pañal · —</string>

@@ -38,6 +38,7 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
     var mode by rememberSaveable { mutableStateOf(ReportDetail.MARKED) }
     var identity by rememberSaveable { mutableStateOf(false) }
     var includeGrowth by rememberSaveable { mutableStateOf(false) }
+    var includeSleep by rememberSaveable { mutableStateOf(false) }
     var includePediatric by rememberSaveable { mutableStateOf(false) }
     var includeAnswers by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
@@ -73,6 +74,7 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
                 includePediatric = false
                 includeAnswers = false
                 includeGrowth = false
+                includeSleep = false
                 selected = emptyList()
                 prepare = true
             }
@@ -103,6 +105,7 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
         fun changeDates(from: LocalDate, to: LocalDate) {
             if (from != start || to != end) {
                 includeGrowth = false
+                includeSleep = false
                 includePediatric = false
                 includeAnswers = false
                 selected = emptyList()
@@ -112,11 +115,13 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
         }
         val count = period.records.size
         val controls = remember(data.growth, start, end) { data.growth.filter { it.date in start..end } }
-        val canPreview = count > 0 || (includeGrowth && controls.isNotEmpty()) ||
+        val hasSleep = period.sleepSummary.days.isNotEmpty()
+        val canPreview = count > 0 || (includeGrowth && controls.isNotEmpty()) || (includeSleep && hasSleep) ||
             (includePediatric && period.pediatric.isNotEmpty()) || selected.isNotEmpty()
         val hasAnswers = (includePediatric && period.pediatric.any { it.answer != null }) ||
+            (includeSleep && period.sleeps.any { mode.includes(it) && it.answer != null }) ||
             period.records.any { mode.includes(it) && it.answer != null }
-        val marked = period.records.count { it.consult }
+        val marked = period.records.count { it.consult } + if (includeSleep) period.sleeps.count { it.consult } else 0
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())
             .padding(horizontal = 18.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Heading("Período")
@@ -130,15 +135,22 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
             Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(when (count) {
-                        0 -> "Sin cuidados en estas fechas"
+                        0 -> if (hasSleep) "Hay registros de sueño" else "Sin cuidados en estas fechas"
                         1 -> "1 registro en el resumen"
                         else -> "$count registros en el resumen"
                     }, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                    Text(if (count > 0) "Incluye los totales y el resumen por día de todos los cuidados."
-                        else if (period.pediatric.isNotEmpty()) "Elegí qué incluir en el informe."
+                    Text(if (count > 0) "Incluye los totales y el resumen diario de tomas, extracciones y pañales."
+                        else if (hasSleep || period.pediatric.isNotEmpty()) "Elegí qué incluir en el informe."
                         else if (controls.isNotEmpty()) "Podés preparar un informe solo de crecimiento."
                         else "Elegí otro período.",
                         fontSize = 14.sp, lineHeight = 19.sp)
+                }
+            }
+            if (hasSleep) {
+                ReportCheck("Incluir sueño", includeSleep,
+                    "Totales por día, siestas y despertares. El detalle usa la fecha de inicio de cada sueño.") {
+                    includeSleep = it
+                    includeAnswers = false
                 }
             }
             if (period.pediatric.isNotEmpty()) {
@@ -161,15 +173,15 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
                     }
                 }
             } else if (data.growth.isNotEmpty()) Hint("No hay controles de crecimiento en este período.")
-            if (count > 0) {
+            if (count > 0 || (includeSleep && period.sleeps.isNotEmpty())) {
                 Heading("Detalle de cuidados")
                 Options(ReportDetail.entries.map { it.title }, mode.title) { title ->
                     mode = ReportDetail.entries.first { it.title == title }
                     includeAnswers = false
                 }
                 Hint(when (mode) {
-                    ReportDetail.NONE -> "Se omiten las notas y los detalles de tomas, extracciones y pañales."
-                    ReportDetail.ALL -> "Se incluirán las tomas, extracciones y pañales con sus notas."
+                    ReportDetail.NONE -> "Se omiten las notas y los detalles de los cuidados."
+                    ReportDetail.ALL -> "Se incluirán los cuidados elegidos con sus notas."
                     ReportDetail.MARKED -> when (marked) {
                         0 -> "No hay cuidados marcados. El resumen de cuidados se incluirá sin sus notas."
                         1 -> "Se incluirá el registro marcado con su nota."
@@ -184,7 +196,7 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
                     includeAnswers = it
                 }
             }
-            if (count > 0 || controls.isNotEmpty() || period.pediatric.isNotEmpty()) {
+            if (count > 0 || controls.isNotEmpty() || period.pediatric.isNotEmpty() || hasSleep) {
                 if (data.profile.name.isNotBlank() || data.profile.birth.isNotEmpty()) {
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         .toggleable(identity, role = Role.Checkbox) { identity = it },
@@ -215,7 +227,7 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
                     runCatching {
                         withContext(Dispatchers.IO) {
                             val report = period.report(mode, profile, selected.toSet(), checks,
-                                includePediatric, includeAnswers && hasAnswers)
+                                includePediatric, includeAnswers && hasAnswers, includeSleep)
                             val result = model.reports.generate(report, model.photos)
                             Triple(result.first, result.second, report.filename)
                         }

@@ -101,6 +101,10 @@ fun EventRow(event: Care, model: JournalModel, today: LocalDate? = null) {
             if (today != null && event.start.date() != today) Hint(event.start.dayLabel(today))
             Text(event.start.time(), fontWeight = FontWeight.Medium)
             if (event.start != event.end) Hint("a ${event.end.time()}")
+            if (event.kind == Kind.SLEEP && event.start.date() != event.end.date()) {
+                Hint("${event.start.date().dayOfMonth}/${event.start.date().monthValue} – " +
+                    "${event.end.date().dayOfMonth}/${event.end.date().monthValue}")
+            }
         }
         Symbol(Glyph.NEXT, 16, MaterialTheme.colorScheme.onSurfaceVariant)
     }

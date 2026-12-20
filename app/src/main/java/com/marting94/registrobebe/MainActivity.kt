@@ -58,12 +58,14 @@ sealed interface Sheet {
         val photoId: String? = edit?.photoId,
         val captureId: String? = null,
         val fromMilk: String? = null,
-        val additionalPhotos: List<String> = edit?.additionalPhotos.orEmpty()
+        val additionalPhotos: List<String> = edit?.additionalPhotos.orEmpty(),
+        val sleepDay: Long? = null
     ) : Sheet {
         val photoIds get() = listOfNotNull(photoId) + additionalPhotos
         fun withPhotos(ids: List<String>) = copy(photoId = ids.firstOrNull(), additionalPhotos = ids.drop(1))
     }
     data class Answer(val event: Care) : Sheet
+    data object SleepTiming : Sheet
     data class Container(val id: String) : Sheet
     data class Reserve(val id: String? = null) : Sheet
     data class Discard(val id: String) : Sheet
@@ -191,6 +193,9 @@ class JournalModel(application: Application, private val state: SavedStateHandle
         if (previous.events !== next.events || previous.existingMilk !== next.existingMilk) {
             next.milkChangeError(previous)?.let { error = it; return }
         }
+        if (previous.events !== next.events || previous.sleep != next.sleep) {
+            next.sleepError()?.let { error = it; return }
+        }
         busy = true
         viewModelScope.launch {
             runCatching { withContext(Dispatchers.IO) {
@@ -234,6 +239,14 @@ private fun App(model: JournalModel) {
     var consultation by rememberSaveable { mutableStateOf(false) }
     var milk by rememberSaveable { mutableStateOf(false) }
     var growth by rememberSaveable { mutableStateOf(false) }
+    var sleepDay by rememberSaveable { mutableStateOf<Long?>(null) }
+    var followToday by rememberSaveable { mutableStateOf(false) }
+    var sleepLength by rememberSaveable { mutableIntStateOf(7) }
+    var sleepRequest by remember { mutableIntStateOf(0) }
+    fun openSleep(date: LocalDate) {
+        followToday = date == LocalDate.now()
+        sleepDay = date.toEpochDay()
+    }
     var reportStart by rememberSaveable { mutableStateOf<Long?>(null) }
     var reportEnd by rememberSaveable { mutableStateOf<Long?>(null) }
     fun openConsultation(start: LocalDate? = null, end: LocalDate? = null) {
@@ -258,16 +271,22 @@ private fun App(model: JournalModel) {
             tab = Tab.HOME
             milk = false
             growth = false
+            sleepDay = null
+            sleepLength = 7
+            if (request.shortcut == Shortcut.SLEEP) {
+                sleepRequest++
+                openSleep(LocalDate.now())
+            }
             model.handleShortcut(request)
         }
     }
     LaunchedEffect(data?.timer?.start) {
         if (data?.timer != null) tab = Tab.HOME
     }
-    LaunchedEffect(data?.timer) {
+    LaunchedEffect(data?.timer, data?.sleep) {
         while (true) {
             now = System.currentTimeMillis()
-            delay(if (data?.timer?.runningSince != null) 1000 else 10000)
+            delay(if (data?.timer?.runningSince != null || data?.sleep?.let { it.savedAt == null } == true) 1000 else 10000)
         }
     }
     LaunchedEffect(model.notice) {
@@ -278,14 +297,15 @@ private fun App(model: JournalModel) {
     }
     BackHandler(milk && model.sheet == null) { milk = false }
     BackHandler(growth && model.sheet == null) { growth = false }
-    BackHandler(tab != Tab.HOME && model.sheet == null && !consultation && !milk && !growth && !model.backups.open) {
+    BackHandler(sleepDay != null && model.sheet == null) { sleepDay = null }
+    BackHandler(tab != Tab.HOME && model.sheet == null && !consultation && !milk && !growth && sleepDay == null && !model.backups.open) {
         tab = if (tab == Tab.CALENDAR && calendarFromStats) Tab.STATS else Tab.HOME
         calendarFromStats = false
     }
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
-            if (!consultation && !milk && !growth && !model.backups.open) BoxWithConstraints(Modifier.fillMaxWidth()) {
+            if (!consultation && !milk && !growth && sleepDay == null && !model.backups.open) BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val compact = maxWidth.value / LocalDensity.current.fontScale < 380
                 NavigationBar(containerColor = MaterialTheme.colorScheme.surface, tonalElevation = 0.dp) {
                     Tab.entries.forEach { item ->
@@ -318,13 +338,23 @@ private fun App(model: JournalModel) {
                         ConsultationScreen(data, model, now.date(), reportStart, reportEnd) { consultation = false }
                     } else if (growth) {
                         GrowthScreen(data, model) { growth = false }
+                    } else if (sleepDay != null) {
+                        val date = if (followToday) now.date() else LocalDate.ofEpochDay(sleepDay!!)
+                        key(sleepRequest) {
+                            SleepScreen(data, model, now, date, sleepLength, ::openSleep) { sleepDay = null }
+                        }
                     } else when (tab) {
-                        Tab.HOME -> Home(data, plan, now, model, { milk = true }, { openConsultation() }) { tab = it }
+                        Tab.HOME -> Home(data, plan, now, model, { milk = true }, { openConsultation() },
+                            { sleepLength = 7; openSleep(now.date()) }) { tab = it }
                         Tab.PLAN -> PlanScreen(data, plan, now, model)
                         Tab.HISTORY -> History(data, now, model) { openConsultation() }
-                        Tab.CALENDAR -> CalendarScreen(data, now.date(), calendarDay, model) { calendarDay = it }
+                        Tab.CALENDAR -> CalendarScreen(data, now.date(), calendarDay, model,
+                            { sleepLength = 7; openSleep(it) }) { calendarDay = it }
                         Tab.STATS -> statsState.SaveableStateProvider("statistics") {
-                            StatisticsScreen(data, now.date(), ::openConsultation, { growth = true }) { day ->
+                            StatisticsScreen(data, now.date(), ::openConsultation, { growth = true }, { date, length ->
+                                sleepLength = length
+                                openSleep(date)
+                            }) { day ->
                                 calendarDay = day.toEpochDay()
                                 calendarFromStats = true
                                 tab = Tab.CALENDAR
@@ -347,6 +377,7 @@ private fun App(model: JournalModel) {
                                     is Sheet.Entry -> if (sheet.kind.isPediatric) PediatricForm(sheet, data, model)
                                         else EntryForm(sheet, data, model)
                                     is Sheet.Answer -> AnswerForm(sheet.event, data, model)
+                                    Sheet.SleepTiming -> SleepTimingForm(data, model)
                                     is Sheet.Container -> ContainerForm(sheet.id, data, model)
                                     is Sheet.Reserve -> ReserveForm(sheet.id, data, model)
                                     is Sheet.Discard -> DiscardForm(sheet.id, data, model)

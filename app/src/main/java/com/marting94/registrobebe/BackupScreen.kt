@@ -129,7 +129,8 @@ private fun BackupHome(data: Journal, model: JournalModel, restore: () -> Unit) 
         else -> "Todavía no guardaste una copia en este celular."
     }
     BackupCard("Tu diario", data.countLabel(), status)
-    Hint("La copia incluye el perfil, los ajustes, el plan, el crecimiento, el banco de leche, los registros y sus fotos. Podés abrirla en otro celular con tu contraseña.")
+    Hint("La copia incluye el perfil, los ajustes, el plan, el crecimiento, el sueño, el banco de leche, los registros y sus fotos. Podés abrirla en otro celular con tu contraseña.")
+    if (data.sleep != null) Hint("Al restaurar vas a poder revisar el fin del sueño pendiente antes de guardarlo.")
     Primary("Crear copia", enabled = !model.busy, action = model.backups::create)
     OutlinedButton(onClick = restore, enabled = !model.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
         Symbol(Glyph.RESTORE, 20)
@@ -238,9 +239,10 @@ private fun ReviewBackup(content: BackupContent, current: Journal, flow: BackupC
     BackupCard("Copia verificada", data.countLabel(), "Creada el ${content.createdAt.backupDate()}")
     if (data.profile.name.isNotBlank()) Text(data.profile.name, fontWeight = FontWeight.SemiBold)
     if (data.timer != null) Hint("La copia contiene una toma en pausa. Podés retomarla desde Hoy.")
+    if (data.sleep != null) Hint("Hay un sueño pendiente. Revisá el horario del despertar en Hoy → Sueño.")
     Heading("En este celular")
     Text(current.countLabel())
-    if (current.timer != null) Hint("También se reemplazará el cronómetro actual.")
+    if (current.timer != null || current.sleep != null) Hint("También se reemplazarán los cronómetros actuales.")
     Hint("Se reemplazarán el diario, los controles de crecimiento, el banco de leche, las fotos, el perfil y los ajustes actuales. Los registros de los dos diarios no se combinan.")
     Hint("Si querés conservar los datos actuales, cancelá y guardá una copia primero.")
     Primary("Restaurar esta copia") { confirm = true }

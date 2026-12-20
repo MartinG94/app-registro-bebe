@@ -96,6 +96,7 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
     val kind = sheet.kind
     val edit = sheet.edit
     val breast = kind == Kind.BREAST
+    val sleep = kind == Kind.SLEEP
     var manual by rememberSaveable { mutableStateOf(edit != null || !breast) }
     var detail by rememberSaveable { mutableStateOf(edit?.detail ?: if (sheet.fromMilk != null) "Materna" else "") }
     var destination by rememberSaveable { mutableStateOf(edit?.milkStorage?.initial) }
@@ -114,8 +115,14 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
     var consistency by rememberSaveable { mutableStateOf(edit?.consistency.orEmpty()) }
     var linked by rememberSaveable { mutableStateOf(sheet.slot != null) }
     var deleting by remember { mutableStateOf(false) }
-    var start by rememberSaveable { mutableLongStateOf(edit?.start ?: (System.currentTimeMillis() / MINUTE * MINUTE)) }
+    var start by rememberSaveable {
+        val now = System.currentTimeMillis() / MINUTE * MINUTE
+        val date = sheet.sleepDay?.let(LocalDate::ofEpochDay)
+        mutableLongStateOf(edit?.start ?: date?.atTime(now.local().toLocalTime())
+            ?.atZone(ZoneId.systemDefault())?.toInstant()?.toEpochMilli() ?: now)
+    }
     var end by rememberSaveable { mutableLongStateOf(edit?.end ?: start) }
+    val chosen = if (sleep && detail.isEmpty()) sleepSuggestion(start) else detail
     var split by rememberSaveable { mutableStateOf<Long?>(null) }
     val original = edit?.segments.orEmpty()
     val multiple = original.size > 1
@@ -144,9 +151,10 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
                 Kind.BOTTLE -> "Tipo de leche"
                 Kind.PUMP -> "Lado"
                 Kind.DIAPER -> "Contenido"
+                Kind.SLEEP -> "Tipo de sueño"
                 Kind.OBSERVATION, Kind.QUESTION -> error("Usar el formulario de pediatría")
             })
-            Options(kind.options, detail) { detail = it }
+            Options(kind.options, chosen) { detail = it }
         }
     }
     if (sheet.slot != null) {
@@ -177,13 +185,13 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
         MilkSource(bank, start, ml.toIntOrNull() ?: 0, useBank, { useBank = it },
             selected, portions) { selected = it }
     }
-    Moment(if (kind == Kind.DIAPER) "Fecha y hora" else "Inicio", start) {
+    Moment(if (kind == Kind.DIAPER) "Fecha y hora" else if (sleep) "Se durmió" else "Inicio", start) {
         val same = start == end
         start = it
         if (same && it > end) end = it
     }
     if (kind != Kind.DIAPER) {
-        Moment("Fin", end) { end = it }
+        Moment(if (sleep) "Se despertó" else "Fin", end) { end = it }
         if (end > start && !preserve) Hint("Duración · ${elapsed(end - start)}")
     }
     if (breast && !preserve) {
@@ -222,12 +230,13 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
         }
         val value = (edit ?: Care(kind, start, slot = slot?.key, plannedFrom = slot?.from, plannedTo = slot?.to))
             .copy(start = start, end = if (kind == Kind.DIAPER) start else end, ml = ml.toIntOrNull(),
-                detail = detail, note = note.trim(), color = color.trim(), consistency = consistency.trim(),
+                detail = chosen, note = note.trim(), color = color.trim(), consistency = consistency.trim(),
                 segments = parts, photoId = sheet.photoId, consult = consult, milkStorage = stored, milkUsed = portions)
         error = value.error(System.currentTimeMillis())
         if (error == null && maternal && useBank && portions.isEmpty()) error = "Elegí al menos un recipiente del banco."
         if (error == null && portions.any { it.value <= 0 }) error = "Asigná ml a cada recipiente elegido o quitá el que no usaste."
         val next = data.record(value)
+        if (sleep && error == null) error = next.sleepError()
         if (error == null) error = next.milkChangeError(data)
         if (error == null) model.save(next, when {
             edit != null && (stored != null || portions.isNotEmpty() || edit.bankLabel() != null) -> "Registro y banco actualizados"
@@ -241,7 +250,8 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
             Text("Eliminar registro", color = MaterialTheme.colorScheme.error)
         }
         if (deleting) Confirm("¿Eliminar registro?", buildString {
-            append("Se quitará del diario y se actualizará el plan.")
+            append(if (sleep) "Se quitará del diario y de los totales de sueño."
+                else "Se quitará del diario y se actualizará el plan.")
             if (edit.photoId != null) append(" También se eliminará la foto guardada en la app.")
             if (edit.answer != null) append(" También se eliminará la respuesta guardada.")
             if (edit.milkUsed.isNotEmpty()) append(" Se devolverán ${edit.ml} ml a sus recipientes.")

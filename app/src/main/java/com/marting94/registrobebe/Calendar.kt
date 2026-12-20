@@ -52,11 +52,13 @@ private fun recordCount(count: Int) = when (count) {
 }
 
 @Composable
-fun CalendarScreen(data: Journal, today: LocalDate, selection: Long?, model: JournalModel, select: (Long?) -> Unit) {
+fun CalendarScreen(data: Journal, today: LocalDate, selection: Long?, model: JournalModel,
+                   sleep: (LocalDate) -> Unit, select: (Long?) -> Unit) {
     val selected = selection?.let(LocalDate::ofEpochDay) ?: today
     val month = YearMonth.from(selected)
     val weeks = remember(month) { monthWeeks(month) }
-    val grouped = remember(data.events, ZoneId.systemDefault()) { data.byDay() }
+    val zone = ZoneId.systemDefault()
+    val grouped = remember(data.events, zone, month) { data.calendarMonth(month, zone) }
     val entries = grouped[selected].orEmpty()
     val checks = remember(data.growth) { data.growth.associateBy { it.date } }
     fun count(day: LocalDate) = grouped[day].orEmpty().size + if (day in checks) 1 else 0
@@ -133,6 +135,14 @@ fun CalendarScreen(data: Journal, today: LocalDate, selection: Long?, model: Jou
         }
         checks[selected]?.let { check ->
             item { GrowthRow(check, data.profile) { model.sheet = Sheet.Measurement(editDay = check.day) } }
+        }
+        if (entries.any { it.kind == Kind.SLEEP }) item {
+            val total = remember(entries, selected, zone) { entries.sleepSummary(selected, selected, zone).total }
+            OutlinedButton(onClick = { sleep(selected) }, modifier = Modifier.fillMaxWidth()) {
+                Symbol(Glyph.SLEEP, 19)
+                Spacer(Modifier.width(8.dp))
+                Text("Sueño del día · ${elapsed(total)}")
+            }
         }
         items(entries, key = { it.id }) { EventRow(it, model) }
     }

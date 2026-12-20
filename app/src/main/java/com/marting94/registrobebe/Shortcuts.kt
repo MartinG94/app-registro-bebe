@@ -30,7 +30,7 @@ fun JournalModel.handleShortcut(request: QuickRequest) {
     val target = request.token?.let { id -> data.reminders(plan).find { it.slot.token == id } }
     val expired = "Ese turno cambió. Revisá el plan antes de registrar."
     when (request.shortcut) {
-        Shortcut.HOME -> Unit
+        Shortcut.HOME, Shortcut.SLEEP -> Unit // Navigation only. A shortcut never records an event.
         Shortcut.BACKUP -> openBackups()
         Shortcut.BREAST, Shortcut.BOTTLE, Shortcut.DIAPER -> {
             val kind = Kind.valueOf(request.shortcut.name)

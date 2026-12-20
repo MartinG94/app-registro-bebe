@@ -23,7 +23,7 @@ import java.util.Locale
 
 @Composable
 fun Home(data: Journal, plan: Plan, now: Long, model: JournalModel, openMilk: () -> Unit,
-         consultation: () -> Unit, go: (Tab) -> Unit) {
+         consultation: () -> Unit, openSleep: () -> Unit, go: (Tab) -> Unit) {
     var handsFree by rememberSaveable { mutableStateOf(false) }
     if (handsFree) {
         HandsFreeScreen(data, plan, now, model) { handsFree = false }
@@ -106,7 +106,7 @@ fun Home(data: Journal, plan: Plan, now: Long, model: JournalModel, openMilk: ()
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val columns = if (maxWidth.value / LocalDensity.current.fontScale < 316) 2 else 4
             Column {
-                Kind.entries.filterNot { it.isPediatric }.chunked(columns).forEach { group ->
+                Kind.entries.filterNot { it.isPediatric || it == Kind.SLEEP }.chunked(columns).forEach { group ->
                     Row(Modifier.fillMaxWidth()) {
                         group.forEach { kind ->
                             Action(kind, Modifier.weight(1f)) {
@@ -118,6 +118,8 @@ fun Home(data: Journal, plan: Plan, now: Long, model: JournalModel, openMilk: ()
             }
         }
         Spacer(Modifier.height(12.dp))
+        SleepShortcut(data, model, now, openSleep)
+        Spacer(Modifier.height(10.dp))
         MilkShortcut(remember(data) { data.milkBank().total }, openMilk)
         Spacer(Modifier.height(10.dp))
         Surface(onClick = consultation, shape = RoundedCornerShape(18.dp)) {

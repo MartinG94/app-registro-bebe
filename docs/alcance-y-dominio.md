@@ -26,6 +26,7 @@ La pregunta principal al abrir la app es «¿Cuándo terminó de comer y cuándo
 | F13 · Actualizaciones | Buscar versiones solo a pedido desde Ajustes. Descargar la APK en la app, verificar la firma y dejar que la persona confirme la instalación en Android. |
 | F14 · Consulta pediátrica | Guardar observaciones independientes con varias fotos y nota opcional, anotar preguntas y conservar la respuesta del pediatra. |
 | F15 · Manos libres | Controlar el cronómetro de pecho con la pantalla encendida mediante Acceso por voz de Android, sin pedir acceso al micrófono desde el diario. |
+| F16 · Sueño | Registrar cada tramo, sugerir siesta o noche por la hora, agrupar despertares y repartir la duración entre los días sin dividir el registro original. |
 
 La ficha es una referencia personal para organizar horarios. El original y sus datos identificatorios quedan fuera del repositorio. Las metas impresas y los consejos clínicos no se convierten en diagnósticos, límites ni alertas de salud.
 
@@ -35,6 +36,7 @@ La ficha es una referencia personal para organizar horarios. El original y sus d
 | --- | --- |
 | Abrir **Hoy** | Consultar la próxima ventana, el tiempo desde el fin de la última toma, el último pecho, la extracción pendiente y los registros recientes. Empezar sin completar el perfil. |
 | Registrar **Pecho** | Elegir izquierdo o derecho. Iniciar, pausar, reanudar, cambiar de lado y finalizar. Recuperar el cronómetro al volver. También se puede cargar a mano, con un cambio de lado. |
+| Registrar **Sueño** | Iniciar y cerrar cada tramo desde Hoy, corregir horarios o cargar manualmente. Ver la rutina junto a tomas y pañales, la noche completa y el resumen de 7, 15 o 30 días. |
 | Usar **Manos libres** desde Hoy | Iniciar el cronómetro eligiendo el lado o retomar la toma en curso. Los controles tienen nombres pronunciables y se pueden activar al tacto o con Acceso por voz. |
 | Registrar **Mamadera** | Elegir leche materna o fórmula, ingresar los ml tomados y confirmar inicio y fin. Si también hubo pecho, guardar dos tomas. |
 | Registrar **Extracción** | Indicar izquierdo, derecho o ambos, inicio, fin y volumen total en ml. Puede vincularse a un turno o quedar libre. Se admite registrar 0 ml. |
@@ -51,7 +53,7 @@ La ficha es una referencia personal para organizar horarios. El original y sus d
 | Configurar | Nombre o apodo, fecha de nacimiento, intervalo mínimo y máximo, y notificaciones locales opcionales. Sin permiso siguen disponibles el indicador y el registro. |
 | Actualizar la app | Consultar la versión instalada desde Perfil y ajustes. Al tocar Buscar actualizaciones, consultar la última publicación estable en GitHub. Elegir si se descarga la APK e iniciar la actualización una vez verificada. |
 | Abrir **Copias de seguridad** | Desde Perfil y ajustes, crear una copia cifrada, verificarla y restaurarla en este u otro celular. Elegir una ubicación con el selector de Android, incluido Google Drive si está disponible. |
-| Usar el **widget** | Ver próxima toma o cronómetro, fin de la última toma y último pañal. Abrir Hoy, Pecho, Mamadera o Pañal. Se agrega desde Android o desde los ajustes si el sistema lo admite. |
+| Usar el **widget** | Ver próxima toma o cronómetro, sueño en curso, fin de la última toma y último pañal. Abrir Hoy, Pecho, Mamadera, Pañal o Sueño. Se agrega desde Android o desde los ajustes si el sistema lo admite. |
 | Responder a un **aviso** | Abrir el turno para registrar la toma o la extracción. Si el aviso es solo de toma, elegir el pecho inicial desde Cronómetro. Posponer el aviso 10 minutos. |
 
 El resumen de **Hoy** cuenta tomas, ml extraídos y cambios iniciados en el día calendario local. Un pañal con pis y caca cuenta como un cambio. Una toma que cruza la medianoche pertenece al día en que empezó. Su fin conserva la fecha del día siguiente.
@@ -61,7 +63,7 @@ El diario se guarda en el celular. Descargar otra APK no transfiere el diario. D
 ### Más adelante
 
 - Web y sincronización entre dispositivos. Cada cuidador tendrá su propia cuenta y figurará por nombre en el registro. Habrá que definir invitaciones, permisos, conflictos y el tratamiento de las correcciones y bajas sin conexión.
-- Quedan fuera de esta entrega el cálculo de vencimientos, la edad corregida por prematuridad, los objetivos clínicos, el sueño, la medicación, otros cuidados, múltiples bebés y el uso institucional.
+- Quedan fuera de esta entrega el cálculo de vencimientos, la edad corregida por prematuridad, los objetivos clínicos, la medicación, otros cuidados, múltiples bebés y el uso institucional.
 
 ## 4. Cómo se calcula el plan
 
@@ -97,7 +99,7 @@ Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se
 | RN-08 | Fin igual o posterior al inicio, con fecha completa. Los tramos de pecho se ordenan sin superponerse. Un cronómetro en curso no cuenta como toma finalizada. | Derivada de F2 y F3 |
 | RN-09 | Crear, corregir, borrar, consultar y calcular funcionan sin conexión. La propagación entre dispositivos se difiere a la etapa web. | F2, F5 |
 | RN-10 | Los avisos son opcionales. Se solicita permiso al activarlos. Las acciones simultáneas comparten aviso y el plan se actualiza con los cambios. | F5 |
-| RN-11 | El calendario marca un día si comienza un cuidado, hay un control de crecimiento o se fecha una pregunta u observación. Los turnos pendientes, las omisiones y el cronómetro sin finalizar no cuentan. Corregir o eliminar registros actualiza las marcas. | F6, F12, F14 |
+| RN-11 | El calendario marca cada día con un cuidado iniciado, tiempo de sueño guardado, un control de crecimiento, una pregunta o una observación. Las omisiones, los turnos pendientes y los cronómetros sin finalizar no cuentan. Corregir o eliminar registros actualiza las marcas. | F6, F12, F14, F16 |
 | RN-12 | Cada cuidado admite una foto opcional y cada observación admite varias. Cancelar la captura o descartar la edición conserva las fotos anteriores. Solo después de guardar se eliminan las copias privadas que dejaron de usarse. El original de la galería se conserva. | F6, F14 |
 | RN-13 | El widget comparte los horarios y el cronómetro con Hoy y funciona sin permiso de notificaciones. Los accesos abren formularios sin guardar eventos ni reemplazar un borrador abierto. Quedan fuera del widget los nombres, fotos y notas. | F7 |
 | RN-14 | Posponer cambia solo el aviso. Se conserva la ventana original y se comprueba que todavía corresponda al mismo turno. Al completar u omitir una de dos acciones, el aviso pospuesto conserva solo la pendiente. Corregir la ventana o desactivar avisos invalida el anterior. | F7, derivada de RN-04 y RN-10 |
@@ -106,7 +108,7 @@ Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se
 | RN-17 | El intervalo se asigna al día de inicio de la segunda toma, incluso si la primera empezó antes del período. Se mide desde el último fin real hasta el inicio siguiente, sin incluir diferencias negativas. Se promedian todos los intervalos individuales con el mismo peso. | F8, criterio de implementación |
 | RN-18 | Un guion representa falta de datos. Se distingue de un cero medido o de una categoría sin casos dentro de un grupo con registros. La diferencia se expresa en las unidades del indicador cuando hay valores en ambos períodos. La pantalla muestra los días con datos y avisa cuando incluye hoy. | F8, criterio de implementación |
 | RN-19 | La marca de consulta comienza desactivada en los cuidados y activa en las preguntas y observaciones nuevas. «Ya lo consulté» quita solo esa marca. Generar un PDF conserva los pendientes. | F9, F14 |
-| RN-20 | El resumen incluye todos los cuidados del período por fecha local de inicio, con ambos extremos incluidos. Usa los mismos cálculos que Datos. Para generar un PDF se requiere al menos un cuidado, un control seleccionado, una entrada de pediatría incluida o una foto elegida. Si faltan cuidados, se omite su resumen. | F9, F12, F14 |
+| RN-20 | El resumen incluye tomas, extracciones y pañales por fecha local de inicio, con ambos extremos incluidos. Usa los mismos cálculos que Datos. También se puede generar un PDF solo con sueño, crecimiento, entradas de pediatría o fotos seleccionadas. Si faltan cuidados, se omite su resumen. | F9, F12, F14, F16 |
 | RN-21 | El detalle puede incluir los pendientes del período con sus notas (opción inicial), todos los eventos con sus notas o ninguno. El perfil es opcional y cada foto se elige expresamente entre las del período. Cambiar las fechas limpia la selección de fotos. | F9, criterio de implementación |
 | RN-22 | La generación y vista previa funcionan sin conexión. Para exportar, la persona elige una ubicación o una aplicación. Se entrega una copia del PDF y las modificaciones posteriores del diario no alteran las copias exportadas. | F9, RN-09 |
 | RN-23 | La copia contiene el perfil y sus preferencias, el plan con sus elecciones y omisiones, los eventos con tramos, notas, marcas de consulta y fotos. Un cronómetro en marcha se guarda en pausa, sin modificar la toma original. | F10, RN-08 |
@@ -136,6 +138,12 @@ Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se
 | RN-47 | En el PDF, incluir las preguntas y observaciones del período, las respuestas de los registros incluidos y cada una de las fotos requiere selecciones independientes. La fecha del registro determina el período, incluso si se responde más tarde. Cambiar las fechas limpia las selecciones de pediatría y de fotos. | F9, F14 |
 | RN-48 | La copia cifrada versión 4 conserva las respuestas y todas las fotos de cada observación en orden. Se leen las versiones 1 a 3 con sus fotos originales. El archivo completo se valida antes del reemplazo del diario. | F10, F14 |
 | RN-49 | En Manos libres, elegir un lado inicia el único cronómetro de pecho para el turno actual. Pausas, reanudaciones, cambios y fin usan las mismas reglas de Hoy. La pantalla se mantiene encendida solo dentro del modo. Volver a Hoy mantiene la toma. Android procesa los comandos con Acceso por voz. | F15 |
+| RN-50 | «Se durmió» inicia un único cronómetro de sueño independiente del de pecho y del plan. «Se despertó» guarda un tramo con duración positiva. Se permite corregirlo o cargarlo a mano. No se admiten tramos de sueño superpuestos. | F16 |
+| RN-51 | La hora de inicio local sugiere Siesta entre las 07:00 y las 18:59 y Noche en los demás horarios. La persona puede elegir otro tipo. Estos cortes solo organizan el diario. | F16, criterio de implementación |
+| RN-52 | Los tramos nocturnos consecutivos iniciados desde un mediodía hasta antes del siguiente se agrupan por la fecha de ese mediodía. Una siesta separa los grupos. Cada intervalo positivo entre tramos de la misma noche cuenta como despertar en la fecha en que comenzó la vigilia. El grupo suma solo tiempo dormido. | F16, criterio de implementación |
+| RN-53 | El diario conserva un registro por tramo. El calendario y los totales distribuyen el tiempo hasta cada medianoche local. De 22:00 a 02:00 corresponden dos horas a cada día. Un fin a las 00:00 no ocupa el día siguiente. | F16 |
+| RN-54 | El promedio usa los días con tiempo de sueño guardado. La siesta cuenta una vez al comenzar. El tramo más largo mide la parte continua dentro del período. El PDF agrega el resumen de sueño a pedido y el detalle sigue la fecha de inicio. | F9, F16 |
+| RN-55 | La copia guarda el cronómetro pendiente hasta la hora de creación. Al restaurar hay que confirmar el fin o descartarlo. El widget y el aviso silencioso opcional abren los controles sin registrar un despertar. | F7, F10, F16 |
 
 **Ejemplo.** Una toma de las 08:00 termina a las 08:25. La ventana siguiente es 10:55–11:25 e incluye la extracción de media mañana. Si se pospone el aviso a las 10:55, se programa de nuevo para las 11:05 y la ventana sigue siendo 10:55–11:25. Si se corrige el fin a las 08:50, ambas acciones pasan a 11:20–11:50. Si se omite la extracción, la toma sigue pendiente. Si el fin real es a las 00:10, la próxima ventana cae a las 02:40–03:10 del mismo día.
 
@@ -183,7 +191,9 @@ La app genera un archivo cifrado temporal en su caché privada y lo entrega al d
 
 Al restaurar, cada foto recibe un identificador nuevo para que pueda coexistir con las fotos anteriores. La app comprueba el archivo y solicita confirmación. Una transacción de SQLite reemplaza los registros y verifica que puedan volver a leerse antes de confirmar los cambios. Una vez confirmados, se eliminan las fotos que quedaron sin referencias. Si la app se interrumpe, en el próximo inicio se conservan las fotos asociadas al diario persistido.
 
-La app escribe archivos `.rbb` de versión 3 y lee versiones 1, 2 y 3. La versión 2 incorpora el banco de leche. La versión 3 agrega los controles y la tabla elegida en la configuración del diario. Los percentiles y las diferencias se recalculan al consultar los datos. Las tres versiones usan una cabecera `RBBK`, versión, sal aleatoria de 16 bytes y un prefijo aleatorio de 8 bytes. La clave de 256 bits se deriva con PBKDF2-HMAC-SHA256 y 600 000 iteraciones. Cada bloque se cifra con AES-GCM, etiqueta de 128 bits, cabecera autenticada y un valor único formado por el prefijo y un contador de 32 bits que comienza en cero. Se escribe el tamaño de cada bloque cifrado en 4 bytes. Los enteros se escriben en orden de mayor a menor peso.
+La app escribe archivos `.rbb` de versión 5 y lee las versiones 1 a 5. La versión 2 incorpora el banco de leche. La versión 3 agrega los controles y la tabla elegida. La versión 4 guarda preguntas, observaciones, respuestas y varias fotos por observación. La versión 5 agrega los tramos de sueño, el cronómetro pendiente y la preferencia del aviso. Las copias anteriores se abren sin sueño registrado y con ese aviso desactivado.
+
+Todas las versiones usan una cabecera `RBBK`, versión, sal aleatoria de 16 bytes y un prefijo aleatorio de 8 bytes. La clave de 256 bits se deriva con PBKDF2-HMAC-SHA256 y 600 000 iteraciones. Cada bloque se cifra con AES-GCM, etiqueta de 128 bits, cabecera autenticada y un valor único formado por el prefijo y un contador de 32 bits que comienza en cero. Se escribe el tamaño de cada bloque cifrado en 4 bytes. Los enteros se escriben en orden de mayor a menor peso.
 
 El primer bloque contiene la fecha, la configuración del diario y el número de eventos. Sigue un bloque JSON por evento y, cuando corresponde, su JPEG. Se verifica la secuencia completa y el fin del archivo. Para limitar el consumo de memoria se procesan las fotos de a una y se admiten hasta 100 000 eventos, 1 MiB por bloque JSON, 48 MiB de JSON en total y 8 MiB por foto. Los cambios incompatibles requieren una versión de formato nueva y deben conservar la lectura de versiones anteriores.
 
@@ -216,6 +226,7 @@ Un **esquema** define el intervalo y la secuencia de referencia. Un **turno** es
 | PorcionDeLeche | Ml utilizados de un recipiente concreto en una mamadera. | F11 |
 | CambioDeRecipiente | Traslado a otra ubicación o descarte de una cantidad, con fecha y motivo opcional del descarte. | F11 |
 | CambioDePanal | Evento puntual con contenido, color y consistencia. | F2, F4 pág. 2, F5 |
+| TramoDeSueno | Intervalo continuo entre dormirse y despertar, clasificado como siesta o noche. La agrupación nocturna se calcula a partir de los tramos. | F16 |
 
 ### Diagrama de clases
 
@@ -318,6 +329,10 @@ classDiagram
         color
         consistencia
     }
+    class TramoDeSueno {
+        tipo
+        fin
+    }
     Bebe "1" --> "1" EsquemaDeLactancia : sigue
     Bebe "1" --> "0..*" EventoDeCuidado : tiene
     Bebe "1" *-- "0..*" EntradaPediatrica : tiene
@@ -338,6 +353,7 @@ classDiagram
     EventoDeCuidado <|-- TomaDeLeche
     EventoDeCuidado <|-- ExtraccionDeLeche
     EventoDeCuidado <|-- CambioDePanal
+    EventoDeCuidado <|-- TramoDeSueno
     TomaDeLeche "1" *-- "0..*" SegmentoPecho : contiene
     TomaDeLeche "1" *-- "0..1" DetalleMamadera : detalla
     ExtraccionDeLeche "0..1" --> "0..1" Recipiente : origina

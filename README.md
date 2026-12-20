@@ -1,6 +1,6 @@
 # Registro Bebé
 
-Diario para Android que funciona sin conexión en un solo celular. Permite registrar pecho, mamadera, extracción y pañal, y consultar la próxima ventana de toma desde el último fin real.
+Diario para Android que funciona sin conexión en un solo celular. Permite registrar pecho, mamadera, extracción, pañal y sueño, y consultar la próxima ventana de toma desde el último fin real.
 
 **[Descargar la última APK](https://github.com/MartinG94/app-registro-bebe/releases/latest/download/RegistroBebe.apk)** · [Ver versiones](https://github.com/MartinG94/app-registro-bebe/releases) · [Alcance y dominio](docs/alcance-y-dominio.md)
 
@@ -31,6 +31,14 @@ El diario y las copias locales funcionan sin internet ni cuentas. La descarga de
 - En **Datos** o desde **Hoy → Estadísticas**, consultá el gráfico diario y compará períodos de 7, 15 o 30 días.
 - En **Datos → Peso y crecimiento**, registrá las medidas al nacer y en cada control. Podés consultar y corregir las mediciones en el historial o desde el calendario.
 - Desde el ícono de perfil en **Hoy** podés cambiar el intervalo, completar el perfil y activar avisos locales. Los horarios son orientativos. Android puede demorar las notificaciones.
+
+### Sueño
+
+1. En **Hoy**, tocá **Se durmió**. El cronómetro continúa al cerrar la app y puede funcionar junto al de pecho. La app sugiere **Siesta** de 07:00 a 18:59 y **Noche** el resto del día. Podés cambiarlo en **Sueño → Corregir horario o tipo**.
+2. Tocá **Se despertó** para guardar el tramo. Si vuelve a dormir, tocá otra vez **Se durmió**. La app agrupa los tramos nocturnos de mediodía a mediodía y descuenta el tiempo despierto. Cuenta un despertar cuando el bebé vuelve a dormir esa noche.
+3. Para anotar un sueño pasado, entrá en **Sueño**, elegí el día y tocá **Carga manual**. Podés corregir o borrar un registro tocándolo. Si durmió de 22:00 a 02:00, el diario conserva un tramo de cuatro horas y el calendario suma dos a cada día.
+
+En **Sueño**, tocá una fila de la rutina para ver los horarios de sueño, pecho, mamadera o pañal. El resumen de 7, 15 o 30 días muestra el promedio por día con registros, el tramo más largo, las siestas y los despertares. Solo suma tramos terminados. **Aviso de sueño** muestra un cronómetro silencioso mientras duerme. Se activa por separado de los avisos de tomas.
 
 ### Toma a pecho con manos libres
 
@@ -75,7 +83,7 @@ Entrá en **Hoy → Perfil y ajustes → Copias de seguridad**. Si editaste el p
 
 La copia incluye perfil, ajustes, plan, omisiones, registros, notas, marcas de consulta, preguntas, respuestas, observaciones con todas sus fotos, controles de crecimiento, preferencias de las curvas y el banco de leche con sus movimientos. Si hay una toma en curso, se conserva en pausa con el tiempo acumulado hasta la copia. La toma original continúa. Los informes PDF se pueden volver a generar desde el diario.
 
-La versión 0.1.10 lee también las copias de la 0.1.8 y la 0.1.9. **Restaurar una copia antigua reemplaza todos los datos**, incluidos los controles de crecimiento que todavía no existían en esa versión. Las copias de la 0.1.8 dejan además el banco vacío. Revisá el resumen de ambos diarios antes de confirmar.
+La copia también incluye el sueño. Si había un tramo en curso, al restaurar tocá **Revisar** y confirmá la hora real del despertar. La app lee copias desde la versión 0.1.8. **Restaurar una copia antigua reemplaza todos los datos**, incluidos los registros que todavía no existían en esa versión. Revisá el resumen de ambos diarios antes de confirmar.
 
 **Para restaurar**, instalá la app en el celular de destino, abrí **Restaurar una copia**, elegí el archivo y verificá la contraseña. Revisá la fecha y las cantidades de registros y fotos. **Restaurar esta copia → Reemplazar** sustituye el diario completo del celular de destino. Si querés conservar lo que ya había, cancelá y hacé otra copia primero. El permiso de notificaciones y el widget se configuran en cada celular.
 
@@ -103,7 +111,7 @@ Entrá desde **Hoy → Consulta pediátrica** o **Diario → Consulta**.
 Para preparar el informe, seguí estos pasos.
 
 1. Tocá **Preparar informe PDF**. Se proponen los últimos 7 días y se amplía el período si hay pendientes más antiguos. También podés entrar por **Datos → PDF** para usar el período del gráfico.
-2. Elegí **7, 15 o 30 días** o ajustá **Desde** y **Hasta**. El resumen incluye todos los cuidados registrados en esas fechas y los totales por día.
+2. Elegí **7, 15 o 30 días** o ajustá **Desde** y **Hasta**. El resumen incluye tomas, extracciones y pañales. Activá **Incluir sueño** para sumar los totales diarios y los despertares. Los tramos individuales siguen la selección de detalle según su fecha de inicio.
 3. En **Detalle de cuidados**, elegí **Marcados**, **Todos** o **Sin detalle** para las tomas, extracciones y pañales. Activá **Incluir preguntas y observaciones** para sumar todas las del período. **Incluir respuestas** agrega las respuestas de los registros elegidos, incluso si fueron posteriores. Cada foto se selecciona por separado.
 4. Marcá **Incluir crecimiento** para agregar las fechas y medidas del período, incluso si solo hay controles de crecimiento. Cada variación compara con la medición anterior de ese tipo dentro del período. El PDF omite las curvas y los percentiles. El nombre, la fecha de nacimiento y las fotos quedan fuera por defecto. Si cambiás el período, elegí de nuevo las fotos y el crecimiento.
 5. En **Vista previa**, revisá cada página antes de tocar **Guardar PDF** o **Compartir**. Android te permite elegir la carpeta o la aplicación de destino.
@@ -114,7 +122,7 @@ El PDF se genera en el celular, incluso sin conexión. Las notas y fotos que inc
 
 Desde **Hoy → Perfil y ajustes**, tocá **Agregar widget a la pantalla de inicio** y confirmá en Android. También podés mantener presionado un espacio libre de la pantalla de inicio y buscar **Registro Bebé** en **Widgets**.
 
-El widget muestra la próxima ventana, el fin real de la última toma y la hora del último pañal. Durante una toma a pecho muestra el lado y el cronómetro, incluso en pausa. Tocá los horarios para volver a **Hoy** o **Pecho**, **Mamadera** o **Pañal** para abrir el formulario. Los horarios quedan visibles para quien vea la pantalla de inicio. El widget no muestra el nombre, las notas ni las fotos y funciona aunque desactives los avisos.
+El widget muestra la próxima ventana, el fin real de la última toma y la hora del último pañal. Durante una toma a pecho muestra el lado y el cronómetro, incluso en pausa. **Sueño** muestra el tiempo en curso y abre los controles. Tocá los horarios para volver a **Hoy** o **Pecho**, **Mamadera** o **Pañal** para abrir el formulario. Los horarios quedan visibles para quien vea la pantalla de inicio. El widget no muestra el nombre, las notas ni las fotos y funciona aunque desactives los avisos.
 
 ### Avisos interactivos
 
@@ -128,7 +136,7 @@ En **Perfil y ajustes**, activá **Avisos de tomas y extracciones**, concedé el
 
 Al registrar un pañal u otro cuidado, elegí **Sacar foto** o **Galería** y guardá el registro. Podés agregar una foto después, incluso a una toma ya cronometrada. El ícono de imagen identifica los registros con foto. Abrí el registro y tocá la imagen para ampliarla.
 
-Cada toma, extracción o pañal admite una foto. Una observación admite varias. Podés quitarlas por separado y guardar los cambios. La app guarda una copia local privada sin los metadatos originales. Reemplazarla, quitarla o borrar el registro elimina esa copia. Si elegiste una imagen de la galería, el original queda intacto.
+Cada toma, extracción, pañal o tramo de sueño admite una foto. Una observación admite varias. Podés quitarlas por separado y guardar los cambios. La app guarda una copia local privada sin los metadatos originales. Reemplazarla, quitarla o borrar el registro elimina esa copia. Si elegiste una imagen de la galería, el original queda intacto.
 
 ## Abrir en Android Studio
 

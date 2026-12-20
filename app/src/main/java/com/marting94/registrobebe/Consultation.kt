@@ -51,7 +51,8 @@ data class ConsultationReport(
     val mode: ReportDetail,
     val entries: List<ReportEntry>,
     val photos: List<ReportPhoto>,
-    val growth: List<ReportGrowth> = emptyList()
+    val growth: List<ReportGrowth> = emptyList(),
+    val sleep: SleepSummary? = null
 ) {
     val totals = days.fold(CareTotals()) { sum, day -> sum + day.totals }
     val dayCount = end.toEpochDay() - start.toEpochDay() + 1
@@ -78,7 +79,7 @@ internal fun Care.consultationDescription(separator: String = " · ") = buildLis
 }.joinToString(separator)
 
 internal fun CarePeriod.photoOptions(): List<ReportPhoto> =
-    (records + pediatric).filter { it.photoId != null }.sortedByDescending { it.start }.flatMap { event ->
+    (records + pediatric + sleeps).filter { it.photoId != null }.sortedByDescending { it.start }.flatMap { event ->
         val start = Instant.ofEpochMilli(event.start).atZone(zone)
         val ids = event.photoIds
         ids.mapIndexed { index, id ->
@@ -89,18 +90,19 @@ internal fun CarePeriod.photoOptions(): List<ReportPhoto> =
 
 fun CarePeriod.report(mode: ReportDetail, profile: Profile?, selected: Set<String>,
                       checks: List<GrowthCheck> = emptyList(), includePediatric: Boolean = false,
-                      includeAnswers: Boolean = false): ConsultationReport {
+                      includeAnswers: Boolean = false, includeSleep: Boolean = false): ConsultationReport {
     val growth = growthRows(checks)
     val notes = if (includePediatric) pediatric else emptyList()
     val photos = photoOptions().filter { it.id in selected }
-    require(records.isNotEmpty() || growth.isNotEmpty() || notes.isNotEmpty() || photos.isNotEmpty())
+    val sleep = sleepSummary.takeIf { includeSleep && it.days.isNotEmpty() }
+    require(records.isNotEmpty() || growth.isNotEmpty() || notes.isNotEmpty() || photos.isNotEmpty() || sleep != null)
     val identity = profile?.let {
         listOfNotNull(it.name.trim().takeIf(String::isNotEmpty), it.birth.takeIf(String::isNotEmpty)?.let { birth ->
             "Nacimiento " + LocalDate.parse(birth).format(reportDate)
         }).joinToString("   ·   ").ifBlank { null }
     }
     val details = mutableListOf<ReportEntry>()
-    for (event in records + notes) {
+    for (event in records + (if (includeSleep) sleeps else emptyList()) + notes) {
         val start = Instant.ofEpochMilli(event.start).atZone(zone)
         val end = Instant.ofEpochMilli(event.end).atZone(zone)
         val date = start.toLocalDate()
@@ -123,7 +125,7 @@ fun CarePeriod.report(mode: ReportDetail, profile: Profile?, selected: Set<Strin
         details.add(ReportEntry(date, span, event.kind, event.consult, description, event.note, answer))
     }
     return ConsultationReport(start, end, identity, byDay.map { DailyCare(it.key, it.value) },
-        records.size, mode, details, photos, growth)
+        records.size, mode, details, photos, growth, sleep)
 }
 
 internal fun ReportDetail.includes(care: Care) = this == ReportDetail.ALL ||

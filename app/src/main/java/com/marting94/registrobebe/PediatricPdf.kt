@@ -31,6 +31,7 @@ internal fun ConsultationReport.writePdf(out: OutputStream, photos: PhotoStore):
         try {
             writer.summary()
             writer.growth()
+            writer.sleep()
             writer.detail()
             writer.attachments(photos)
         } finally {
@@ -123,7 +124,7 @@ private class PediatricPdf(private val pdf: PdfDocument, private val report: Con
             y += 4f
         }
         if (report.recordCount == 0) {
-            if (report.entries.isEmpty() && report.growth.isEmpty()) {
+            if (report.entries.isEmpty() && report.growth.isEmpty() && report.sleep == null) {
                 paragraph("Fotos seleccionadas para la consulta · ${report.photos.size}", LEFT, ink)
             }
             return
@@ -133,7 +134,7 @@ private class PediatricPdf(private val pdf: PdfDocument, private val report: Con
         val coverage = if (report.dayCount == 1L) "1 día con registros"
             else "${report.days.size} de ${report.dayCount} días con registros"
         box(LEFT, y, WIDTH, 32f, green, 8f)
-        text(if (count == 1) "1 cuidado registrado" else "$count cuidados registrados",
+        text("Tomas, extracciones y pañales · $count",
             LEFT + 12f, y + 20.5f, 11f, Color.WHITE, true, 222f)
         text(coverage, RIGHT - 12f, y + 20.5f, 11f, Color.WHITE, false, 250f, true)
         y += 41f
@@ -248,6 +249,39 @@ private class PediatricPdf(private val pdf: PdfDocument, private val report: Con
             text(part, x, y + 11f, 11f, color)
             y += 16f
         }
+    }
+
+    fun sleep() {
+        val stats = report.sleep ?: return
+        if (y + 128f > BOTTOM) newPage()
+        heading("Sueño")
+        paragraph("Promedio por día con registro · ${elapsed(stats.average ?: 0)}     " +
+            "Tramo más largo · ${elapsed(stats.longest)}", LEFT, ink)
+        paragraph("Solo tramos finalizados. Las horas se reparten a medianoche. " +
+            "Se cuentan los despertares entre tramos de la misma noche.", LEFT, muted)
+        fun header() {
+            box(LEFT, y, WIDTH, 23f, green, 5f)
+            listOf("Fecha", "Total", "Siestas", "Noche", "Despertares").forEachIndexed { index, label ->
+                text(label, LEFT + 8f + 103f * index, y + 15f, 10f, Color.WHITE, true)
+            }
+            y += 23f
+        }
+        header()
+        stats.days.forEachIndexed { i, day ->
+            if (y + 24f > BOTTOM) {
+                newPage()
+                heading("Sueño (continuación)")
+                header()
+            }
+            if (i % 2 == 0) box(LEFT, y, WIDTH, 23f, pale)
+            fun duration(ms: Long) = if (ms == 0L) "—" else elapsed(ms)
+            listOf(day.date.format(reportDate), duration(day.total), duration(day.nap), duration(day.night),
+                day.wakes.toString()).forEachIndexed { col, label ->
+                text(label, LEFT + 8f + 103f * col, y + 15f, 10f, ink)
+            }
+            y += 23f
+        }
+        y += 15f
     }
 
     fun detail() {
