@@ -22,7 +22,7 @@ fun PageTitle(text: String) {
 }
 
 @Composable
-fun History(data: Journal, now: Long, model: JournalModel, consultation: () -> Unit) {
+fun History(data: Journal, now: Long, model: JournalModel, health: () -> Unit, consultation: () -> Unit) {
     val features = data.features
     val filters = remember(data) { data.historyFilters }
     var selected by rememberSaveable { mutableStateOf("Todos") }
@@ -46,6 +46,13 @@ fun History(data: Journal, now: Long, model: JournalModel, consultation: () -> U
                 }
             }
             if (filters.size > 1) Options(filters, filter) { selected = it }
+            if (filter == Kind.HEALTH.title && groups.isNotEmpty()) {
+                OutlinedButton(onClick = health, modifier = Modifier.fillMaxWidth()) {
+                    Symbol(Glyph.CHART, 18)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Ver evolución y cronología")
+                }
+            }
             Spacer(Modifier.height(12.dp))
         }
         if (filter == Kind.VACCINE.title && Feature.VACCINE !in features) {
@@ -84,20 +91,22 @@ fun History(data: Journal, now: Long, model: JournalModel, consultation: () -> U
 
 @Composable
 fun EventRow(event: Care, model: JournalModel, today: LocalDate? = null) {
-    val detail = event.vaccine?.description()?.ifBlank { "Aplicada" } ?: event.dose?.description() ?: buildList {
-        if (event.kind == Kind.BREAST) add(event.segments.map { it.side }.distinct().joinToString(" y "))
-        else add(event.detail)
-        event.ml?.let { add("$it ml") }
-        event.bankLabel()?.let { add(it) }
-        if (event.duration > 0) add(elapsed(event.duration))
-    }.joinToString(" · ")
+    val detail = event.health?.detail ?: event.vaccine?.description()?.ifBlank { "Aplicada" }
+        ?: event.dose?.description() ?: buildList {
+            if (event.kind == Kind.BREAST) add(event.segments.map { it.side }.distinct().joinToString(" y "))
+            else add(event.detail)
+            event.ml?.let { add("$it ml") }
+            event.bankLabel()?.let { add(it) }
+            if (event.duration > 0) add(elapsed(event.duration))
+        }.joinToString(" · ")
     Row(Modifier.fillMaxWidth().clickable { model.sheet = Sheet.Entry(event.kind, edit = event) }
         .padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         KindBadge(event.kind)
         Column(Modifier.weight(1f)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                Text(event.vaccine?.name ?: event.dose?.name ?: event.kind.title, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(event.health?.title ?: event.vaccine?.name ?: event.dose?.name ?: event.kind.title,
+                    fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 if (event.consult) {
                     Box(Modifier.semantics { contentDescription = "Consultar al pediatra" }) {
                         Symbol(Glyph.BOOKMARK, 18, MaterialTheme.colorScheme.primary)
@@ -115,8 +124,14 @@ fun EventRow(event: Care, model: JournalModel, today: LocalDate? = null) {
                     event.answer != null -> "Con respuesta"
                     else -> "Consultada"
                 } + if (event.photoIds.size > 1) " · ${event.photoIds.size} fotos" else "")
-            } else Hint(detail)
+            } else if (detail.isNotEmpty()) Hint(detail)
             if (today == null) {
+                event.health?.linkedId?.let { target ->
+                    val linked = remember(model.journal, target) {
+                        model.journal?.events?.find { it.id == target && it.healthTarget }
+                    }
+                    if (linked != null) Hint("Vínculo · ${linked.healthTargetLabel()}")
+                }
                 val extra = listOf(event.color, event.consistency, event.note).filter { it.isNotBlank() }
                 if (extra.isNotEmpty()) Hint(extra.joinToString(" · "))
                 event.answer?.let { Hint("Respuesta · ${it.text}") }

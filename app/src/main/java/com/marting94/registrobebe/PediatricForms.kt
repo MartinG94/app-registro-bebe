@@ -84,7 +84,7 @@ internal fun AnswerForm(event: Care, data: Journal, model: JournalModel) {
     var error by remember(text, at) { mutableStateOf<String?>(null) }
     Heading(if (saved == null) "Anotar respuesta" else "Editar respuesta")
     Hint("${event.kind.title} · ${event.recordStamp()}")
-    if (event.vaccine != null) Text(event.consultationDescription())
+    if (event.vaccine != null || event.health != null) Text(event.consultationDescription())
     if (event.note.isNotBlank()) Text(event.note)
     if (event.photoId != null) PhotoStrip(model.photos, event.photoIds)
     NoteField("¿Qué respondió el pediatra?", text) { text = it }

@@ -287,29 +287,38 @@ private class PediatricPdf(private val pdf: PdfDocument, private val report: Con
     fun detail() {
         val (pediatric, records) = report.entries.partition { it.kind.isPediatric }
         val (vaccines, rest) = records.partition { it.kind == Kind.VACCINE }
-        val (medication, cares) = rest.partition { it.kind == Kind.MEDICINE }
+        val (medication, others) = rest.partition { it.kind == Kind.MEDICINE }
+        val (health, cares) = others.partition { it.kind == Kind.HEALTH }
         section(if (report.mode == ReportDetail.MARKED) "Para consultar" else "Detalle de cuidados", cares)
         section("Medicamentos y suplementos", medication)
         section("Vacunas aplicadas", vaccines)
+        section(Kind.HEALTH.title, health)
         section("Preguntas y observaciones", pediatric)
     }
 
     private fun section(title: String, entries: List<ReportEntry>) {
         if (entries.isEmpty()) return
+        val measurements = entries.filter { it.temperature != null }
         fun startSection() {
             heading(title)
             box(LEFT, y, WIDTH, 1f, line)
             y += 9f
         }
-        if (y + 100f > BOTTOM) newPage()
+        val chartHeight = if (measurements.size >= 2) 114f else 0f
+        if (y + 100f + chartHeight > BOTTOM) newPage()
         startSection()
+        if (chartHeight > 0) {
+            temperaturePlot(measurements)
+            y += chartHeight
+        }
         entries.forEach { entry ->
             if (y + (if (entry.note.isBlank()) 48 else 64) > BOTTOM) {
                 newPage()
                 startSection()
             }
             val label = "${entry.date.format(reportDate)}   ·   ${entry.time}"
-            text(entry.kind.title, LEFT, y + 11f, 12f, green, true, 106f)
+            val title = if (entry.kind == Kind.HEALTH) "Control" else entry.kind.title
+            text(title, LEFT, y + 11f, 12f, green, true, 106f)
             text(label, 145f, y + 11f, 10.5f, muted, limit = 299f)
             if (!entry.kind.isPediatric && entry.marked && report.mode == ReportDetail.ALL) {
                 text("Para consultar", RIGHT, y + 11f, 10f, green, true, 95f, true)
@@ -323,6 +332,35 @@ private class PediatricPdf(private val pdf: PdfDocument, private val report: Con
             box(LEFT, y, WIDTH, 1f, line)
             y += 8f
         }
+    }
+
+    private fun temperaturePlot(entries: List<ReportEntry>) {
+        val scale = TemperatureScale(entries.map { checkNotNull(it.temperature) })
+        val left = LEFT + 56f
+        val top = y + 10f
+        val width = RIGHT - left - 8f
+        val height = 67f
+        for (i in 0..2) box(left, top + i * height / 2, width, 0.65f, line)
+        fun tick(value: Int, offset: Float) = text("${temperatureText(value)} °C", LEFT, top + offset + 3, 10f, green)
+        if (scale.min == scale.max) tick(scale.min, height / 2)
+        else {
+            tick(scale.max, 0f)
+            tick(scale.min, height)
+        }
+        fun px(i: Int) = left + scale.x(i) * width
+        fun py(i: Int) = top + scale.y(i) * height
+        val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = green
+            strokeWidth = 1.5f
+        }
+        entries.indices.forEach { i ->
+            if (i > 0) canvas.drawLine(px(i - 1), py(i - 1), px(i), py(i), stroke)
+            canvas.drawCircle(px(i), py(i), 2.7f, stroke)
+        }
+        fun stamp(entry: ReportEntry) = "${entry.date.format(reportDate)} · ${entry.time}"
+        text(stamp(entries.first()), left, top + height + 17, 10f, muted)
+        if (scale.duration > 0) text(stamp(entries.last()), RIGHT, top + height + 17, 10f, muted,
+            right = true, limit = width / 2)
     }
 
     fun attachments(store: PhotoStore) {

@@ -153,6 +153,7 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
                 Kind.DIAPER -> "Contenido"
                 Kind.SLEEP -> "Tipo de sueño"
                 Kind.MEDICINE -> error("Usar el formulario de medicación")
+                Kind.HEALTH -> error("Usar el formulario de temperatura y síntomas")
                 Kind.VACCINE -> error("Usar el formulario de vacunación")
                 Kind.OBSERVATION, Kind.QUESTION -> error("Usar el formulario de pediatría")
             })

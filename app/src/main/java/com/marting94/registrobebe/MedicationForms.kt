@@ -192,6 +192,7 @@ internal fun DoseForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
     var note by rememberSaveable { mutableStateOf(edit?.note.orEmpty()) }
     var consult by rememberSaveable { mutableStateOf(edit?.consult ?: false) }
     var delete by remember { mutableStateOf(false) }
+    val readings = remember(data.events, edit) { edit?.let { data.linkedReadings(it.id) }.orEmpty() }
     Heading(when {
         edit != null -> "Editar registro"
         skipped -> "Confirmar omisión"
@@ -225,6 +226,7 @@ internal fun DoseForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
     if (last != null) Hint("Última administración · ${last.start.doseTime(System.currentTimeMillis())} · ${last.dose!!.amount}")
     if (!skipped) Field("Dosis administrada y unidad", amount) { amount = it }
     else Hint("Esta dosis quedará como omitida. No se contará como administrada.")
+    LinkedReadings(readings, skipped)
     Moment(if (skipped) "Fecha y hora de la omisión" else "Fecha y hora real", at) { at = it }
     Field(if (skipped) "Motivo (opcional)" else "Nota (opcional)", note) { note = it }
     PhotoField(sheet, model)
@@ -251,16 +253,17 @@ internal fun DoseForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
             note = note.trim(), consult = consult, photoId = sheet.photoId)
         val error = data.doseError(event, slot, System.currentTimeMillis())
         if (error != null) model.error = error
-        else model.save(data.record(event), if (skipped) "Omisión registrada" else "Administración guardada")
+        else model.save(data.recordDose(event), if (skipped) "Omisión registrada" else "Administración guardada")
     }
     if (edit != null) {
         TextButton(onClick = { delete = true }, modifier = Modifier.fillMaxWidth()) {
             Text("Eliminar registro", color = MaterialTheme.colorScheme.error)
         }
         if (delete) Confirm("¿Eliminar este registro?",
-            "Se eliminará del historial junto con su foto y respuesta. Se volverán a calcular los avisos.",
+            "Se eliminará del historial junto con su foto y respuesta. Se volverán a calcular los avisos." +
+                unlinkNotice(readings),
             "Eliminar", { delete = false }) {
-            model.save(data.copy(events = data.events - edit), "Registro eliminado")
+            model.save(data.removeHealthTarget(edit), "Registro eliminado")
         }
     }
 }

@@ -41,6 +41,7 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
     var includeSleep by rememberSaveable { mutableStateOf(false) }
     var includeMedication by rememberSaveable { mutableStateOf(false) }
     var includeVaccines by rememberSaveable { mutableStateOf(false) }
+    var includeHealth by rememberSaveable { mutableStateOf(false) }
     var includePediatric by rememberSaveable { mutableStateOf(false) }
     var includeAnswers by rememberSaveable { mutableStateOf(false) }
     var selected by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
@@ -79,6 +80,7 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
                 includeSleep = false
                 includeMedication = false
                 includeVaccines = false
+                includeHealth = false
                 selected = emptyList()
                 prepare = true
             }
@@ -112,6 +114,7 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
                 includeSleep = false
                 includeMedication = false
                 includeVaccines = false
+                includeHealth = false
                 includePediatric = false
                 includeAnswers = false
                 selected = emptyList()
@@ -124,13 +127,17 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
         val hasSleep = period.sleepSummary.days.isNotEmpty()
         val hasMedication = period.medication.isNotEmpty()
         val hasVaccines = period.vaccinations.isNotEmpty()
-        val extraData = hasSleep || hasMedication || hasVaccines || period.pediatric.isNotEmpty() || data.vaccineCard.isNotEmpty()
+        val hasHealth = period.health.isNotEmpty()
+        val extraData = hasSleep || hasMedication || hasVaccines || hasHealth ||
+            period.pediatric.isNotEmpty() || data.vaccineCard.isNotEmpty()
         val canPreview = count > 0 || (includeGrowth && controls.isNotEmpty()) || (includeSleep && hasSleep) ||
             (includeMedication && hasMedication) || (includeVaccines && hasVaccines) ||
+            (includeHealth && hasHealth) ||
             (includePediatric && period.pediatric.isNotEmpty()) || selected.isNotEmpty()
         val hasAnswers = (includePediatric && period.pediatric.any { it.answer != null }) ||
             (includeMedication && period.medication.any { it.answer != null }) ||
             (includeVaccines && period.vaccinations.any { it.answer != null }) ||
+            (includeHealth && period.health.any { it.answer != null }) ||
             (includeSleep && period.sleeps.any { mode.includes(it) && it.answer != null }) ||
             period.records.any { mode.includes(it) && it.answer != null }
         val marked = period.records.count { it.consult } + if (includeSleep) period.sleeps.count { it.consult } else 0
@@ -156,6 +163,13 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
                         else if (controls.isNotEmpty()) "Podés preparar un informe solo de crecimiento."
                         else "Elegí otro período.",
                         fontSize = 14.sp, lineHeight = 19.sp)
+                }
+            }
+            if (hasHealth) {
+                ReportCheck("Incluir temperatura y síntomas", includeHealth,
+                    "Controles, notas y gráfico desde dos mediciones. Los vínculos solo aparecen si también incluís la dosis o vacuna.") {
+                    includeHealth = it
+                    includeAnswers = false
                 }
             }
             if (hasVaccines) {
@@ -257,7 +271,7 @@ fun ConsultationScreen(data: Journal, model: JournalModel, today: LocalDate,
                         withContext(Dispatchers.IO) {
                             val report = period.report(mode, profile, selected.toSet(), checks,
                                 includePediatric, includeAnswers && hasAnswers, includeSleep, includeMedication,
-                                includeVaccines, data.vaccineCard)
+                                includeVaccines, data.vaccineCard, includeHealth)
                             val result = model.reports.generate(report, model.photos)
                             Triple(result.first, result.second, report.filename)
                         }

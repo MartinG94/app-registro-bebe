@@ -20,7 +20,8 @@ internal fun Journal.consultations(pending: Boolean): List<Care> =
 enum class ReportDetail(val title: String) { MARKED("Marcados"), ALL("Todos"), NONE("Sin detalle") }
 
 data class ReportEntry(val date: LocalDate, val time: String, val kind: Kind, val marked: Boolean,
-                       val description: String, val note: String, val answer: String? = null)
+                       val description: String, val note: String, val answer: String? = null,
+                       val temperature: TemperatureSample? = null)
 
 data class ReportPhoto(val id: String, val title: String, val moment: String) {
     val caption get() = "$title   ·   $moment"
@@ -71,7 +72,7 @@ fun Journal.unmark(event: Care): Journal = updateConsultation(event.copy(consult
 
 internal fun Care.consultationDescription(separator: String = " · ", zone: ZoneId = ZoneId.systemDefault()) = vaccine?.let {
     listOf(it.name, it.description(separator)).filter(String::isNotBlank).joinToString(separator)
-} ?: dose?.let {
+} ?: health?.description(separator) ?: dose?.let {
     "$detail · ${it.name} · ${it.description(zone)}"
 } ?: buildList {
     if (kind == Kind.BREAST && segments.isNotEmpty()) {
@@ -84,7 +85,7 @@ internal fun Care.consultationDescription(separator: String = " · ", zone: Zone
 }.joinToString(separator)
 
 internal fun CarePeriod.photoOptions(card: List<String> = emptyList()): List<ReportPhoto> =
-    (records + pediatric + sleeps + medication + vaccinations).filter { it.photoId != null }.sortedByDescending { it.start }.flatMap { event ->
+    (records + pediatric + sleeps + medication + vaccinations + health).filter { it.photoId != null }.sortedByDescending { it.start }.flatMap { event ->
         val start = Instant.ofEpochMilli(event.start).atZone(zone)
         val ids = event.photoIds
         ids.mapIndexed { index, id ->
@@ -98,27 +99,30 @@ fun CarePeriod.report(mode: ReportDetail, profile: Profile?, selected: Set<Strin
                       checks: List<GrowthCheck> = emptyList(), includePediatric: Boolean = false,
                       includeAnswers: Boolean = false, includeSleep: Boolean = false,
                       includeMedication: Boolean = false, includeVaccines: Boolean = false,
-                      vaccineCard: List<String> = emptyList()): ConsultationReport {
+                      vaccineCard: List<String> = emptyList(), includeHealth: Boolean = false): ConsultationReport {
     val growth = growthRows(checks)
     val notes = if (includePediatric) pediatric else emptyList()
     val photos = photoOptions(vaccineCard).filter { it.id in selected }
     val sleep = sleepSummary.takeIf { includeSleep && it.days.isNotEmpty() }
     val doses = if (includeMedication) medication else emptyList()
     val vaccines = if (includeVaccines) vaccinations else emptyList()
+    val controls = if (includeHealth) health else emptyList()
+    // A link must not reveal a medication or vaccination excluded from this report.
+    val targets = (doses + vaccines).filter { it.healthTarget }.associateBy { it.id }
     require(records.isNotEmpty() || growth.isNotEmpty() || notes.isNotEmpty() || photos.isNotEmpty() ||
-        sleep != null || doses.isNotEmpty() || vaccines.isNotEmpty())
+        sleep != null || doses.isNotEmpty() || vaccines.isNotEmpty() || controls.isNotEmpty())
     val identity = profile?.let {
         listOfNotNull(it.name.trim().takeIf(String::isNotEmpty), it.birth.takeIf(String::isNotEmpty)?.let { birth ->
             "Nacimiento " + LocalDate.parse(birth).format(reportDate)
         }).joinToString("   ·   ").ifBlank { null }
     }
     val details = mutableListOf<ReportEntry>()
-    for (event in records + (if (includeSleep) sleeps else emptyList()) + notes + doses + vaccines) {
+    val careDetails = (records + (if (includeSleep) sleeps else emptyList())).filter { mode.includes(it) }
+    for (event in careDetails + notes + doses + vaccines + controls) {
         val start = Instant.ofEpochMilli(event.start).atZone(zone)
         val end = Instant.ofEpochMilli(event.end).atZone(zone)
         val date = event.recordDate(zone)
         val time = start.format(clock)
-        if (!event.kind.isPediatric && event.kind != Kind.MEDICINE && event.kind != Kind.VACCINE && !mode.includes(event)) continue
         val span = when {
             event.vaccine != null -> "Aplicada"
             event.end == event.start -> time
@@ -134,7 +138,9 @@ fun CarePeriod.report(mode: ReportDetail, profile: Profile?, selected: Set<Strin
             val count = event.photoIds.count { it in selected }
             if (count > 0) add(if (count == 1) "1 foto adjunta" else "$count fotos adjuntas")
         }.joinToString(" · ")
-        details.add(ReportEntry(date, span, event.kind, event.consult, description, event.note, answer))
+        val linked = event.health?.linkedId?.let(targets::get)
+        val detail = if (linked == null) description else "$description\nVínculo · ${linked.healthTargetLabel(zone)}"
+        details.add(ReportEntry(date, span, event.kind, event.consult, detail, event.note, answer, event.temperatureSample()))
     }
     return ConsultationReport(start, end, identity, byDay.map { DailyCare(it.key, it.value) },
         records.size, mode, details, photos, growth, sleep)

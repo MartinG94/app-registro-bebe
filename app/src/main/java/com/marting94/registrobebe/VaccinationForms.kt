@@ -40,6 +40,7 @@ internal fun VaccineAlbumForm(sheet: Sheet.Entry, data: Journal, model: JournalM
 internal fun VaccineForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
     val edit = sheet.edit
     val vaccine = edit?.vaccine
+    val linked = remember(data.events, edit) { edit?.let { data.linkedReadings(it.id) }.orEmpty() }
     val plan = sheet.vaccinePlan
     var name by rememberSaveable { mutableStateOf(vaccine?.name ?: plan?.name.orEmpty()) }
     var dose by rememberSaveable { mutableStateOf(vaccine?.dose ?: plan?.dose.orEmpty()) }
@@ -66,6 +67,7 @@ internal fun VaccineForm(sheet: Sheet.Entry, data: Journal, model: JournalModel)
     NoteField("Nota (opcional)", note) { note = it }
     Hint("Fotos de esta dosis")
     PhotoField(sheet, model)
+    LinkedReadings(linked)
     edit?.answer?.let { AnswerText(it) }
     if (Feature.CONSULTATION in data.features || edit?.consult == true) {
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(consult, role = Role.Checkbox) { consult = it },
@@ -104,10 +106,11 @@ internal fun VaccineForm(sheet: Sheet.Entry, data: Journal, model: JournalModel)
             Text("Eliminar aplicación", color = MaterialTheme.colorScheme.error)
         }
         if (deleting) Confirm("¿Eliminar esta aplicación?",
-            "Se quitarán el registro, sus fotos y cualquier respuesta del pediatra. El álbum del carnet se conservará.",
+            "Se quitarán el registro, sus fotos y cualquier respuesta del pediatra. El álbum del carnet se conservará." +
+                unlinkNotice(linked),
             "Eliminar", { deleting = false }) {
             deleting = false
-            model.save(data.copy(events = data.events - edit), "Aplicación eliminada")
+            model.save(data.removeHealthTarget(edit), "Aplicación eliminada")
         }
     }
 }

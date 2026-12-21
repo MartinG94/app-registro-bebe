@@ -3,7 +3,7 @@ package com.marting94.registrobebe
 import kotlinx.serialization.Serializable
 
 enum class Feature {
-    BREAST, BOTTLE, PUMP, DIAPER, SLEEP, MEDICINE, VACCINE, GROWTH,
+    BREAST, BOTTLE, PUMP, DIAPER, SLEEP, HEALTH, MEDICINE, VACCINE, GROWTH,
     PLAN, HANDS_FREE, MILK_BANK, CONSULTATION, REPORT, RECENT, CALENDAR, STATISTICS
 }
 
@@ -17,6 +17,7 @@ data class Features(val hidden: Set<Feature> = emptySet()) {
         Kind.PUMP -> Feature.PUMP in this
         Kind.DIAPER -> Feature.DIAPER in this
         Kind.SLEEP -> Feature.SLEEP in this
+        Kind.HEALTH -> Feature.HEALTH in this
         Kind.MEDICINE -> Feature.MEDICINE in this
         Kind.VACCINE -> Feature.VACCINE in this
         Kind.QUESTION, Kind.OBSERVATION -> Feature.CONSULTATION in this

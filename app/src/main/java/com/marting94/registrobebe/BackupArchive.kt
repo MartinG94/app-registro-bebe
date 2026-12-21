@@ -22,7 +22,7 @@ private const val MAX_ROW_BYTES = 1024 * 1024
 private const val MAX_JSON_BYTES = 48 * 1024 * 1024
 private const val MAX_EVENTS = 100_000
 private const val MAGIC = 0x5242424B // RBBK
-private const val VERSION = 8
+private const val VERSION = 9
 private const val TAG_BYTES = 16
 private val backupJson = Json { encodeDefaults = true }
 
@@ -115,6 +115,7 @@ internal fun Journal.writeBackup(
     require(sleepError(createdAt) == null)
     require(medicineError(createdAt) == null)
     require(vaccineError(createdAt) == null)
+    require(healthError(createdAt) == null)
     // Only the snapshot is paused. Resuming after a transfer must not count the intervening hours.
     val settings = copy(events = emptyList(), timer = timer?.pause(createdAt), sleep = sleep?.snapshot(createdAt))
     settings.checkSettings()
@@ -184,6 +185,7 @@ internal fun readBackup(input: InputStream, password: CharArray, stage: (String,
     if (version < 7) require(index.settings.features == Features())
     if (version < 8) require(index.settings.vaccineCard.isEmpty() && index.settings.vaccinePlans.isEmpty() &&
         Feature.VACCINE in index.settings.features)
+    if (version < 9) require(Feature.HEALTH in index.settings.features)
     checks.photos(index.settings.vaccineCard)
     val card = index.settings.vaccineCard.map { id -> stage(id, read(MAX_PHOTO_BYTES)) }
     val records = List(index.count) {
@@ -193,6 +195,7 @@ internal fun readBackup(input: InputStream, password: CharArray, stage: (String,
         if (version < 5) require(event.kind != Kind.SLEEP)
         if (version < 6) require(event.kind != Kind.MEDICINE)
         if (version < 8) require(event.kind != Kind.VACCINE)
+        if (version < 9) require(event.kind != Kind.HEALTH)
         event.withPhotos(event.photoIds.map { id -> stage(id, read(MAX_PHOTO_BYTES)) })
     }
     require(source.read() == -1)
@@ -201,6 +204,7 @@ internal fun readBackup(input: InputStream, password: CharArray, stage: (String,
     require(journal.sleepError(index.createdAt) == null)
     require(journal.medicineError(index.createdAt) == null)
     require(journal.vaccineError(index.createdAt) == null)
+    require(journal.healthError(index.createdAt) == null)
     journal.plan()
     return BackupContent(index.createdAt, journal)
 }

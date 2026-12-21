@@ -30,6 +30,7 @@ La pregunta principal al abrir la app es «¿Cuándo terminó de comer y cuándo
 | F17 · Medicación | Anotar medicamentos y suplementos puntuales o programados. Elegir horarios diarios o intervalos desde la hora prevista o real. Confirmar cada registro y poder posponer el aviso diez minutos. |
 | F18 · Personalización | Elegir desde Ajustes qué funciones mostrar. Todas comienzan seleccionadas. Conservar los datos consultables y poder responder los avisos aunque el acceso esté oculto. |
 | F19 · Vacunación | Registrar aplicaciones y próximas fechas, elegir un aviso por fecha, adjuntar varias fotos por dosis y guardar el carnet en un álbum independiente. Consultar el calendario nacional argentino como referencia. |
+| F20 · Temperatura y síntomas | Registrar temperatura, síntomas o ambos, con nota y varias fotos opcionales. Consultar la evolución junto a vacunas y medicación. Vincular manualmente cada control a una dosis o vacuna. Sin recordatorios de control. |
 
 La ficha es una referencia personal para organizar horarios. El original y sus datos identificatorios quedan fuera del repositorio. Las metas impresas y los consejos clínicos no se convierten en diagnósticos, límites ni alertas de salud.
 
@@ -41,6 +42,7 @@ La ficha es una referencia personal para organizar horarios. El original y sus d
 | Registrar **Pecho** | Elegir izquierdo o derecho. Iniciar, pausar, reanudar, cambiar de lado y finalizar. Recuperar el cronómetro al volver. También se puede cargar a mano, con un cambio de lado. |
 | Registrar **Sueño** | Iniciar y cerrar cada tramo desde Hoy, corregir horarios o cargar manualmente. Ver la rutina junto a tomas y pañales, la noche completa y el resumen de 7, 15 o 30 días. |
 | Abrir **Vacunación** | Registrar una aplicación, programar una dosis con aviso opcional, corregir o cancelar una fecha y consultar el historial, el álbum y la guía argentina sin conexión. |
+| Registrar **Temperatura y síntomas** | Cargar un control desde Hoy, corregirlo, consultar la cronología y explorar el gráfico por período. Elegir si se comparte en el informe pediátrico. |
 | Abrir **Medicamentos y suplementos** | Cargar un tratamiento con fechas, frecuencia y avisos opcionales. Confirmar administraciones y omisiones, registrar dosis puntuales, adjuntar una foto y revisar el historial. |
 | Usar **Manos libres** desde Hoy | Iniciar el cronómetro eligiendo el lado o retomar la toma en curso. Los controles tienen nombres pronunciables y se pueden activar al tacto o con Acceso por voz. |
 | Registrar **Mamadera** | Elegir leche materna o fórmula, ingresar los ml tomados y confirmar inicio y fin. Si también hubo pecho, guardar dos tomas. |
@@ -106,7 +108,7 @@ Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se
 | RN-09 | Crear, corregir, borrar, consultar y calcular funcionan sin conexión. La propagación entre dispositivos se difiere a la etapa web. | F2, F5 |
 | RN-10 | Los avisos son opcionales. Se solicita permiso al activarlos. Las acciones simultáneas comparten aviso y el plan se actualiza con los cambios. | F5 |
 | RN-11 | El calendario marca cada día con un cuidado iniciado, tiempo de sueño guardado, un control de crecimiento, una pregunta o una observación. Las omisiones, los turnos pendientes y los cronómetros sin finalizar no cuentan. Corregir o eliminar registros actualiza las marcas. | F6, F12, F14, F16 |
-| RN-12 | Cada cuidado admite una foto opcional. Las observaciones y vacunas aplicadas admiten varias. Cancelar la captura o descartar la edición conserva las fotos anteriores. Solo después de guardar se eliminan las copias privadas que dejaron de usarse. El original de la galería se conserva. | F6, F14, F19 |
+| RN-12 | Cada cuidado admite una foto opcional. Las observaciones, controles de temperatura y síntomas y vacunas aplicadas admiten varias. Cancelar la captura o descartar la edición conserva las fotos anteriores. Solo después de guardar se eliminan las copias privadas que dejaron de usarse. El original de la galería se conserva. | F6, F14, F19, F20 |
 | RN-13 | El widget comparte los horarios y el cronómetro con Hoy y funciona sin permiso de notificaciones. Los accesos abren formularios sin guardar eventos ni reemplazar un borrador abierto. Quedan fuera del widget los nombres, fotos y notas. | F7 |
 | RN-14 | Posponer cambia solo el aviso. Se conserva la ventana original y se comprueba que todavía corresponda al mismo turno. Al completar u omitir una de dos acciones, el aviso pospuesto conserva solo la pendiente. Corregir la ventana o desactivar avisos invalida el anterior. | F7, derivada de RN-04 y RN-10 |
 | RN-15 | Las estadísticas agrupan los eventos guardados por fecha local de inicio. La primera ventana termina hoy y la anterior termina el día previo a su comienzo. Ambas incluyen la misma cantidad de fechas. Una corrección o baja recalcula los resultados. | F8, RN-11 |
@@ -165,6 +167,11 @@ Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se
 | RN-68 | El aviso opcional tiene un solo día y hora local futuros. Puede abrir la fecha o la confirmación, incluso con el acceso oculto. Los avisos anteriores quedan sin efecto al modificar la fecha, eliminarla o confirmar la aplicación. Al restaurar solo se reprograman avisos futuros. | F18, F19 |
 | RN-69 | El álbum del carnet es independiente de las dosis. El diario conserva el acceso al álbum y a las fechas si se oculta la función. El PDF incluye las aplicaciones del período solo a pedido. Cada foto y la inclusión de respuestas se eligen aparte. | F9, F18, F19 |
 | RN-70 | El resumen argentino indica su edición y permite abrir el sitio oficial. Es una referencia general, sin cálculo de esquema individual, avisos automáticos ni certificación de las aplicaciones. | F19 |
+| RN-71 | Un control requiere fecha y hora reales hasta el momento actual y al menos una temperatura o síntoma. Los síntomas pueden elegirse o escribirse. La nota, las fotos y la marca para consultar son opcionales. | F20 |
+| RN-72 | La temperatura en °C admite dos cifras enteras y hasta dos decimales, con coma o punto. Se guarda en centésimas. El lugar de medición solo se guarda si hay temperatura. La app no evalúa los valores ni genera alertas. | F20 |
+| RN-73 | El gráfico ubica las mediciones según la hora real. Los controles sin temperatura solo aparecen en la cronología. Los períodos se cuentan en días locales, incluido hoy. La persona puede mostrar las dosis administradas y vacunas aplicadas, sin asignar una hora inventada a las vacunas. | F20 |
+| RN-74 | Un control admite un vínculo manual con una administración o vacuna aplicada. Un mismo registro puede vincularse desde varios controles. Una corrección se refleja por identificador. Eliminar el destino o cambiar una dosis a omitida quita los vínculos en la misma transacción y conserva los controles. El vínculo no atribuye una causa. | F17, F19, F20 |
+| RN-75 | Los controles quedan fuera del plan y los totales de alimentación, sueño y pañales. Al ocultar la función se mantiene la consulta del historial desde Diario. El PDF requiere selección expresa. Solo muestra un vínculo si ambos registros están incluidos en el período y se eligieron ambas secciones. Las fotos y respuestas se eligen aparte. | F9, F18, F20 |
 
 **Ejemplo.** Una toma de las 08:00 termina a las 08:25. La ventana siguiente es 10:55–11:25 e incluye la extracción de media mañana. Si se pospone el aviso a las 10:55, se programa de nuevo para las 11:05 y la ventana sigue siendo 10:55–11:25. Si se corrige el fin a las 08:50, ambas acciones pasan a 11:20–11:50. Si se omite la extracción, la toma sigue pendiente. Si el fin real es a las 00:10, la próxima ventana cae a las 02:40–03:10 del mismo día.
 
@@ -220,7 +227,7 @@ La app genera un archivo cifrado temporal en su caché privada y lo entrega al d
 
 Al restaurar, cada foto recibe un identificador nuevo para que pueda coexistir con las fotos anteriores. La app comprueba el archivo y solicita confirmación. Una transacción de SQLite reemplaza los registros y verifica que puedan volver a leerse antes de confirmar los cambios. Una vez confirmados, se eliminan las fotos que quedaron sin referencias. Si la app se interrumpe, en el próximo inicio se conservan las fotos asociadas al diario persistido.
 
-La app escribe archivos `.rbb` de versión 8 y lee las versiones 1 a 8. La versión 2 incorpora el banco de leche. La versión 3 agrega los controles y la tabla elegida. La versión 4 guarda preguntas, observaciones, respuestas y varias fotos por observación. La versión 5 agrega los tramos de sueño, el cronómetro pendiente y la preferencia del aviso. La versión 6 incluye tratamientos, avisos y registros de medicamentos y suplementos. La versión 7 conserva la selección de funciones del perfil. La versión 8 agrega aplicaciones, fechas previstas, avisos y fotos de vacunación. Al restaurar una copia anterior a la 8, Vacunación queda visible y vacía.
+La app escribe archivos `.rbb` de versión 9 y lee las versiones 1 a 9. La versión 2 incorpora el banco de leche. La versión 3 agrega los controles y la tabla elegida. La versión 4 guarda preguntas, observaciones, respuestas y varias fotos por observación. La versión 5 agrega los tramos de sueño, el cronómetro pendiente y la preferencia del aviso. La versión 6 incluye tratamientos, avisos y registros de medicamentos y suplementos. La versión 7 conserva la selección de funciones del perfil. La versión 8 agrega aplicaciones, fechas previstas, avisos y fotos de vacunación. La versión 9 agrega los controles de temperatura y síntomas con fotos y vínculos. La restauración comprueba los vínculos después de leer todos los eventos. Las funciones ausentes en una versión anterior se muestran vacías y se mantienen las preferencias guardadas.
 
 Todas las versiones usan una cabecera `RBBK`, versión, sal aleatoria de 16 bytes y un prefijo aleatorio de 8 bytes. La clave de 256 bits se deriva con PBKDF2-HMAC-SHA256 y 600 000 iteraciones. Cada bloque se cifra con AES-GCM, etiqueta de 128 bits, cabecera autenticada y un valor único formado por el prefijo y un contador de 32 bits que comienza en cero. Se escribe el tamaño de cada bloque cifrado en 4 bytes. Los enteros se escriben en orden de mayor a menor peso.
 
@@ -259,6 +266,7 @@ Un **esquema** define el intervalo y la secuencia de referencia. Un **turno** es
 | Tratamiento | Indicación transcrita, frecuencia, vigencia y preferencia de avisos. | F17 |
 | RegistroDeMedicacion | Administración u omisión confirmada, vinculada a un horario o independiente si fue puntual. | F17 |
 | VacunaAplicada | Nombre y fecha del carnet con dosis, lote, lugar, nota y fotos opcionales. | F19 |
+| ControlDeSalud | Fecha y hora, temperatura con lugar de medición opcional, síntomas, nota, fotos y posible vínculo con una dosis administrada o vacuna aplicada. | F20 |
 | VacunaProgramada | Fecha prevista, vacuna, dosis, lugar y nota. Puede incluir un aviso local único. | F19 |
 | CarnetDeVacunacion | Colección ordenada de fotos independiente de las aplicaciones. | F19 |
 
@@ -390,6 +398,8 @@ classDiagram
     EventoDeCuidado <|-- TramoDeSueno
     EventoDeCuidado <|-- RegistroDeMedicacion
     EventoDeCuidado <|-- VacunaAplicada
+    EventoDeCuidado <|-- ControlDeSalud
+    ControlDeSalud "0..*" --> "0..1" EventoDeCuidado : vincula una administración o vacuna
     Bebe "1" *-- "0..*" VacunaProgramada
     VacunaProgramada "1" *-- "0..1" AvisoDeVacuna
     Bebe "1" *-- "1" CarnetDeVacunacion

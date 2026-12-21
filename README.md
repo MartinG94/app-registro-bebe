@@ -1,6 +1,6 @@
 # Registro Bebé
 
-Diario para Android que funciona sin conexión en un solo celular. Permite registrar pecho, mamadera, extracción, pañal, sueño, medicación, suplementos y vacunas. La próxima ventana de toma se calcula desde el último fin real.
+Diario para Android que funciona sin conexión en un solo celular. Permite registrar pecho, mamadera, extracción, pañal, sueño, temperatura, síntomas, medicación, suplementos y vacunas. La próxima ventana de toma se calcula desde el último fin real.
 
 **[Descargar la última APK](https://github.com/MartinG94/app-registro-bebe/releases/latest/download/RegistroBebe.apk)** · [Ver versiones](https://github.com/MartinG94/app-registro-bebe/releases) · [Alcance y dominio](docs/alcance-y-dominio.md)
 
@@ -40,6 +40,18 @@ Entrá en **Hoy → Perfil y ajustes → Personalizar funciones**. Todas las opc
 - **Los avisos programados siguen activos.** Podés responder desde la notificación y terminar los cronómetros en curso. Para cambiar un aviso de medicación, volvé a mostrar la función y editá el tratamiento.
 - **Manos libres** requiere **Pecho**. El **Plan** necesita **Pecho** o **Mamadera**. Si ocultás **Estadísticas**, el acceso a **Peso y crecimiento** pasa a **Hoy**.
 - Las copias guardan todo el diario y la selección de funciones. Al importar una copia anterior a esta opción se muestran todos los accesos.
+
+### Temperatura y síntomas
+
+En **Hoy**, tocá **+** junto a **Temperatura y síntomas** para registrar un control. Revisá la fecha y la hora. Podés anotar solo la temperatura, solo los síntomas o ambos.
+
+- Para la temperatura en °C usá coma o punto y hasta dos decimales, por ejemplo `37,2`. Podés indicar dónde la mediste.
+- Marcá uno o varios síntomas o escribí otros. Podés agregar una nota, varias fotos y una marca para consultar al pediatra.
+- **Vincular dosis o vacuna** permite elegir una administración o una vacuna aplicada por nombre o fecha. Si la eliminás o la dosis se corrige a omitida, el control se conserva sin ese vínculo.
+- Tocá la tarjeta de **Temperatura y síntomas** para ver la evolución. Elegí **Hoy**, **7 días**, **30 días** o **Todo**. Con dos mediciones aparece el gráfico. Tocá un punto para consultar su valor, fecha, hora y lugar de medición. La cronología muestra también los síntomas sin temperatura y permite mostrar u ocultar medicación y vacunas.
+- En **Diario → Temperatura y síntomas** podés consultar y corregir registros aunque ocultes el acceso en Ajustes. En el PDF, **Incluir temperatura y síntomas** agrega los controles del período, sus notas y el gráfico cuando hay dos o más mediciones. Un vínculo aparece si también incluís el registro relacionado del período. Las fotos y respuestas se eligen aparte.
+
+Los controles se guardan en las copias de seguridad. La app no programa avisos de temperatura, interpreta valores ni determina la causa de los síntomas.
 
 ### Vacunación
 
@@ -169,7 +181,7 @@ En **Perfil y ajustes**, activá **Avisos de tomas y extracciones**, concedé el
 
 Al registrar un pañal u otro cuidado, elegí **Sacar foto** o **Galería** y guardá el registro. Podés agregar una foto después, incluso a una toma ya cronometrada. El ícono de imagen identifica los registros con foto. Abrí el registro y tocá la imagen para ampliarla.
 
-Cada toma, extracción, pañal, tramo de sueño o registro de medicación admite una foto. Las observaciones y las vacunas aplicadas admiten varias. Podés quitarlas por separado y guardar los cambios. La app guarda una copia local privada sin los metadatos originales. Reemplazarla, quitarla o borrar el registro elimina esa copia. Si elegiste una imagen de la galería, el original queda intacto.
+Cada toma, extracción, pañal, tramo de sueño o registro de medicación admite una foto. Las observaciones, los controles de temperatura y síntomas y las vacunas aplicadas admiten varias. Podés quitarlas por separado y guardar los cambios. La app guarda una copia local privada sin los metadatos originales. Reemplazarla, quitarla o borrar el registro elimina esa copia. Si elegiste una imagen de la galería, el original queda intacto.
 
 ## Abrir en Android Studio
 

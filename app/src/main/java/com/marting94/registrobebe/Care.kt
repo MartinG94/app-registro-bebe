@@ -13,6 +13,7 @@ enum class Kind(val title: String, val options: List<String>) {
     PUMP("Extracción", listOf("Izquierdo", "Derecho", "Ambos")),
     DIAPER("Pañal", listOf("Pis", "Caca", "Ambos")),
     SLEEP("Sueño", listOf(NAP, NIGHT)),
+    HEALTH("Temperatura y síntomas", emptyList()),
     MEDICINE("Medicación", listOf("Medicamento", "Suplemento")),
     VACCINE("Vacunación", emptyList()),
     OBSERVATION("Observación", emptyList()),
@@ -21,7 +22,7 @@ enum class Kind(val title: String, val options: List<String>) {
     val isFeed get() = this == BREAST || this == BOTTLE
     val hasVolume get() = this == BOTTLE || this == PUMP
     val isPediatric get() = this == OBSERVATION || this == QUESTION
-    val multiplePhotos get() = this == OBSERVATION || this == VACCINE
+    val multiplePhotos get() = this == OBSERVATION || this == VACCINE || this == HEALTH
 }
 
 const val MINUTE = 60_000L
@@ -73,7 +74,8 @@ data class Care(
     val additionalPhotos: List<String> = emptyList(),
     val answer: PediatricAnswer? = null,
     val dose: Dose? = null,
-    val vaccine: Vaccination? = null
+    val vaccine: Vaccination? = null,
+    val health: HealthReading? = null
 ) {
     // The first photo keeps its original key so existing diary rows need no migration.
     val photoIds get() = listOfNotNull(photoId) + additionalPhotos
@@ -85,6 +87,11 @@ data class Care(
     fun error(now: Long): String? = when {
         end < start -> "El fin debe ser igual o posterior al inicio."
         end > now -> "Elegí una hora real que ya haya pasado."
+        (kind == Kind.HEALTH) != (health != null) -> "Revisá el registro de temperatura y síntomas."
+        health != null && (start < 0 || end != start || detail.isNotEmpty() ||
+            slot != null || plannedFrom != null || plannedTo != null || ml != null || segments.isNotEmpty() ||
+            milkStorage != null || milkUsed.isNotEmpty() || color.isNotEmpty() || consistency.isNotEmpty()) ->
+            "Revisá los datos del control."
         (kind == Kind.VACCINE) != (vaccine != null) -> "Revisá el registro de vacunación."
         vaccine != null && (!vaccine.valid(start) || end != start || detail.isNotEmpty() ||
             slot != null || plannedFrom != null || plannedTo != null || ml != null || segments.isNotEmpty() ||
@@ -107,6 +114,7 @@ data class Care(
         kind == Kind.OBSERVATION && note.isBlank() && photoId == null -> "Escribí una nota o agregá una foto."
         kind == Kind.QUESTION && note.isBlank() -> "Escribí la pregunta para el pediatra."
         kind == Kind.QUESTION && photoId != null -> "Para adjuntar una foto, creá una observación."
+        health != null -> health.error()
         kind.options.isNotEmpty() && detail !in kind.options -> "Elegí una de las opciones para continuar."
         kind == Kind.BOTTLE && (ml == null || ml <= 0) -> "Ingresá la cantidad de leche en ml, mayor que cero."
         kind == Kind.PUMP && (ml == null || ml < 0) -> "Ingresá el volumen total extraído en ml."
