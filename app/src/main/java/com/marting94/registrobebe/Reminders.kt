@@ -54,6 +54,7 @@ internal fun Context.refreshCare(journal: Journal, trigger: Intent? = null): Str
     val alarms = runCatching { scheduleReminders(journal, plan, trigger) }
     val medication = runCatching { scheduleMedication(journal, trigger) }
     val vaccines = runCatching { scheduleVaccines(journal) }
+    val agenda = runCatching { scheduleAppointments(journal) }
     val sleep = runCatching { updateSleepNotice(journal) }
     val backup = runCatching { scheduleBackupReminder(journal.profile.backupDays) }
     val widgets = runCatching { updateCareWidgets(journal, plan) }
@@ -63,6 +64,7 @@ internal fun Context.refreshCare(journal: Journal, trigger: Intent? = null): Str
         alarms.isFailure -> "No se pudo programar el aviso. Tu diario se conservó."
         medication.isFailure -> "No se pudieron actualizar los avisos de medicación. Revisá los tratamientos."
         vaccines.isFailure -> "No se pudieron actualizar los avisos de vacunación. Revisá las fechas."
+        agenda.isFailure -> "No se pudieron actualizar los avisos de la agenda médica."
         sleep.isFailure -> "No se pudo actualizar el aviso de sueño."
         backup.isFailure -> "No se pudo programar el recordatorio de copia."
         widgets.isFailure -> "No se pudo actualizar el widget. Tu diario se conservó."
@@ -102,7 +104,7 @@ private fun Context.updateSleepNotice(journal: Journal) {
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            ALARM, BACKUP_ALARM, SNOOZE, MEDICATION_ALARM, POSTPONE_DOSE, VACCINE_ALARM,
+            ALARM, BACKUP_ALARM, SNOOZE, MEDICATION_ALARM, POSTPONE_DOSE, VACCINE_ALARM, AGENDA_ALARM,
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_TIME_CHANGED,
             Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_MY_PACKAGE_REPLACED -> refreshAsync(context, intent)
         }
@@ -112,6 +114,7 @@ class ReminderReceiver : BroadcastReceiver() {
 internal fun Context.clearPreviousReminders() {
     clearMedicationAlerts()
     clearVaccineAlerts()
+    clearAppointmentAlerts()
     getSharedPreferences("avisos", Context.MODE_PRIVATE).edit { clear() }
     getSystemService(NotificationManager::class.java).cancel(NOTICE_ID)
 }

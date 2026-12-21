@@ -31,6 +31,7 @@ La pregunta principal al abrir la app es «¿Cuándo terminó de comer y cuándo
 | F18 · Personalización | Elegir desde Ajustes qué funciones mostrar. Todas comienzan seleccionadas. Conservar los datos consultables y poder responder los avisos aunque el acceso esté oculto. |
 | F19 · Vacunación | Registrar aplicaciones y próximas fechas, elegir un aviso por fecha, adjuntar varias fotos por dosis y guardar el carnet en un álbum independiente. Consultar el calendario nacional argentino como referencia. |
 | F20 · Temperatura y síntomas | Registrar temperatura, síntomas o ambos, con nota y varias fotos opcionales. Consultar la evolución junto a vacunas y medicación. Vincular manualmente cada control a una dosis o vacuna. Sin recordatorios de control. |
+| F21 · Agenda médica | Registrar consultas y estudios, reutilizar profesionales, elegir un único aviso y preparar cada turno con pendientes de pediatría. Guardar respuestas, indicaciones, órdenes y resultados con notas, fotos y PDF. |
 
 La ficha es una referencia personal para organizar horarios. El original y sus datos identificatorios quedan fuera del repositorio. Las metas impresas y los consejos clínicos no se convierten en diagnósticos, límites ni alertas de salud.
 
@@ -54,6 +55,7 @@ La ficha es una referencia personal para organizar horarios. El original y sus d
 | Consultar **Calendario** | Recorrer los meses, identificar los días con registros y seleccionar una fecha para ver, corregir o eliminar sus eventos. |
 | Consultar **Datos** | Elegir un período y un indicador, recorrer el gráfico diario, abrir el calendario en el día elegido y comparar dos períodos de la misma duración. |
 | Preparar la **Consulta** | Entrar por Hoy o Diario. Registrar una pregunta u observación independiente, o marcar un cuidado al crearlo o editarlo. Revisar pendientes, guardar una respuesta y volver a consultarla desde el historial. |
+| Organizar un **turno médico** | Desde Hoy o Calendario, elegir tipo, motivo, día y hora. Seleccionar profesional, lugar y aviso si corresponde. Vincular pendientes, guardar órdenes, respuestas y resultados. Reprogramar, confirmar la realización o cancelar. |
 | Generar un **informe PDF** | Entrar desde Consulta o Datos. Elegir fechas, detalle, perfil y fotos. Revisar las páginas, ampliarlas y guardar o compartir el archivo desde Android. |
 | Adjuntar una foto | Tomar una foto con la cámara o elegir una de la galería. Verla ampliada, cambiarla o quitarla al editar. Se puede guardar el cuidado sin foto. |
 | Consultar el **Plan** | Elegir pecho o mamadera por turno, registrar una acción, marcarla como omitida o consultar las próximas ventanas. La extracción tiene su propio estado. |
@@ -172,6 +174,12 @@ Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se
 | RN-73 | El gráfico ubica las mediciones según la hora real. Los controles sin temperatura solo aparecen en la cronología. Los períodos se cuentan en días locales, incluido hoy. La persona puede mostrar las dosis administradas y vacunas aplicadas, sin asignar una hora inventada a las vacunas. | F20 |
 | RN-74 | Un control admite un vínculo manual con una administración o vacuna aplicada. Un mismo registro puede vincularse desde varios controles. Una corrección se refleja por identificador. Eliminar el destino o cambiar una dosis a omitida quita los vínculos en la misma transacción y conserva los controles. El vínculo no atribuye una causa. | F17, F19, F20 |
 | RN-75 | Los controles quedan fuera del plan y los totales de alimentación, sueño y pañales. Al ocultar la función se mantiene la consulta del historial desde Diario. El PDF requiere selección expresa. Solo muestra un vínculo si ambos registros están incluidos en el período y se eligieron ambas secciones. Las fotos y respuestas se eligen aparte. | F9, F18, F20 |
+| RN-76 | La agenda distingue consultas y estudios del plan de lactancia. Los turnos se ordenan por día y hora local. Un cuadrado en el calendario identifica los pendientes y realizados. Los turnos no suman cuidados. | F6, F21 |
+| RN-77 | Guardar un profesional requiere nombre. Especialidad, dirección y teléfono son opcionales. Cada turno conserva los datos seleccionados aunque se edite o quite el contacto. La dirección del turno se puede cambiar. | F21 |
+| RN-78 | Al pasar la hora, el turno queda por confirmar. Solo se puede marcar realizado desde esa hora. Cancelar lo pasa al historial y conserva los adjuntos. Reprogramar un turno cancelado lo vuelve a dejar pendiente. | F21 |
+| RN-79 | El aviso es opcional y único. Se elige un momento futuro hasta la hora del turno inclusive. Cambiar el horario invalida el aviso anterior. Cancelar, realizar o eliminar el turno lo desactiva. Ocultar la agenda mantiene el aviso, el acceso desde la notificación y la consulta desde Diario. | F18, F21 |
+| RN-80 | Se vinculan pendientes del diario por identificador. Responder actualiza la entrada original y conserva el vínculo. Eliminar una entrada quita sus vínculos. Desvincular o borrar un turno conserva las entradas y sus respuestas. | F14, F21 |
+| RN-81 | Las órdenes y la preparación se guardan por separado de los resultados o indicaciones. Cada grupo admite nota, varias fotos y varios PDF legibles sin contraseña de hasta 8 MiB por archivo. Se conservan copias privadas. El informe pediátrico no incorpora automáticamente los adjuntos del turno. | F9, F10, F21 |
 
 **Ejemplo.** Una toma de las 08:00 termina a las 08:25. La ventana siguiente es 10:55–11:25 e incluye la extracción de media mañana. Si se pospone el aviso a las 10:55, se programa de nuevo para las 11:05 y la ventana sigue siendo 10:55–11:25. Si se corrige el fin a las 08:50, ambas acciones pasan a 11:20–11:50. Si se omite la extracción, la toma sigue pendiente. Si el fin real es a las 00:10, la próxima ventana cae a las 02:40–03:10 del mismo día.
 
@@ -225,13 +233,13 @@ La pestaña **Guía argentina** resume el [Calendario Nacional de Vacunación 20
 
 La app genera un archivo cifrado temporal en su caché privada y lo entrega al destino que elige la persona. El nombre sugerido solo contiene el nombre de la app y el momento de creación. Los permisos, los avisos pospuestos, las capturas sin guardar, la caché de PDF y las fechas de recordatorios del dispositivo anterior quedan fuera de la copia.
 
-Al restaurar, cada foto recibe un identificador nuevo para que pueda coexistir con las fotos anteriores. La app comprueba el archivo y solicita confirmación. Una transacción de SQLite reemplaza los registros y verifica que puedan volver a leerse antes de confirmar los cambios. Una vez confirmados, se eliminan las fotos que quedaron sin referencias. Si la app se interrumpe, en el próximo inicio se conservan las fotos asociadas al diario persistido.
+Al restaurar, cada adjunto recibe un identificador nuevo para que pueda coexistir con los archivos anteriores. La app comprueba el archivo y solicita confirmación. Una transacción de SQLite reemplaza los registros y verifica que puedan volver a leerse antes de confirmar los cambios. Una vez confirmados, se eliminan los archivos que quedaron sin referencias. Si la app se interrumpe, en el próximo inicio se conservan los archivos asociados al diario persistido.
 
-La app escribe archivos `.rbb` de versión 9 y lee las versiones 1 a 9. La versión 2 incorpora el banco de leche. La versión 3 agrega los controles y la tabla elegida. La versión 4 guarda preguntas, observaciones, respuestas y varias fotos por observación. La versión 5 agrega los tramos de sueño, el cronómetro pendiente y la preferencia del aviso. La versión 6 incluye tratamientos, avisos y registros de medicamentos y suplementos. La versión 7 conserva la selección de funciones del perfil. La versión 8 agrega aplicaciones, fechas previstas, avisos y fotos de vacunación. La versión 9 agrega los controles de temperatura y síntomas con fotos y vínculos. La restauración comprueba los vínculos después de leer todos los eventos. Las funciones ausentes en una versión anterior se muestran vacías y se mantienen las preferencias guardadas.
+La app escribe archivos `.rbb` de versión 10 y lee las versiones 1 a 10. La versión 2 incorpora el banco de leche. La versión 3 agrega los controles y la tabla elegida. La versión 4 guarda preguntas, observaciones, respuestas y varias fotos por observación. La versión 5 agrega los tramos de sueño, el cronómetro pendiente y la preferencia del aviso. La versión 6 incluye tratamientos, avisos y registros de medicamentos y suplementos. La versión 7 conserva la selección de funciones del perfil. La versión 8 agrega aplicaciones, fechas previstas, avisos y fotos de vacunación. La versión 9 agrega los controles de temperatura y síntomas con fotos y vínculos. La versión 10 conserva los profesionales, turnos, avisos y adjuntos de la agenda. La restauración comprueba los vínculos después de leer todos los eventos. Las funciones ausentes en una versión anterior se muestran vacías y se mantienen las preferencias guardadas.
 
 Todas las versiones usan una cabecera `RBBK`, versión, sal aleatoria de 16 bytes y un prefijo aleatorio de 8 bytes. La clave de 256 bits se deriva con PBKDF2-HMAC-SHA256 y 600 000 iteraciones. Cada bloque se cifra con AES-GCM, etiqueta de 128 bits, cabecera autenticada y un valor único formado por el prefijo y un contador de 32 bits que comienza en cero. Se escribe el tamaño de cada bloque cifrado en 4 bytes. Los enteros se escriben en orden de mayor a menor peso.
 
-El primer bloque contiene la fecha, la configuración del diario y el número de eventos. Desde la versión 8 le siguen los JPEG del álbum en el orden de sus identificadores. Después va un bloque JSON por evento seguido de sus fotos, si las hay. Se verifica la secuencia completa y el fin del archivo. Para limitar el consumo de memoria se procesan las fotos de a una y se admiten hasta 100 000 eventos, 1 MiB por bloque JSON, 48 MiB de JSON en total y 8 MiB por foto. Los cambios incompatibles requieren una versión de formato nueva y deben conservar la lectura de versiones anteriores.
+El primer bloque contiene la fecha, la configuración del diario y el número de eventos. Desde la versión 8 le siguen los JPEG del álbum en el orden de sus identificadores. Después va un bloque JSON por evento seguido de sus fotos, si las hay. Desde la versión 10 el índice también informa la cantidad de turnos. Después de los eventos se escribe cada turno seguido de las fotos y PDF de la orden y luego los del resultado. Se verifica la secuencia completa y el fin del archivo. Para limitar el consumo de memoria se procesan los adjuntos de a uno y se admiten hasta 100 000 eventos, 100 000 turnos, 1 MiB por bloque JSON, 48 MiB de JSON en total y 8 MiB por adjunto. Los cambios incompatibles requieren una versión de formato nueva y deben conservar la lectura de versiones anteriores.
 
 ### Actualizar desde Perfil y ajustes
 
@@ -269,6 +277,9 @@ Un **esquema** define el intervalo y la secuencia de referencia. Un **turno** es
 | ControlDeSalud | Fecha y hora, temperatura con lugar de medición opcional, síntomas, nota, fotos y posible vínculo con una dosis administrada o vacuna aplicada. | F20 |
 | VacunaProgramada | Fecha prevista, vacuna, dosis, lugar y nota. Puede incluir un aviso local único. | F19 |
 | CarnetDeVacunacion | Colección ordenada de fotos independiente de las aplicaciones. | F19 |
+| Profesional | Nombre, especialidad, lugar y teléfono reutilizables. | F21 |
+| TurnoMedico | Tipo, motivo, día, hora, lugar, datos del profesional, nota, estado, aviso opcional y vínculos al diario. | F21 |
+| DocumentacionDelTurno | Nota, fotos y PDF privados para la orden o para los resultados e indicaciones. | F21 |
 
 ### Diagrama de clases
 
@@ -403,6 +414,13 @@ classDiagram
     Bebe "1" *-- "0..*" VacunaProgramada
     VacunaProgramada "1" *-- "0..1" AvisoDeVacuna
     Bebe "1" *-- "1" CarnetDeVacunacion
+    Bebe "1" *-- "0..*" Profesional
+    Bebe "1" *-- "0..*" TurnoMedico
+    TurnoMedico "0..*" ..> "0..1" Profesional : copia datos al elegir
+    TurnoMedico "1" *-- "2" DocumentacionDelTurno
+    TurnoMedico "0..*" --> "0..*" EntradaPediatrica : vincula
+    TurnoMedico "0..*" --> "0..*" EventoDeCuidado : vincula
+    CopiaDeSeguridad ..> TurnoMedico : conserva
     CopiaDeSeguridad ..> CarnetDeVacunacion : conserva
     CopiaDeSeguridad ..> VacunaProgramada : conserva
     Bebe "1" --> "0..*" Tratamiento : tiene

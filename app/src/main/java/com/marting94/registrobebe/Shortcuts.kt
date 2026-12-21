@@ -11,13 +11,14 @@ private const val PREFIX = "com.marting94.registrobebe.OPEN."
 internal fun Intent.forSlot(slot: Slot) = setData("registrobebe://turno/${slot.token}".toUri())
 
 fun Context.openApp(shortcut: Shortcut, slot: Slot? = null, doseToken: String? = null,
-                    vaccineId: String? = null): PendingIntent {
+                    vaccineId: String? = null, visitToken: String? = null): PendingIntent {
     val intent = Intent(this, MainActivity::class.java)
         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         .setAction(PREFIX + shortcut.name)
     if (slot != null) intent.forSlot(slot)
     if (doseToken != null) intent.data = "registrobebe://medicacion/$doseToken".toUri()
     if (vaccineId != null) intent.data = "registrobebe://vacunacion/$vaccineId".toUri()
+    if (visitToken != null) intent.data = "registrobebe://agenda/$visitToken".toUri()
     return PendingIntent.getActivity(this, 0, intent, IMMUTABLE)
 }
 
@@ -33,6 +34,10 @@ fun JournalModel.handleShortcut(request: QuickRequest) {
     val target = request.token?.let { id -> data.reminders(plan).find { it.slot.token == id } }
     val expired = "Ese turno cambió. Revisá el plan antes de registrar."
     when (request.shortcut) {
+        Shortcut.APPOINTMENT -> {
+            appointmentId = data.appointmentForNotice(request.token)?.id
+            if (appointmentId == null) notice = "Este turno cambió o el aviso ya no está vigente."
+        }
         Shortcut.HOME, Shortcut.SLEEP -> Unit // Navigation only. A shortcut never records an event.
         Shortcut.VACCINE, Shortcut.EDIT_VACCINE -> {
             val appointment = data.vaccinePlans.find { it.id == request.token && it.alert != null }

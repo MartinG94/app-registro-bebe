@@ -35,7 +35,13 @@ private fun Long.backupDate() = local().format(DateTimeFormatter.ofPattern("dd/M
 
 private fun Journal.countLabel(): String {
     val count = events.size
-    val photos = vaccineCard.size + events.sumOf { it.photoIds.size }
+    val photos = photoIds().size
+    val documents = appointments.sumOf { it.documents.size }
+    val agenda = buildString {
+        if (appointments.isNotEmpty()) append(if (appointments.size == 1) " · 1 turno" else " · ${appointments.size} turnos")
+        if (professionals.isNotEmpty()) append(if (professionals.size == 1) " · 1 profesional" else " · ${professionals.size} profesionales")
+        if (documents > 0) append(" · $documents PDF")
+    }
     val records = if (count == 1) "1 registro" else "$count registros"
     val bank = milkBank()
     val stock = if (bank.containers.isEmpty()) "" else " · ${bank.total} ml en el banco"
@@ -54,7 +60,7 @@ private fun Journal.countLabel(): String {
         1 -> " · 1 vacuna programada"
         else -> " · ${vaccinePlans.size} vacunas programadas"
     }
-    return records + (if (photos == 1) " · 1 foto" else " · $photos fotos") + stock + checks + plans + vaccines
+    return records + (if (photos == 1) " · 1 foto" else " · $photos fotos") + stock + checks + plans + vaccines + agenda
 }
 
 @Composable
@@ -139,7 +145,7 @@ private fun BackupHome(data: Journal, model: JournalModel, restore: () -> Unit) 
         else -> "Todavía no guardaste una copia en este celular."
     }
     BackupCard("Tu diario", data.countLabel(), status)
-        Hint("La copia incluye el perfil, los ajustes, todos los registros y fotos, los tratamientos, el banco de leche, las vacunas programadas y el álbum del carnet. Podés abrirla en otro celular con tu contraseña.")
+        Hint("La copia incluye el perfil, los ajustes, los registros, los tratamientos, el banco de leche, la vacunación, la agenda médica y todas las fotos y PDF adjuntos. Podés abrirla en otro celular con tu contraseña.")
     if (data.sleep != null) Hint("Al restaurar vas a poder revisar el fin del sueño pendiente antes de guardarlo.")
     Primary("Crear copia", enabled = !model.busy, action = model.backups::create)
     OutlinedButton(onClick = restore, enabled = !model.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
@@ -252,10 +258,11 @@ private fun ReviewBackup(content: BackupContent, current: Journal, flow: BackupC
     if (data.sleep != null) Hint("Hay un sueño pendiente. Revisá el horario del despertar en Hoy → Sueño.")
     if (data.treatments.isNotEmpty()) Hint("Revisá las dosis y los avisos de los tratamientos después de restaurar. La copia puede no incluir las últimas administraciones.")
     if (data.vaccinePlans.isNotEmpty()) Hint("Revisá las fechas de vacunación. Solo se reprograman los avisos futuros.")
+    if (data.appointments.isNotEmpty()) Hint("Revisá los turnos de la agenda. Solo se reprograman los avisos futuros.")
     Heading("En este celular")
     Text(current.countLabel())
     if (current.timer != null || current.sleep != null) Hint("También se reemplazarán los cronómetros actuales.")
-    Hint("Se reemplazarán el diario, los controles de crecimiento, el banco de leche, las fotos, el perfil y los ajustes actuales. Los registros de los dos diarios no se combinan.")
+    Hint("Se reemplazarán el diario, la agenda médica, los controles de crecimiento, el banco de leche, los adjuntos, el perfil y los ajustes actuales. Los registros de los dos diarios no se combinan.")
     Hint("Si querés conservar los datos actuales, cancelá y guardá una copia primero.")
     Primary("Restaurar esta copia") { confirm = true }
     OutlinedButton(onClick = flow::back, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Cancelar") }

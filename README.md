@@ -41,6 +41,19 @@ Entrá en **Hoy → Perfil y ajustes → Personalizar funciones**. Todas las opc
 - **Manos libres** requiere **Pecho**. El **Plan** necesita **Pecho** o **Mamadera**. Si ocultás **Estadísticas**, el acceso a **Peso y crecimiento** pasa a **Hoy**.
 - Las copias guardan todo el diario y la selección de funciones. Al importar una copia anterior a esta opción se muestran todos los accesos.
 
+### Agenda médica
+
+Entrá en **Hoy → Agenda médica**. También podés elegir un día en **Calendario** y tocar **Agregar turno este día**.
+
+1. En **Profesionales**, guardá nombre, especialidad, lugar y teléfono. Es opcional. Si cambia el consultorio, los turnos ya guardados conservan los datos anteriores.
+2. En **Turnos → Nuevo turno**, elegí **Consulta** o **Estudio**, escribí el motivo y elegí día y hora. Podés seleccionar un profesional y ajustar la dirección para esa visita.
+3. Para recibir un único recordatorio, activá **Recibir un aviso** y elegí día y hora hasta el momento del turno. Android puede demorar la notificación. Al tocarla se abre el detalle.
+4. En **Vincular pendientes**, seleccioná preguntas, observaciones y registros marcados para consultar. Al guardar una respuesta, también la vas a ver en el historial de Consulta pediátrica.
+5. Guardá notas, fotos y archivos en **Orden y preparación** y, por separado, en **Resultados** o **Indicaciones de la visita**. Los PDF se copian al celular y se pueden ampliar sin conexión. Se admiten varios, de hasta 8 MB cada uno, sin contraseña.
+6. Cuando pase la hora, tocá **Marcar como realizado**. Hasta entonces el turno sigue pendiente. Podés reprogramarlo o cancelarlo. Los realizados y cancelados quedan en **Historial**.
+
+El calendario marca con un cuadrado los turnos pendientes y realizados. Si ocultás la función, podés consultar todo en **Diario → Agenda médica**. Los avisos se mantienen activos.
+
 ### Temperatura y síntomas
 
 En **Hoy**, tocá **+** junto a **Temperatura y síntomas** para registrar un control. Revisá la fecha y la hora. Podés anotar solo la temperatura, solo los síntomas o ambos.
@@ -128,7 +141,7 @@ Entrá en **Hoy → Perfil y ajustes → Copias de seguridad**. Si editaste el p
 
 La copia incluye perfil, ajustes, plan, omisiones, registros, notas, marcas de consulta, preguntas, respuestas, observaciones con todas sus fotos, controles de crecimiento, preferencias de las curvas y el banco de leche con sus movimientos. Si hay una toma en curso, se conserva en pausa con el tiempo acumulado hasta la copia. La toma original continúa. Los informes PDF se pueden volver a generar desde el diario.
 
-La copia también incluye el sueño, los tratamientos, la medicación, las vacunas, las fechas programadas y las fotos del carnet. Al restaurar, revisá las administraciones posteriores a la copia y los avisos. Se reprograman solo los avisos futuros de vacunación. Si había un tramo de sueño en curso, tocá **Revisar** y confirmá la hora del despertar. La app lee copias desde la versión 0.1.8. **Restaurar una copia antigua reemplaza todos los datos**, incluidos los registros que todavía no existían en esa versión. Revisá el resumen de ambos diarios antes de confirmar.
+La copia también incluye el sueño, los tratamientos, la medicación, las vacunas, las fechas programadas, las fotos del carnet, los controles de temperatura y síntomas y la agenda médica con profesionales, fotos y PDF. Al restaurar, revisá las administraciones posteriores a la copia y los avisos. Se reprograman solo los avisos futuros de vacunación y turnos médicos. Si había un tramo de sueño en curso, tocá **Revisar** y confirmá la hora del despertar. La app lee copias desde la versión 0.1.8. **Restaurar una copia antigua reemplaza todos los datos**, incluidos los registros que todavía no existían en esa versión. Revisá el resumen de ambos diarios antes de confirmar.
 
 **Para restaurar**, instalá la app en el celular de destino, abrí **Restaurar una copia**, elegí el archivo y verificá la contraseña. Revisá la fecha y las cantidades de registros y fotos. **Restaurar esta copia → Reemplazar** sustituye el diario completo del celular de destino. Si querés conservar lo que ya había, cancelá y hacé otra copia primero. El permiso de notificaciones y el widget se configuran en cada celular.
 

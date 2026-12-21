@@ -24,14 +24,12 @@ data class Vaccination(
     ).joinToString(separator)
 
     internal fun valid(start: Long): Boolean {
-        if (name.isBlank() || day !in vaccineDays) return false
+        if (name.isBlank() || day !in localDays) return false
         // Local midnight is stored for ordering, never displayed as an administration time.
         val offset = day * 1440 * MINUTE - start
         return offset in -18 * 60 * MINUTE..18 * 60 * MINUTE
     }
 }
-
-private val vaccineDays = 0L..LocalDate.of(9999, 12, 31).toEpochDay()
 
 internal fun Care.recordDate(zone: ZoneId = ZoneId.systemDefault()): LocalDate =
     vaccine?.date ?: Instant.ofEpochMilli(start).atZone(zone).toLocalDate()
@@ -39,13 +37,7 @@ internal fun Care.recordDate(zone: ZoneId = ZoneId.systemDefault()): LocalDate =
 internal fun Care.recordStamp() = recordDate().format(reportDate) +
     if (vaccine == null) " · ${start.time()}" else ""
 
-@Serializable
-data class VaccineAlert(val day: Long, val minute: Int) {
-    fun at(zone: ZoneId = ZoneId.systemDefault()) = LocalDate.ofEpochDay(day)
-        .atTime(minute / 60, minute % 60).atZone(zone).toInstant().toEpochMilli()
-
-    internal fun valid() = day in vaccineDays && minute in 0..1439
-}
+typealias VaccineAlert = LocalAlert
 
 // A plan is not a care event. Its id identifies this particular revision of the reminder.
 @Serializable
@@ -75,7 +67,7 @@ data class VaccinePlan(
 
     internal fun error(): String? = when {
         name.isBlank() -> "Ingresá el nombre de la vacuna."
-        day !in vaccineDays || alert?.valid() == false -> "Revisá la fecha y el aviso."
+        day !in localDays || alert?.valid() == false -> "Revisá la fecha y el aviso."
         !runCatching { UUID.fromString(id).toString() == id }.getOrDefault(false) -> "Revisá la vacuna programada."
         else -> null
     }
@@ -120,36 +112,4 @@ internal fun Journal.recordVaccine(event: Care, planned: VaccinePlan?): Journal 
     require(event.kind == Kind.VACCINE && event.vaccine != null)
     val updated = if (planned == null) this else changeVaccinePlan(planned, null)
     return updated.record(event)
-}
-
-internal data class VaccineQueue(
-    val due: List<VaccinePlan>,
-    val armed: Set<String>,
-    val delivered: Set<String>,
-    val next: Long?
-)
-
-// Only previously armed alerts can become due. Restoring a diary cannot replay old alerts.
-internal fun List<VaccinePlan>.vaccineQueue(
-    now: Long, armed: Set<String>, delivered: Set<String>, zone: ZoneId = ZoneId.systemDefault()
-): VaccineQueue {
-    val due = mutableListOf<VaccinePlan>()
-    val waiting = mutableSetOf<String>()
-    val shown = mutableSetOf<String>()
-    var next: Long? = null
-    for (plan in this) {
-        val at = plan.alert?.at(zone) ?: continue
-        when {
-            plan.id in delivered -> shown.add(plan.id)
-            at > now -> {
-                waiting.add(plan.id)
-                next = minOf(next ?: at, at)
-            }
-            plan.id in armed -> {
-                due.add(plan)
-                shown.add(plan.id)
-            }
-        }
-    }
-    return VaccineQueue(due, waiting, shown, next)
 }

@@ -1,22 +1,16 @@
 package com.marting94.registrobebe
 
-import android.Manifest
-import android.app.TimePickerDialog
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.ZoneId
 
 @Composable
@@ -129,12 +123,7 @@ internal fun VaccinePlanForm(sheet: Sheet.VaccinePlanning, data: Journal, model:
     var notify by rememberSaveable { mutableStateOf(initial != null) }
     var alertDay by rememberSaveable { mutableStateOf(initial?.day) }
     var minute by rememberSaveable { mutableStateOf(initial?.minute) }
-    var denied by rememberSaveable { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        notify = it && context.canRemindVaccine()
-        denied = !notify
-    }
 
     Heading(if (edit == null) "Programar una dosis" else "Editar vacuna programada")
     Hint("Esta fecha va a quedar pendiente hasta que registres la aplicación.")
@@ -143,33 +132,8 @@ internal fun VaccinePlanForm(sheet: Sheet.VaccinePlanning, data: Journal, model:
     PlannedDate(day, "Fecha prevista", today) { day = it }
     Field("Lugar (opcional)", place) { place = it }
     NoteField("Nota (opcional)", note) { note = it }
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(notify, role = Role.Switch) { enabled ->
-        denied = false
-        when {
-            !enabled -> notify = false
-            context.canRemindVaccine() -> notify = true
-            Build.VERSION.SDK_INT >= 33 && !context.canNotify() -> permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-            else -> denied = true
-        }
-    }, verticalAlignment = Alignment.CenterVertically) {
-        Text("Recibir un aviso", Modifier.weight(1f))
-        Switch(checked = notify, onCheckedChange = null)
-    }
-    if (denied || notify && !context.canRemindVaccine()) {
-        Hint("Habilitá las notificaciones de Vacunación en Android o guardá la fecha sin aviso.")
-    }
-    if (notify) {
-        PlannedDate(alertDay, "Día del aviso", day ?: today) { alertDay = it }
-        OutlinedButton(onClick = {
-            val time = minute?.let { LocalTime.of(it / 60, it % 60) } ?: LocalTime.now()
-            TimePickerDialog(context, { _, h, m -> minute = h * 60 + m }, time.hour, time.minute, true).show()
-        }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Symbol(Glyph.CLOCK, 18)
-            Spacer(Modifier.width(8.dp))
-            Text(minute?.let { "Hora del aviso · ${it.minuteLabel()}" } ?: "Elegir hora del aviso")
-        }
-        Hint("Se enviará una sola vez, según la hora local. Android puede demorar el aviso.")
-    }
+    OneTimeAlert("Vacunación", context::canRemindVaccine, day ?: today, notify, alertDay, minute,
+        { notify = it }, { alertDay = it }, { minute = it })
     Primary(if (edit == null) "Guardar fecha" else "Guardar cambios", enabled = !model.busy) {
         val planned = day
         val reminder = alertDay

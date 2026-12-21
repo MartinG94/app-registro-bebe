@@ -12,7 +12,7 @@ fun Journal.slotFor(kind: Kind, plan: Plan, now: Long): Slot? = when {
 }
 
 enum class Shortcut {
-    HOME, BREAST, BOTTLE, DIAPER, FEED, PUMP, TIMER, BACKUP, SLEEP, MEDICINE, OMIT_DOSE, VACCINE, EDIT_VACCINE;
+    HOME, BREAST, BOTTLE, DIAPER, FEED, PUMP, TIMER, BACKUP, SLEEP, MEDICINE, OMIT_DOSE, VACCINE, EDIT_VACCINE, APPOINTMENT;
 
     val isVaccine get() = this == VACCINE || this == EDIT_VACCINE
 }
@@ -28,6 +28,7 @@ fun Journal.accepts(request: QuickRequest) = when (request.shortcut) {
     Shortcut.SLEEP -> Feature.SLEEP in features || sleep != null
     Shortcut.MEDICINE, Shortcut.OMIT_DOSE -> Feature.MEDICINE in features || request.token != null
     Shortcut.VACCINE, Shortcut.EDIT_VACCINE -> request.token != null
+    Shortcut.APPOINTMENT -> request.token != null
     Shortcut.BACKUP, Shortcut.HOME, Shortcut.FEED, Shortcut.TIMER, Shortcut.PUMP -> true
 }
 

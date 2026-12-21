@@ -92,6 +92,6 @@ internal class BackupFiles(private val context: Context, private val photos: Pho
     fun open(uri: Uri, password: CharArray): StagedBackup {
         checkDocument(uri)
         val input = requireNotNull(context.contentResolver.openInputStream(uri))
-        return StagedBackup.read(input, password, photos::stagePhoto, photos::discardPhoto)
+        return StagedBackup.read(input, password, photos::stageAttachment, photos::discardPhoto)
     }
 }

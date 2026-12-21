@@ -175,12 +175,15 @@ data class Journal(
     val sleep: SleepTimer? = null,
     val treatments: List<Treatment> = emptyList(),
     val vaccinePlans: List<VaccinePlan> = emptyList(),
-    val vaccineCard: List<String> = emptyList()
+    val vaccineCard: List<String> = emptyList(),
+    val professionals: List<Professional> = emptyList(),
+    val appointments: List<Appointment> = emptyList()
 ) {
     val lastFeed get() = events.filter { it.kind.isFeed }.maxByOrNull { it.end }
     val lastBreast get() = events.filter { it.kind == Kind.BREAST }.maxByOrNull { it.end }
     fun today(date: LocalDate) = events.filter { it.recordDate() == date }
     fun byDay() = events.groupBy { it.recordDate() }
-    fun photoIds() = events.flatMapTo(vaccineCard.toMutableSet()) { it.photoIds }
+    fun photoIds() = appointments.flatMapTo(events.flatMapTo(vaccineCard.toMutableSet()) { it.photoIds }) { it.photos }
+    fun attachmentIds() = appointments.flatMapTo(photoIds()) { visit -> visit.documents.map { it.id } }
     fun detachedPhotos(updated: Journal): Set<String> = photoIds() - updated.photoIds()
 }

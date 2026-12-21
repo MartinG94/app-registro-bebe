@@ -31,7 +31,7 @@ class BackupTest {
 
     @Test fun roundTripIncludesProfileSettingsPlanEventsFlagsAndPhotos() {
         val bytes = encode()
-        assertEquals(9, bytes[4].toInt())
+        assertEquals(10, bytes[4].toInt())
         val text = bytes.toString(Charsets.ISO_8859_1)
         for (value in listOf("Perfil privado", "Detalle privado", imageId, photo.decodeToString())) {
             assertFalse(text.contains(value))
@@ -65,10 +65,34 @@ class BackupTest {
     @Test fun invalidVersionsLengthsAndFilesFailClosed() {
         val bytes = encode()
         fun read(value: ByteArray) = readBackup(value.inputStream(), password) { id, _ -> id }
-        assertThrows(UnknownBackupVersion::class.java) { read(bytes.clone().apply { this[4] = 10 }) }
+        assertThrows(UnknownBackupVersion::class.java) { read(bytes.clone().apply { this[4] = 11 }) }
         assertThrows(InvalidBackupFile::class.java) { read("not a backup".encodeToByteArray()) }
         assertThrows(IllegalArgumentException::class.java) { read(bytes.clone().apply { this[29] = 127 }) }
         assertThrows(IllegalArgumentException::class.java) { read(bytes + 42.toByte()) }
+    }
+
+    @Test fun restoresVersionNineWithHealthAndNoAgenda() {
+        // Synthetic export made by 0.1.18, before the medical agenda existed.
+        val bytes = Base64.getDecoder().decode(
+            "UkJCSwkd2F1Ig+FYisXiBfEbbVlyknQF9waHmWEAAAGFENl21TBX8YGE9jvkChcgzsw84OyP8i9nS6AexjMD9TL3b5z8SBCt" +
+            "l6yj9y+Myw7crU0BCuaudrG7J5qcdSt/rm+LojaYuoVzW8Y6L+aL7UkIA03sVvryT9G7C26L4gNg9SbHRM5062zyWbLuuzaP" +
+            "iRyojp37L5EdjfgJ1ekihRpGCQLsM1Kw0hsNd4MaCOLrfrPqDIJZPAqhzEcHnDy69ZGc2JcsCvSpyCLnoaYmkaxKRHVCG1OH" +
+            "hOBWS8wzCFPCrzyIgY4uG5CkIxST72wfB8jVwTtSM4UcyZNBpMyYhIkygdz6rqYpJ41G0YQXHLCV9QmTg4RAdYqVqD3DoSCK" +
+            "Xk7YZi9oFmTg0ahFeimnxaxVPACO/0MY00Cpbs43LtlSUZdFTJHjDdB/QDvjwobQjGVCfA00ce8hDUbr9m72FnlOmUAVLSQD" +
+            "yMi9O0b2H5/ZswO6E+2qcUZzvp+Faudtfjf4/CiqQ1/gz50pOMuNBLMl9LEgwXSdYPNAa7VmRUjuIaDwGUcAAAHMiQ5dM+GH" +
+            "/iZ5Qh6+2VYcHwtFfTjhO1wq4Ybk7dwwkJ8Nc2lrjYMfXtK+xIzMunqo+qGlUTQCCSoGI6rgYUz02jkg1i6CWwqj4xGwt1Tr" +
+            "FpMWdZuljLzo1pFrjVco089Zqd9pmAsFGq7gmJ4szTEYA2yIw2Z+2bSC7CG+D4aLaSz4YtCGpPrWLMpp/cLeF4SJqz4c6zCG" +
+            "SVVy8MfLNcN44ATf6Zu8h9p6Wsq7Hntz1HI1Ijb9H1+H/lhMRP0u7YqtAme94bYb6ygx1Ve93Xa75h5UuOoTB9545zh4X4Rv" +
+            "4uEGQe9gj5SqISW0VvEvBnk5+A7nCQzkbA9B6Qidw062DCXqeIGrrHCmeQY5YukglQL8qrU43bNy8bDKluGr/LMKJDK3oKyn" +
+            "/d4BUYom0GBdr4VgUHNE4PVgFyy8b8RVJSttzBLsjUKp1F/YaqQvAAKaUQL6uBuCQhvZo9n4S3NLG5QhFBZVlZZ70NIRMj2b" +
+            "7UTUW2WzhgPibYL9XVVIQP2nzcTR6OH0YbeUtq8wHBRVlczJTbWWkcP9iXpzcwV1ZZCy938xA9/RfGahrmd3T5SH+ErkAB22" +
+            "m67+vyBlsfr4JDF9L3dKsReCWQJu5Q=="
+        )
+        val old = readBackup(bytes.inputStream(), "Ejemplo4826".toCharArray()) { _, _ -> error("Sin archivos") }.journal
+        assertEquals(Kind.HEALTH, old.events.single().kind)
+        assertFalse(Feature.HEALTH in old.features)
+        assertTrue(Feature.AGENDA in old.features)
+        assertTrue(old.appointments.isEmpty() && old.professionals.isEmpty())
     }
 
     @Test fun existingDiariesHaveRemindersOffAndEmptyJournalCanMove() {

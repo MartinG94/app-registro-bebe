@@ -24,7 +24,7 @@ import java.util.Locale
 @Composable
 fun Home(data: Journal, plan: Plan, now: Long, model: JournalModel, openMilk: () -> Unit,
          consultation: () -> Unit, openSleep: () -> Unit, medication: () -> Unit,
-         vaccination: () -> Unit, health: () -> Unit, growth: () -> Unit, report: () -> Unit, go: (Tab) -> Unit) {
+         vaccination: () -> Unit, health: () -> Unit, agenda: () -> Unit, growth: () -> Unit, report: () -> Unit, go: (Tab) -> Unit) {
     val features = data.features
     val actions = features.actions
     val events = data.events
@@ -129,6 +129,10 @@ fun Home(data: Journal, plan: Plan, now: Long, model: JournalModel, openMilk: ()
         }
         if (Feature.SLEEP in features || data.sleep != null) {
             SleepShortcut(data, model, now, openSleep)
+            Spacer(Modifier.height(10.dp))
+        }
+        if (Feature.AGENDA in features) {
+            AgendaShortcut(data, now, agenda)
             Spacer(Modifier.height(10.dp))
         }
         if (Feature.HEALTH in features) {

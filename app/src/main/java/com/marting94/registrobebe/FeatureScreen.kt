@@ -24,6 +24,7 @@ private val groups = listOf(
         FeatureItem(Feature.HEALTH, Kind.HEALTH.title, Glyph.HEALTH),
         FeatureItem(Feature.MEDICINE, "Medicamentos y suplementos", Glyph.MEDICINE),
         FeatureItem(Feature.VACCINE, "Vacunación", Glyph.VACCINE),
+        FeatureItem(Feature.AGENDA, AGENDA_HISTORY, Glyph.AGENDA),
         FeatureItem(Feature.GROWTH, "Peso y crecimiento", Glyph.GROWTH)
     ),
     "Alimentación" to listOf(

@@ -22,7 +22,7 @@ fun PageTitle(text: String) {
 }
 
 @Composable
-fun History(data: Journal, now: Long, model: JournalModel, health: () -> Unit, consultation: () -> Unit) {
+fun History(data: Journal, now: Long, model: JournalModel, health: () -> Unit, agenda: () -> Unit, consultation: () -> Unit) {
     val features = data.features
     val filters = remember(data) { data.historyFilters }
     var selected by rememberSaveable { mutableStateOf("Todos") }
@@ -64,6 +64,18 @@ fun History(data: Journal, now: Long, model: JournalModel, health: () -> Unit, c
             items(data.vaccinePlans) { plan -> VaccinePlanCard(plan, model, now.date(), readOnly = true) }
         }
         when (filter) {
+            AGENDA_HISTORY -> {
+                item {
+                    OutlinedButton(onClick = agenda, modifier = Modifier.fillMaxWidth()) {
+                        Text("Ver agenda y profesionales")
+                    }
+                    Spacer(Modifier.height(12.dp))
+                }
+                items(data.appointments.sortedByDescending { it.time.at() }) {
+                    AppointmentCard(it, model, now)
+                    Spacer(Modifier.height(10.dp))
+                }
+            }
             GROWTH_HISTORY -> items(data.growth.sortedByDescending { it.day }) { check ->
                 GrowthRow(check, data.profile) { model.sheet = Sheet.Measurement(editDay = check.day) }
             }

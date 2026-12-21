@@ -62,6 +62,9 @@ fun CalendarScreen(data: Journal, today: LocalDate, selection: Long?, model: Jou
     val entries = grouped[selected].orEmpty()
     val checks = remember(data.growth) { data.growth.associateBy { it.date } }
     val plans = remember(data.vaccinePlans) { data.vaccinePlans.groupBy { it.date } }
+    val visits = remember(data.appointments) {
+        data.appointments.filter { it.status != AppointmentStatus.CANCELLED }.sortedBy { it.minute }.groupBy { it.date }
+    }
     fun count(day: LocalDate) = grouped[day].orEmpty().size + if (day in checks) 1 else 0
     val list = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -74,7 +77,7 @@ fun CalendarScreen(data: Journal, today: LocalDate, selection: Long?, model: Jou
             withFrameNanos { }
             val layout = list.layoutInfo
             val grid = layout.visibleItemsInfo.firstOrNull { it.index == 0 } ?: return@launch
-            val detail = with(density) { (if (count(day) == 0 && day !in plans) 100.dp else 180.dp).toPx() }
+            val detail = with(density) { (if (count(day) == 0 && day !in plans && day !in visits) 100.dp else 180.dp).toPx() }
             val overflow = grid.offset + grid.size + detail - layout.viewportEndOffset
             if (overflow > 0) list.animateScrollBy(overflow)
         }
@@ -113,7 +116,7 @@ fun CalendarScreen(data: Journal, today: LocalDate, selection: Long?, model: Jou
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             week.forEach { day ->
                                 if (day == null) Spacer(Modifier.weight(1f))
-                                else DayCell(day, day == selected, day == today, count(day), day in plans,
+                                else DayCell(day, day == selected, day == today, count(day), day in plans, day in visits,
                                     Modifier.weight(1f)) { showDay(day) }
                             }
                         }
@@ -123,6 +126,14 @@ fun CalendarScreen(data: Journal, today: LocalDate, selection: Long?, model: Jou
                         Box(Modifier.size(7.dp).background(MaterialTheme.colorScheme.primary, CircleShape))
                         Spacer(Modifier.width(7.dp))
                         Hint("Día con registros")
+                    }
+                    if (visits.keys.any { YearMonth.from(it) == month }) {
+                        Row(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(7.dp).background(MaterialTheme.colorScheme.primary))
+                            Spacer(Modifier.width(7.dp))
+                            Hint("Turno médico")
+                        }
                     }
                     if (plans.keys.any { YearMonth.from(it) == month }) {
                         Row(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp),
@@ -139,9 +150,21 @@ fun CalendarScreen(data: Journal, today: LocalDate, selection: Long?, model: Jou
             Spacer(Modifier.height(20.dp))
             Heading(selected.format(fullDate).replaceFirstChar { it.uppercase() },
                 Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            Hint(if (selected in plans) "Vacunación programada · " + recordCount(count(selected))
+            Hint(if (selected in visits) "Agenda médica · " + recordCount(count(selected))
+                else if (selected in plans) "Vacunación programada · " + recordCount(count(selected))
                 else if (count(selected) == 0) "No hay registros para este día." else recordCount(count(selected)),
                 Modifier.padding(top = 4.dp, bottom = 6.dp))
+        }
+        items(visits[selected].orEmpty()) {
+            AppointmentCard(it, model, System.currentTimeMillis())
+            Spacer(Modifier.height(10.dp))
+        }
+        if (Feature.AGENDA in data.features) item {
+            TextButton(onClick = { model.sheet = Sheet.Booking(day = selected.toEpochDay()) }) {
+                Symbol(Glyph.AGENDA, 18)
+                Spacer(Modifier.width(6.dp))
+                Text("Agregar turno este día")
+            }
         }
         items(plans[selected].orEmpty()) {
             VaccinePlanCard(it, model, today, readOnly = Feature.VACCINE !in data.features)
@@ -163,14 +186,15 @@ fun CalendarScreen(data: Journal, today: LocalDate, selection: Long?, model: Jou
 }
 
 @Composable
-private fun DayCell(day: LocalDate, selected: Boolean, today: Boolean, count: Int, planned: Boolean,
+private fun DayCell(day: LocalDate, selected: Boolean, today: Boolean, count: Int, planned: Boolean, visit: Boolean,
                     modifier: Modifier, choose: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(15.dp)
     val label = (if (today) "Hoy, " else "") + day.format(fullDate) + " de ${day.year}, " + recordCount(count)
     Box(modifier.heightIn(min = 48.dp).clip(shape)
         .selectable(selected = selected, role = Role.Button, onClick = choose)
-        .semantics { contentDescription = label + if (planned) ", vacuna programada" else "" },
+        .semantics { contentDescription = label + (if (planned) ", vacuna programada" else "") +
+            (if (visit) ", turno médico" else "") },
         contentAlignment = Alignment.Center) {
         Column(Modifier.padding(2.dp).widthIn(max = 50.dp).fillMaxWidth()
             .then(if (today && !selected) Modifier.border(1.dp, colors.primary, shape) else Modifier)
@@ -184,6 +208,7 @@ private fun DayCell(day: LocalDate, selected: Boolean, today: Boolean, count: In
             Row(Modifier.height(7.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 if (count > 0) Box(Modifier.size(6.dp).background(dot, CircleShape))
                 if (planned) Box(Modifier.size(7.dp).border(1.5.dp, dot, CircleShape))
+                if (visit) Box(Modifier.size(6.dp).background(dot))
             }
         }
     }

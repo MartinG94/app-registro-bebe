@@ -80,7 +80,7 @@ internal class BackupController(
 
     fun prepare(password: CharArray) {
         val data = checkNotNull(model.journal)
-        run("Cifrando registros y fotos…", "No se pudo crear la copia. Revisá las fotos y el espacio disponible.") {
+        run("Cifrando registros y adjuntos…", "No se pudo crear la copia. Revisá los adjuntos y el espacio disponible.") {
             try {
                 saved = withContext(Dispatchers.IO) { files.prepare(data, password) }
                 page = BackupPage.READY
@@ -109,7 +109,7 @@ internal class BackupController(
 
     fun unlock(password: CharArray) {
         val uri = checkNotNull(source)
-        run("Verificando la copia y las fotos…", "No se pudo verificar la copia. Tu diario se conservó.") {
+        run("Verificando la copia y los adjuntos…", "No se pudo verificar la copia. Tu diario se conservó.") {
             try {
                 staged = withContext(Dispatchers.IO) { files.open(uri, password) }
                 source = null

@@ -22,7 +22,7 @@ private const val MAX_ROW_BYTES = 1024 * 1024
 private const val MAX_JSON_BYTES = 48 * 1024 * 1024
 private const val MAX_EVENTS = 100_000
 private const val MAGIC = 0x5242424B // RBBK
-private const val VERSION = 9
+private const val VERSION = 10
 private const val TAG_BYTES = 16
 private val backupJson = Json { encodeDefaults = true }
 
@@ -31,13 +31,13 @@ internal class InvalidBackupFile : Exception()
 internal class BackupTooLarge : Exception()
 
 @Serializable
-private data class BackupIndex(val createdAt: Long, val settings: Journal, val count: Int)
+private data class BackupIndex(val createdAt: Long, val settings: Journal, val count: Int, val visits: Int = 0)
 
 internal data class BackupContent(val createdAt: Long, val journal: Journal) {
-    val photoCount get() = journal.vaccineCard.size + journal.events.sumOf { it.photoIds.size }
+    val photoCount get() = journal.photoIds().size
 }
 
-// All versions authenticate the index, each event and each JPEG independently. The index fixes
+// All versions authenticate the index, each row and each attachment independently. The index fixes
 // the record count. An implicit sequence number binds every record to its position in this file.
 private class BackupCipher(password: CharArray, private val header: ByteArray) {
     private val key: SecretKeySpec
@@ -67,7 +67,7 @@ private class BackupCipher(password: CharArray, private val header: ByteArray) {
 }
 
 private fun Journal.checkSettings() {
-    require(events.isEmpty())
+    require(events.isEmpty() && appointments.isEmpty())
     require(profile.minMinutes in 1..1440 && profile.maxMinutes in profile.minMinutes..1440)
     require(profile.backupDays in listOf(0, 7, 30))
     if (profile.birth.isNotBlank()) LocalDate.parse(profile.birth) else require(profile.birth.isEmpty())
@@ -110,14 +110,16 @@ internal fun Journal.writeBackup(
     output: OutputStream, password: CharArray, createdAt: Long, photo: (String) -> ByteArray
 ) {
     require(password.size >= MIN_BACKUP_PASSWORD && password.any { !it.isWhitespace() })
-    if (events.size > MAX_EVENTS) throw BackupTooLarge()
+    if (events.size > MAX_EVENTS || appointments.size > MAX_EVENTS) throw BackupTooLarge()
     require(milkError() == null)
     require(sleepError(createdAt) == null)
     require(medicineError(createdAt) == null)
     require(vaccineError(createdAt) == null)
     require(healthError(createdAt) == null)
+    require(agendaError() == null)
     // Only the snapshot is paused. Resuming after a transfer must not count the intervening hours.
-    val settings = copy(events = emptyList(), timer = timer?.pause(createdAt), sleep = sleep?.snapshot(createdAt))
+    val settings = copy(events = emptyList(), appointments = emptyList(),
+        timer = timer?.pause(createdAt), sleep = sleep?.snapshot(createdAt))
     settings.checkSettings()
     val header = ByteBuffer.allocate(29).putInt(MAGIC).put(VERSION.toByte())
         .put(ByteArray(24).also { SecureRandom().nextBytes(it) }).array()
@@ -135,21 +137,30 @@ internal fun Journal.writeBackup(
         checks.row(bytes.size)
         write(bytes)
     }
-    fun writePhotos(ids: List<String>) {
+    fun writeFiles(ids: List<String>, pdf: Boolean = false) {
         ids.forEach {
             val bytes = photo(it)
             if (bytes.size > MAX_PHOTO_BYTES) throw BackupTooLarge()
-            require(bytes.isNotEmpty())
+            require(bytes.isNotEmpty() && bytes.isPdf() == pdf)
             write(bytes)
         }
     }
     checks.photos(vaccineCard)
-    json(backupJson.encodeToString(BackupIndex(createdAt, settings, events.size)))
-    writePhotos(vaccineCard)
+    json(backupJson.encodeToString(BackupIndex(createdAt, settings, events.size, appointments.size)))
+    writeFiles(vaccineCard)
     for (event in events) {
         checks.event(event)
         json(backupJson.encodeToString(event))
-        writePhotos(event.photoIds)
+        writeFiles(event.photoIds)
+    }
+    for (visit in appointments) {
+        json(backupJson.encodeToString(visit))
+        for (group in listOf(visit.order, visit.result)) {
+            val documents = group.pdfs.map { it.id }
+            checks.photos(group.photoIds + documents)
+            writeFiles(group.photoIds)
+            writeFiles(documents, pdf = true)
+        }
     }
     out.flush()
 }
@@ -178,7 +189,7 @@ internal fun readBackup(input: InputStream, password: CharArray, stage: (String,
         return bytes.decodeToString(throwOnInvalidSequence = true)
     }
     val index = backupJson.decodeFromString<BackupIndex>(json())
-    require(index.count in 0..MAX_EVENTS && index.createdAt > 0)
+    require(index.count in 0..MAX_EVENTS && index.visits in 0..MAX_EVENTS && index.createdAt > 0)
     index.settings.checkSettings()
     if (version < 5) require(index.settings.sleep == null && !index.settings.profile.sleepNotice)
     if (version < 6) require(index.settings.treatments.isEmpty())
@@ -186,8 +197,15 @@ internal fun readBackup(input: InputStream, password: CharArray, stage: (String,
     if (version < 8) require(index.settings.vaccineCard.isEmpty() && index.settings.vaccinePlans.isEmpty() &&
         Feature.VACCINE in index.settings.features)
     if (version < 9) require(Feature.HEALTH in index.settings.features)
+    if (version < 10) require(index.visits == 0 && index.settings.professionals.isEmpty() &&
+        Feature.AGENDA in index.settings.features)
+    fun attachment(id: String, pdf: Boolean = false): String {
+        val bytes = read(MAX_PHOTO_BYTES)
+        require(bytes.isPdf() == pdf)
+        return stage(id, bytes)
+    }
     checks.photos(index.settings.vaccineCard)
-    val card = index.settings.vaccineCard.map { id -> stage(id, read(MAX_PHOTO_BYTES)) }
+    val card = index.settings.vaccineCard.map { attachment(it) }
     val records = List(index.count) {
         val event = backupJson.decodeFromString<Care>(json())
         checks.event(event)
@@ -196,15 +214,27 @@ internal fun readBackup(input: InputStream, password: CharArray, stage: (String,
         if (version < 6) require(event.kind != Kind.MEDICINE)
         if (version < 8) require(event.kind != Kind.VACCINE)
         if (version < 9) require(event.kind != Kind.HEALTH)
-        event.withPhotos(event.photoIds.map { id -> stage(id, read(MAX_PHOTO_BYTES)) })
+        event.withPhotos(event.photoIds.map { attachment(it) })
+    }
+    fun VisitFiles.restore(): VisitFiles {
+        checks.photos(photoIds + pdfs.map { it.id })
+        return copy(photoIds = photoIds.map { attachment(it) },
+            pdfs = pdfs.map { it.copy(id = attachment(it.id, pdf = true)) })
+    }
+    val visits = List(index.visits) {
+        val visit = backupJson.decodeFromString<Appointment>(json())
+        require(visit.error() == null)
+        visit.copy(order = visit.order.restore(), result = visit.result.restore())
     }
     require(source.read() == -1)
-    val journal = index.settings.copy(events = records.sortedByDescending { it.start }, vaccineCard = card)
+    val journal = index.settings.copy(events = records.sortedByDescending { it.start }, vaccineCard = card,
+        appointments = visits)
     require(journal.milkError() == null)
     require(journal.sleepError(index.createdAt) == null)
     require(journal.medicineError(index.createdAt) == null)
     require(journal.vaccineError(index.createdAt) == null)
     require(journal.healthError(index.createdAt) == null)
+    require(journal.agendaError() == null)
     journal.plan()
     return BackupContent(index.createdAt, journal)
 }

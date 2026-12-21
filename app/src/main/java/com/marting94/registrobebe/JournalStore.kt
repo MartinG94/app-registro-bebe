@@ -6,18 +6,24 @@ import android.database.sqlite.SQLiteOpenHelper
 import androidx.core.database.sqlite.transaction
 import kotlinx.serialization.json.Json
 
-class JournalStore(context: Context) : SQLiteOpenHelper(context, "diario.db", null, 1) {
+class JournalStore(context: Context) : SQLiteOpenHelper(context, "diario.db", null, 2) {
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE events (id TEXT PRIMARY KEY, data TEXT NOT NULL)")
         db.execSQL("CREATE TABLE settings (id INTEGER PRIMARY KEY, data TEXT NOT NULL)")
+        createAgenda(db)
         val first = nearest(System.currentTimeMillis()).key
         db.execSQL("INSERT INTO settings VALUES (1, ?)", arrayOf(json.encodeToString(Journal(first))))
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        error("Falta la migración de $oldVersion a $newVersion")
+        check(oldVersion == 1 && newVersion == 2)
+        createAgenda(db)
+    }
+
+    private fun createAgenda(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE appointments (id TEXT PRIMARY KEY, data TEXT NOT NULL)")
     }
 
     fun read(): Journal {
@@ -31,7 +37,12 @@ class JournalStore(context: Context) : SQLiteOpenHelper(context, "diario.db", nu
                 while (rows.moveToNext()) add(json.decodeFromString<Care>(rows.getString(0)))
             }
         }
-        return settings.copy(events = events.sortedByDescending { it.start })
+        val appointments = db.rawQuery("SELECT data FROM appointments ORDER BY rowid", null).use { rows ->
+            buildList {
+                while (rows.moveToNext()) add(json.decodeFromString<Appointment>(rows.getString(0)))
+            }
+        }
+        return settings.copy(events = events.sortedByDescending { it.start }, appointments = appointments)
     }
 
     // Verify even the read-back inside the transaction, before detaching any original photos.
@@ -42,7 +53,8 @@ class JournalStore(context: Context) : SQLiteOpenHelper(context, "diario.db", nu
             check(current.copy(events = emptyList()) == before.copy(events = emptyList()) &&
                 current.events.associateBy { it.id } == before.events.associateBy { it.id })
             db.delete("events", null, null)
-            write(db, emptyList(), restored)
+            db.delete("appointments", null, null)
+            write(db, emptyList(), emptyList(), restored)
             check(read() == restored)
         }
     }
@@ -50,16 +62,28 @@ class JournalStore(context: Context) : SQLiteOpenHelper(context, "diario.db", nu
     // The timer, plan and corresponding care event change together, even after an interruption.
     fun save(before: Journal, after: Journal) {
         val db = writableDatabase
-        db.transaction { write(db, before.events, after) }
+        db.transaction { write(db, before.events, before.appointments, after) }
     }
 
-    private fun write(db: SQLiteDatabase, previous: List<Care>, after: Journal) {
+    private fun write(db: SQLiteDatabase, previous: List<Care>, visits: List<Appointment>, after: Journal) {
         require(after.milkError() == null)
         require(after.growthError() == null)
         require(after.sleepError() == null)
         require(after.medicineError() == null)
         require(after.vaccineError() == null)
         require(after.healthError() == null)
+        require(after.agendaError() == null)
+        if (visits != after.appointments) {
+            val old = visits.associateBy { it.id }.toMutableMap()
+            for (visit in after.appointments) {
+                val prior = old.remove(visit.id)
+                if (prior == null) db.execSQL("INSERT INTO appointments VALUES (?, ?)",
+                    arrayOf(visit.id, json.encodeToString(visit)))
+                else if (prior != visit) db.execSQL("UPDATE appointments SET data=? WHERE id=?",
+                    arrayOf(json.encodeToString(visit), visit.id))
+            }
+            old.keys.forEach { db.delete("appointments", "id=?", arrayOf(it)) }
+        }
         val remaining = previous.associateBy { it.id }.toMutableMap()
         for (event in after.events) {
             if (remaining.remove(event.id) != event) {
@@ -69,6 +93,6 @@ class JournalStore(context: Context) : SQLiteOpenHelper(context, "diario.db", nu
         }
         remaining.keys.forEach { db.delete("events", "id=?", arrayOf(it)) }
         db.execSQL("UPDATE settings SET data=? WHERE id=1",
-            arrayOf(json.encodeToString(after.copy(events = emptyList()))))
+            arrayOf(json.encodeToString(after.copy(events = emptyList(), appointments = emptyList()))))
     }
 }

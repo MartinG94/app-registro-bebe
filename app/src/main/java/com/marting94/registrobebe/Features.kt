@@ -3,7 +3,7 @@ package com.marting94.registrobebe
 import kotlinx.serialization.Serializable
 
 enum class Feature {
-    BREAST, BOTTLE, PUMP, DIAPER, SLEEP, HEALTH, MEDICINE, VACCINE, GROWTH,
+    BREAST, BOTTLE, PUMP, DIAPER, SLEEP, HEALTH, MEDICINE, VACCINE, GROWTH, AGENDA,
     PLAN, HANDS_FREE, MILK_BANK, CONSULTATION, REPORT, RECENT, CALENDAR, STATISTICS
 }
 
@@ -50,6 +50,7 @@ internal fun Journal.historyKinds(): Set<Kind> {
 }
 
 internal const val GROWTH_HISTORY = "Crecimiento"
+internal const val AGENDA_HISTORY = "Agenda médica"
 internal const val TREATMENT_HISTORY = "Tratamientos"
 internal const val MILK_HISTORY = "Movimientos de leche"
 
@@ -59,6 +60,7 @@ val Journal.historyFilters: List<String> get() {
         add("Todos")
         addAll(kinds.filterNot { it.isPediatric }.map { it.title })
         if (kinds.any { it.isPediatric }) add("Pediatría")
+        if (appointments.isNotEmpty() || professionals.isNotEmpty()) add(AGENDA_HISTORY)
         // These records live outside the event list. Keep a way to consult them without
         // re-enabling their creation screens.
         if (Feature.GROWTH !in features && growth.isNotEmpty()) add(GROWTH_HISTORY)

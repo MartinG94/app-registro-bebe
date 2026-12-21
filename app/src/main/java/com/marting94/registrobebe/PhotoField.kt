@@ -2,6 +2,7 @@ package com.marting94.registrobebe
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.OpenMultipleDocuments
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.TakePicture
@@ -34,19 +35,22 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-fun PhotoField(entry: Sheet.Entry, model: JournalModel) {
+fun PhotoField(entry: Sheet.Images, model: JournalModel) {
     val camera = rememberLauncherForActivityResult(TakePicture()) { taken ->
         if (taken) model.attachPhotos() else model.cancelCapture()
     }
     val gallery = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
         if (uri != null) model.attachPhotos(listOf(uri))
     }
-    val multiple = entry.kind.multiplePhotos
-    val photos = if (multiple) rememberLauncherForActivityResult(PickMultipleVisualMedia()) { uris ->
+    val multiple = entry.multiple
+    val images = if (entry is Sheet.Files) rememberLauncherForActivityResult(OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) model.attachPhotos(uris)
+    } else null
+    val photos = if (multiple && images == null) rememberLauncherForActivityResult(PickMultipleVisualMedia()) { uris ->
         if (uris.isNotEmpty()) model.attachPhotos(uris)
     } else null
     val enabled = !model.busy && entry.captureId == null
-    val id = entry.photoId
+    val id = entry.photoIds.firstOrNull()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (multiple && id != null) {
             val ids = entry.photoIds
@@ -66,7 +70,7 @@ fun PhotoField(entry: Sheet.Entry, model: JournalModel) {
             var expanded by remember { mutableStateOf(false) }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Hint("Foto adjunta", Modifier.weight(1f))
-                TextButton(enabled = enabled, onClick = { model.sheet = entry.copy(photoId = null) }) {
+                TextButton(enabled = enabled, onClick = { model.sheet = entry.withPhotos(emptyList()) }) {
                     Text("Quitar foto", color = MaterialTheme.colorScheme.error)
                 }
             }
@@ -92,13 +96,17 @@ fun PhotoField(entry: Sheet.Entry, model: JournalModel) {
             OutlinedButton(onClick = {
                 runCatching {
                     val request = PickVisualMediaRequest(PickVisualMedia.ImageOnly)
-                    if (photos != null) photos.launch(request) else gallery.launch(request)
+                    when {
+                        images != null -> images.launch(arrayOf("image/*"))
+                        photos != null -> photos.launch(request)
+                        else -> gallery.launch(request)
+                    }
                 }
-                    .onFailure { model.error = "No se pudo abrir la galería." }
+                    .onFailure { model.error = "No se pudo abrir el selector de fotos." }
             }, enabled = enabled, modifier = Modifier.weight(1f), contentPadding = PaddingValues(8.dp)) {
                 Symbol(Glyph.PHOTO, 20)
                 Spacer(Modifier.width(6.dp))
-                Text("Galería")
+                Text(if (images != null) "Elegir fotos" else "Galería")
             }
         }
         if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -120,6 +128,12 @@ internal fun PhotoImage(store: PhotoStore, id: String, size: Int, modifier: Modi
 
 @Composable
 internal fun PhotoDialog(store: PhotoStore, id: String, dismiss: () -> Unit) {
+    ZoomDialog(dismiss) { modifier -> PhotoImage(store, id, 2048, modifier) }
+}
+
+@Composable
+internal fun ZoomDialog(dismiss: () -> Unit, footer: @Composable () -> Unit = {},
+                        content: @Composable (Modifier) -> Unit) {
     var zoom by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     Dialog(onDismissRequest = dismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -141,13 +155,14 @@ internal fun PhotoDialog(store: PhotoStore, id: String, dismiss: () -> Unit) {
                             offset = Offset((offset.x + pan.x).coerceIn(-dx, dx), (offset.y + pan.y).coerceIn(-dy, dy))
                         }
                     }, contentAlignment = Alignment.Center) {
-                    PhotoImage(store, id, 2048, Modifier.fillMaxSize().graphicsLayer {
+                    content(Modifier.fillMaxSize().graphicsLayer {
                         scaleX = zoom
                         scaleY = zoom
                         translationX = offset.x
                         translationY = offset.y
                     })
                 }
+                footer()
             }
         }
     }
