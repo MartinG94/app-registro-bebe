@@ -3,8 +3,9 @@ package com.marting94.registrobebe
 import android.app.Application
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -14,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
@@ -22,6 +24,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
@@ -34,13 +37,39 @@ import kotlinx.serialization.json.Json
 import java.time.LocalDate
 import java.util.UUID
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     private val model by viewModels<JournalModel>()
+    private val access by viewModels<AccessModel>()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val unlock = AndroidUnlock(this, access)
+        lifecycle.addObserver(unlock)
         if (savedInstanceState == null) model.quickRequest = intent.quickRequest()
-        setContent { DiaryTheme { App(model) } }
+        setContent {
+            val protected = access.session.protected
+            DisposableEffect(protected) {
+                if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!protected)
+                else if (protected) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                onDispose {
+                    if (Build.VERSION.SDK_INT < 33 && protected) window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                }
+            }
+            DiaryTheme {
+                val state = rememberSaveableStateHolder()
+                // A bottom sheet has a separate window. Keep its draft outside the locked
+                // composition, but discard it as soon as the form closes or changes.
+                val form = key(when (val sheet = model.sheet) {
+                    is Sheet.Entry -> sheet.kind
+                    is Sheet.Files -> sheet.visitId to sheet.result
+                    else -> sheet
+                }) { rememberSaveableStateHolder() }
+                if (access.session.unlocked) {
+                    state.SaveableStateProvider("journal") { App(model, access, unlock::request, form) }
+                } else LockedDiary(access) { unlock.request(Verification.Open) }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -104,6 +133,7 @@ sealed interface Sheet {
     data class Pick(val slot: Slot, val fromNotice: Boolean = false) : Sheet
     data class Start(val slot: Slot) : Sheet
     data object Settings : Sheet
+    data object Security : Sheet
     data object Customize : Sheet
 }
 
@@ -306,7 +336,8 @@ enum class Tab(val title: String, val glyph: Glyph) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun App(model: JournalModel) {
+private fun App(model: JournalModel, access: AccessModel, verify: (Verification) -> Unit,
+                form: SaveableStateHolder) {
     val data = model.journal
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     var calendarDay by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -398,7 +429,7 @@ private fun App(model: JournalModel) {
     BackHandler(visit != null && model.sheet == null, ::closeVisit)
     val tabs = Tab.entries.filter { data != null && it.visible(data.features) }
     val showTabs = !consultation && !milk && !growth && !medication && !vaccination && !health && sleepDay == null &&
-        !model.backups.open && model.sheet != Sheet.Customize && !agenda && visit == null
+        !model.backups.open && model.sheet != Sheet.Customize && model.sheet != Sheet.Security && !agenda && visit == null
     BackHandler(tab != Tab.HOME && model.sheet == null && showTabs) {
         tab = if (tab == Tab.CALENDAR && calendarFromStats) Tab.STATS else Tab.HOME
         calendarFromStats = false
@@ -431,7 +462,9 @@ private fun App(model: JournalModel) {
             } else {
                 val plan = remember(data, now.date()) { data.plan() }
                 Box(Modifier.widthIn(max = 620.dp).fillMaxSize()) {
-                    if (model.sheet == Sheet.Customize) {
+                    if (model.sheet == Sheet.Security) {
+                        SecurityScreen(access, verify) { model.sheet = Sheet.Settings }
+                    } else if (model.sheet == Sheet.Customize) {
                         FeatureScreen(data, model)
                     } else if (model.backups.open) {
                         BackupScreen(data, model)
@@ -481,50 +514,46 @@ private fun App(model: JournalModel) {
                         }
                     }
                 }
-                val sheet = model.sheet
-                if (sheet != null && sheet != Sheet.Customize) {
-                    ModalBottomSheet(
-                        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                        onDismissRequest = { if (!model.busy) model.sheet = null },
-                        containerColor = MaterialTheme.colorScheme.surface
-                    ) {
-                        key(when (sheet) {
-                            is Sheet.Entry -> sheet.kind
-                            is Sheet.Files -> sheet.visitId to sheet.result
-                            else -> sheet
-                        }) {
-                            Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState())
-                                .padding(start = 22.dp, end = 22.dp, bottom = 26.dp),
-                                verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                when (sheet) {
-                                    is Sheet.Entry -> when {
-                                        sheet.kind.isPediatric -> PediatricForm(sheet, data, model)
-                                        sheet.kind == Kind.HEALTH -> HealthForm(sheet, data, model)
-                                        sheet.kind == Kind.MEDICINE -> DoseForm(sheet, data, model)
-                                        sheet.kind == Kind.VACCINE && sheet.album -> VaccineAlbumForm(sheet, data, model)
-                                        sheet.kind == Kind.VACCINE -> VaccineForm(sheet, data, model)
-                                        else -> EntryForm(sheet, data, model)
-                                    }
-                                    is Sheet.TreatmentForm -> TreatmentForm(sheet.edit, data, model)
-                                    is Sheet.Booking -> BookingForm(sheet, data, model)
-                                    is Sheet.Contact -> ContactForm(sheet.edit, data, model)
-                                    is Sheet.Prepare -> PrepareForm(sheet.visit, data, model)
-                                    is Sheet.Files -> VisitFilesForm(sheet, data, model)
-                                    is Sheet.VaccinePlanning -> VaccinePlanForm(sheet, data, model)
-                                    is Sheet.Answer -> AnswerForm(sheet.event, data, model)
-                                    Sheet.SleepTiming -> SleepTimingForm(data, model)
-                                    is Sheet.Container -> ContainerForm(sheet.id, data, model)
-                                    is Sheet.Reserve -> ReserveForm(sheet.id, data, model)
-                                    is Sheet.Discard -> DiscardForm(sheet.id, data, model)
-                                    is Sheet.Measurement -> MeasurementForm(sheet, data, model)
-                                    Sheet.GrowthSettings -> GrowthSettingsForm(data, model)
-                                    is Sheet.Pick -> PickFeed(sheet, data, model)
-                                    is Sheet.Start -> StartTimer(sheet.slot, data, model)
-                                    Sheet.Settings -> SettingsForm(data, model)
-                                    Sheet.Customize -> Unit // Full screen above, with a fixed save button.
-                                }
-                            }
+            }
+        }
+    }
+    val sheet = model.sheet
+    if (data != null && sheet != null && sheet != Sheet.Customize && sheet != Sheet.Security) {
+        ModalBottomSheet(
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            onDismissRequest = { if (!model.busy) model.sheet = null },
+            containerColor = MaterialTheme.colorScheme.surface
+        ) {
+            form.SaveableStateProvider("draft") {
+                Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState())
+                    .padding(start = 22.dp, end = 22.dp, bottom = 26.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    when (sheet) {
+                        is Sheet.Entry -> when {
+                            sheet.kind.isPediatric -> PediatricForm(sheet, data, model)
+                            sheet.kind == Kind.HEALTH -> HealthForm(sheet, data, model)
+                            sheet.kind == Kind.MEDICINE -> DoseForm(sheet, data, model)
+                            sheet.kind == Kind.VACCINE && sheet.album -> VaccineAlbumForm(sheet, data, model)
+                            sheet.kind == Kind.VACCINE -> VaccineForm(sheet, data, model)
+                            else -> EntryForm(sheet, data, model)
                         }
+                        is Sheet.TreatmentForm -> TreatmentForm(sheet.edit, data, model)
+                        is Sheet.Booking -> BookingForm(sheet, data, model)
+                        is Sheet.Contact -> ContactForm(sheet.edit, data, model)
+                        is Sheet.Prepare -> PrepareForm(sheet.visit, data, model)
+                        is Sheet.Files -> VisitFilesForm(sheet, data, model)
+                        is Sheet.VaccinePlanning -> VaccinePlanForm(sheet, data, model)
+                        is Sheet.Answer -> AnswerForm(sheet.event, data, model)
+                        Sheet.SleepTiming -> SleepTimingForm(data, model)
+                        is Sheet.Container -> ContainerForm(sheet.id, data, model)
+                        is Sheet.Reserve -> ReserveForm(sheet.id, data, model)
+                        is Sheet.Discard -> DiscardForm(sheet.id, data, model)
+                        is Sheet.Measurement -> MeasurementForm(sheet, data, model)
+                        Sheet.GrowthSettings -> GrowthSettingsForm(data, model)
+                        is Sheet.Pick -> PickFeed(sheet, data, model)
+                        is Sheet.Start -> StartTimer(sheet.slot, data, model)
+                        Sheet.Settings -> SettingsForm(data, model)
+                        Sheet.Customize, Sheet.Security -> Unit // Full screens above.
                     }
                 }
             }

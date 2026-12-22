@@ -294,6 +294,12 @@ fun SettingsForm(data: Journal, model: JournalModel) {
         Spacer(Modifier.width(8.dp))
         Text("Personalizar funciones")
     }
+    OutlinedButton(onClick = { model.sheet = Sheet.Security }, enabled = !edited && !model.busy,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        Symbol(Glyph.LOCK, 20)
+        Spacer(Modifier.width(8.dp))
+        Text("Seguridad y privacidad")
+    }
     OutlinedButton(onClick = { model.openBackups() }, enabled = !edited && !model.busy,
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         Symbol(Glyph.BACKUP, 20)

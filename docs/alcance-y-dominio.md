@@ -33,6 +33,7 @@ La pregunta principal al abrir la app es «¿Cuándo terminó de comer y cuándo
 | F20 · Temperatura y síntomas | Registrar temperatura, síntomas o ambos, con nota y varias fotos opcionales. Consultar la evolución junto a vacunas y medicación. Vincular manualmente cada control a una dosis o vacuna. Sin recordatorios de control. |
 | F21 · Agenda médica | Registrar consultas y estudios, reutilizar profesionales, elegir un único aviso y preparar cada turno con pendientes de pediatría. Guardar respuestas, indicaciones, órdenes y resultados con notas, fotos y PDF. |
 | F22 · Búsqueda en el diario | Combinar texto, tipo, detalle, fechas, fotos y estado de consulta pediátrica. Buscar en todos los registros, incluso con sus accesos ocultos. |
+| F23 · Seguridad y privacidad | Proteger el ingreso con la biometría o credencial de Android y configurar un plazo para volver. El widget y las notificaciones conservan sus detalles. |
 
 La ficha es una referencia personal para organizar horarios. El original y sus datos identificatorios quedan fuera del repositorio. Las metas impresas y los consejos clínicos no se convierten en diagnósticos, límites ni alertas de salud.
 
@@ -62,6 +63,7 @@ La ficha es una referencia personal para organizar horarios. El original y sus d
 | Consultar el **Plan** | Elegir pecho o mamadera por turno, registrar una acción, marcarla como omitida o consultar las próximas ventanas. La extracción tiene su propio estado. |
 | Configurar | Nombre o apodo, fecha de nacimiento, intervalo mínimo y máximo, y notificaciones locales opcionales. Sin permiso siguen disponibles el indicador y el registro. |
 | **Personalizar funciones** | Elegir accesos de cuidados, alimentación y seguimiento. Guardar la selección o volver a mostrar todas las opciones. Hoy, Diario y Ajustes permanecen accesibles. |
+| **Seguridad y privacidad** | Activar o desactivar el bloqueo local, elegir el plazo y bloquear el diario al instante. Android confirma el acceso y los cambios. |
 | Actualizar la app | Consultar la versión instalada desde Perfil y ajustes. Al tocar Buscar actualizaciones, consultar la última publicación estable en GitHub. Elegir si se descarga la APK e iniciar la actualización una vez verificada. |
 | Abrir **Copias de seguridad** | Desde Perfil y ajustes, crear una copia cifrada, verificarla y restaurarla en este u otro celular. Elegir una ubicación con el selector de Android, incluido Google Drive si está disponible. |
 | Usar el **widget** | Ver próxima toma o cronómetro, sueño en curso, fin de la última toma y último pañal. Abrir Hoy, Pecho, Mamadera, Pañal o Sueño. Se agrega desde Android o desde los ajustes si el sistema lo admite. |
@@ -185,6 +187,10 @@ Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se
 | RN-83 | Cada resultado debe cumplir todos los filtros y contener todas las palabras en cualquier orden, sin distinguir mayúsculas ni tildes. Se consultan localmente los datos del registro, notas, respuestas y nombres de PDF. No se leen imágenes ni el contenido de los PDF para buscar. | F22 |
 | RN-84 | Desde y Hasta son opcionales e inclusivos. Los períodos rápidos incluyen hoy. Se usa el día local de inicio del cuidado o tratamiento, la fecha propia de la vacuna, turno o medición y el día del movimiento de leche. El carnet sin fecha cuenta como un álbum sin período. | F22 |
 | RN-85 | «Pendientes» exige la marca de consulta. «Con respuesta» exige una respuesta guardada, incluso si el registro original es un cuidado. Quitar la marca sin escribir una respuesta no alcanza. «Con fotos» requiere al menos una foto del registro. | F14, F22 |
+| RN-86 | El bloqueo es opcional y comienza desactivado. Al activarlo, cambiar el plazo o desactivarlo se requiere una verificación de Android mediante biometría fuerte o credencial de pantalla. Cancelar conserva el ajuste anterior. Si falta una credencial, se ofrece configurarla en Android. | F23 |
+| RN-87 | Con bloqueo activo, abrir una sesión nueva, apagar la pantalla o pulsar «Bloquear ahora» exige verificar la identidad. Salir a segundo plano bloquea de inmediato o al cumplirse 1, 5 o 15 minutos. El tiempo dentro de la app no cuenta. | F23 |
+| RN-88 | El widget y los avisos mantienen la información visible, las acciones y los horarios. Abrir el diario desde un acceso externo exige el mismo desbloqueo antes de mostrar datos o formularios. Los cronómetros siguen su curso. | F7, F23 |
+| RN-89 | Solo se guarda la preferencia de bloqueo en el dispositivo. Las sesiones, huellas y credenciales quedan fuera del diario y de las copias. Restaurar conserva el bloqueo del dispositivo de destino. La contraseña del archivo de copia sigue siendo independiente. | F10, F23 |
 
 **Ejemplo.** Una toma de las 08:00 termina a las 08:25. La ventana siguiente es 10:55–11:25 e incluye la extracción de media mañana. Si se pospone el aviso a las 10:55, se programa de nuevo para las 11:05 y la ventana sigue siendo 10:55–11:25. Si se corrige el fin a las 08:50, ambas acciones pasan a 11:20–11:50. Si se omite la extracción, la toma sigue pendiente. Si el fin real es a las 00:10, la próxima ventana cae a las 02:40–03:10 del mismo día.
 

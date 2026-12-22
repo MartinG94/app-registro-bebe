@@ -46,6 +46,15 @@ Con **Todos** también aparecen coincidencias en la agenda, los tratamientos, el
 
 Los períodos incluyen ambas fechas. Para el sueño cuenta el día en que empezó el tramo y para los tratamientos, la fecha de inicio. El carnet sin fecha solo aparece sin período. Tocá un filtro aplicado para quitarlo o **Limpiar** para volver al diario completo.
 
+### Seguridad y privacidad
+
+El bloqueo viene desactivado. Para habilitarlo, entrá en **Hoy → Perfil y ajustes → Seguridad y privacidad**, activá **Bloqueo de la app**, elegí el plazo y tocá **Activar bloqueo**. Confirmá con Android. Si el celular todavía no tiene PIN, patrón ni contraseña, configurá primero el bloqueo de pantalla.
+
+- Elegí **Inmediato**, **1 min**, **5 min** o **15 min** desde que dejás la app en segundo plano. La pantalla apagada y un inicio desde cero siempre requieren desbloqueo. Podés tocar **Bloquear ahora** en cualquier momento.
+- Usá la huella, otra biometría fuerte compatible o la credencial del celular. Cualquier persona que pueda autenticarse con esos métodos podrá entrar. Android también verifica los cambios de plazo y la desactivación. Si cancelás, podés volver a tocar **Desbloquear**.
+- El widget y los avisos conservan sus detalles y sus acciones. Abrir el diario desde ellos respeta el bloqueo. Los cronómetros y recordatorios siguen funcionando. La vista de apps recientes se protege y en Android 8 a 12 también se restringen las capturas dentro de la app.
+- La app solo guarda la configuración de bloqueo en este celular. Si quitás el bloqueo de pantalla de Android, tenés que volver a configurarlo para entrar. Las copias `.rbb` tienen su propia contraseña. Al restaurar una copia se mantiene la configuración de acceso del celular de destino.
+
 ### Personalizar funciones
 
 Entrá en **Hoy → Perfil y ajustes → Personalizar funciones**. Todas las opciones vienen seleccionadas. Desmarcá los accesos que no usás y tocá **Guardar selección**. Para recuperarlos juntos, elegí **Mostrar todas** y guardá.
