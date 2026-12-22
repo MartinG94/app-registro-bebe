@@ -53,21 +53,21 @@ internal const val GROWTH_HISTORY = "Crecimiento"
 internal const val AGENDA_HISTORY = "Agenda médica"
 internal const val TREATMENT_HISTORY = "Tratamientos"
 internal const val MILK_HISTORY = "Movimientos de leche"
+internal const val ALL_HISTORY = "Todos"
+internal const val PEDIATRIC_HISTORY = "Pediatría"
 
 val Journal.historyFilters: List<String> get() {
     val kinds = historyKinds()
     return buildList {
-        add("Todos")
+        add(ALL_HISTORY)
         addAll(kinds.filterNot { it.isPediatric }.map { it.title })
-        if (kinds.any { it.isPediatric }) add("Pediatría")
+        if (kinds.any { it.isPediatric }) add(PEDIATRIC_HISTORY)
         if (appointments.isNotEmpty() || professionals.isNotEmpty()) add(AGENDA_HISTORY)
-        // These records live outside the event list. Keep a way to consult them without
-        // re-enabling their creation screens.
-        if (Feature.GROWTH !in features && growth.isNotEmpty()) add(GROWTH_HISTORY)
-        if (Feature.MEDICINE !in features && treatments.isNotEmpty()) add(TREATMENT_HISTORY)
-        if (Feature.VACCINE !in features && Kind.VACCINE !in kinds &&
+        if (growth.isNotEmpty()) add(GROWTH_HISTORY)
+        if (treatments.isNotEmpty()) add(TREATMENT_HISTORY)
+        if (Kind.VACCINE !in kinds &&
             (vaccineCard.isNotEmpty() || vaccinePlans.isNotEmpty())) add(Kind.VACCINE.title)
-        if (Feature.MILK_BANK !in features && (existingMilk.isNotEmpty() || events.any { it.milkStorage != null })) {
+        if (existingMilk.isNotEmpty() || events.any { it.milkStorage != null }) {
             add(MILK_HISTORY)
         }
     }

@@ -13,7 +13,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import java.time.ZoneId
 
 @Composable
 fun PageTitle(text: String) {
@@ -23,80 +26,100 @@ fun PageTitle(text: String) {
 
 @Composable
 fun History(data: Journal, now: Long, model: JournalModel, health: () -> Unit, agenda: () -> Unit, consultation: () -> Unit) {
-    val features = data.features
-    val filters = remember(data) { data.historyFilters }
-    var selected by rememberSaveable { mutableStateOf("Todos") }
-    val filter = selected.takeIf { it in filters } ?: "Todos"
-    val groups = remember(data, filter, now.date()) {
-        if (filter == "Todos") data.byDay()
-        else data.events.filter {
-            if (filter == "Pediatría") it.kind.isPediatric else it.kind.title == filter
-        }.groupBy { it.recordDate() }
+    val today = now.date()
+    val zone = ZoneId.systemDefault()
+    val types = remember(data) { data.historyFilters }
+    val pending = remember(data) { data.events.count { it.consult } }
+    var selected by rememberSaveable { mutableStateOf(DiaryQuery()) }
+    val query = if (selected.type in types) selected else selected.select(ALL_HISTORY)
+    val search = remember(data, zone) { DiarySearch(data, zone) }
+    val list = rememberLazyListState()
+    var result by remember(search) { mutableStateOf<DiaryResults?>(null) }
+    LaunchedEffect(search, query) {
+        result = withContext(Dispatchers.Default) { search.find(query) }
     }
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp)) {
+    val matches = result
+    if (matches == null) {
+        LinearProgressIndicator(Modifier.fillMaxWidth().padding(20.dp))
+        return
+    }
+    val windows = remember(data, matches.treatments, now / MINUTE) {
+        val ids = matches.treatments.mapTo(mutableSetOf()) { it.id }
+        if (ids.isEmpty()) emptyList() else data.medicationWindows(now).filter { it.treatment.id in ids }
+    }
+    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(20.dp)) {
         item {
-            val pending = data.events.count { it.consult }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 itemVerticalAlignment = Alignment.CenterVertically) {
                 PageTitle("Diario")
-                if (Feature.CONSULTATION in features) FilledTonalButton(onClick = consultation) {
+                if (Feature.CONSULTATION in data.features) FilledTonalButton(onClick = consultation) {
                     Symbol(Glyph.BOOKMARK, 18)
                     Spacer(Modifier.width(6.dp))
                     Text(if (pending > 0) "Consulta · $pending" else "Consulta")
                 }
             }
-            if (filters.size > 1) Options(filters, filter) { selected = it }
-            if (filter == Kind.HEALTH.title && groups.isNotEmpty()) {
+            DiaryFilters(query, types, today, matches.count) {
+                selected = it
+                list.requestScrollToItem(0)
+            }
+            if (query.type == Kind.HEALTH.title && matches.days.isNotEmpty()) {
                 OutlinedButton(onClick = health, modifier = Modifier.fillMaxWidth()) {
                     Symbol(Glyph.CHART, 18)
                     Spacer(Modifier.width(8.dp))
                     Text("Ver evolución y cronología")
                 }
             }
-            Spacer(Modifier.height(12.dp))
-        }
-        if (filter == Kind.VACCINE.title && Feature.VACCINE !in features) {
-            if (data.vaccineCard.isNotEmpty()) item {
-                Heading("Carnet de vacunación")
-                PhotoStrip(model.photos, data.vaccineCard)
-            }
-            if (data.vaccinePlans.isNotEmpty()) item { Heading("Programadas") }
-            items(data.vaccinePlans) { plan -> VaccinePlanCard(plan, model, now.date(), readOnly = true) }
-        }
-        when (filter) {
-            AGENDA_HISTORY -> {
-                item {
-                    OutlinedButton(onClick = agenda, modifier = Modifier.fillMaxWidth()) {
-                        Text("Ver agenda y profesionales")
-                    }
-                    Spacer(Modifier.height(12.dp))
-                }
-                items(data.appointments.sortedByDescending { it.time.at() }) {
-                    AppointmentCard(it, model, now)
-                    Spacer(Modifier.height(10.dp))
+            if (query.type == AGENDA_HISTORY) {
+                OutlinedButton(onClick = agenda, modifier = Modifier.fillMaxWidth()) {
+                    Text("Ver agenda y profesionales")
                 }
             }
-            GROWTH_HISTORY -> items(data.growth.sortedByDescending { it.day }) { check ->
+        }
+        if (matches.count == 0) item {
+            Hint(when {
+                !query.active -> "Todavía no hay registros para mostrar."
+                query == DiaryQuery(type = AGENDA_HISTORY) -> "Todavía no hay turnos."
+                else -> "No encontramos registros. Probá con otra palabra o quitá algún filtro."
+            }, Modifier.padding(vertical = 16.dp))
+        }
+        matches.days.forEach { (date, events) ->
+            item { Heading(date.dayLabel(today), Modifier.padding(vertical = 12.dp)) }
+            items(events, key = { it.id }) { EventRow(it, model) }
+        }
+        if (matches.visits.isNotEmpty()) {
+            item { Heading(AGENDA_HISTORY, Modifier.padding(vertical = 12.dp)) }
+            items(matches.visits) {
+                AppointmentCard(it, model, now)
+                Spacer(Modifier.height(10.dp))
+            }
+        }
+        if (matches.plans.isNotEmpty()) {
+            item { Heading("Vacunas programadas", Modifier.padding(vertical = 12.dp)) }
+            items(matches.plans) { VaccinePlanCard(it, model, today, readOnly = true) }
+        }
+        if (matches.card.isNotEmpty()) item {
+            Heading("Carnet de vacunación", Modifier.padding(vertical = 12.dp))
+            PhotoStrip(model.photos, matches.card)
+        }
+        if (matches.growth.isNotEmpty()) {
+            item { Heading(GROWTH_HISTORY, Modifier.padding(vertical = 12.dp)) }
+            items(matches.growth) { check ->
                 GrowthRow(check, data.profile) { model.sheet = Sheet.Measurement(editDay = check.day) }
             }
-            TREATMENT_HISTORY -> items(data.medicationWindows(now)) { window ->
+        }
+        if (windows.isNotEmpty()) {
+            item { Heading(TREATMENT_HISTORY, Modifier.padding(vertical = 12.dp)) }
+            items(windows) { window ->
                 TreatmentCard(window, model, now, readOnly = true)
                 Spacer(Modifier.height(10.dp))
             }
-            MILK_HISTORY -> items(data.milkBank().movements()) { move ->
+        }
+        if (matches.movements.isNotEmpty()) {
+            item { Heading(MILK_HISTORY, Modifier.padding(vertical = 12.dp)) }
+            items(matches.movements) { move ->
                 MovementCard(move)
                 Spacer(Modifier.height(10.dp))
             }
-            else -> if (groups.isEmpty()) item {
-                Hint(if (filter == Kind.VACCINE.title) "Todavía no hay vacunas aplicadas."
-                    else "Todavía no hay registros para mostrar.")
-            }
-        }
-        groups.forEach { (_, events) ->
-            item {
-                Heading(events.first().recordDate().dayLabel(now.date()), Modifier.padding(vertical = 12.dp))
-            }
-            items(events, key = { it.id }) { EventRow(it, model) }
         }
     }
 }

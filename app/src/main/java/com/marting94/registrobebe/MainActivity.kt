@@ -464,7 +464,9 @@ private fun App(model: JournalModel) {
                             { health = true }, { agenda = true }, { growth = true },
                             { openConsultation(now.date().minusDays(6), now.date()) }) { tab = it }
                         Tab.PLAN -> PlanScreen(data, plan, now, model)
-                        Tab.HISTORY -> History(data, now, model, { health = true }, { agenda = true }) { openConsultation() }
+                        Tab.HISTORY -> screenState.SaveableStateProvider("diary") {
+                            History(data, now, model, { health = true }, { agenda = true }) { openConsultation() }
+                        }
                         Tab.CALENDAR -> CalendarScreen(data, now.date(), calendarDay, model,
                             { sleepLength = 7; openSleep(it) }) { calendarDay = it }
                         Tab.STATS -> screenState.SaveableStateProvider("statistics") {

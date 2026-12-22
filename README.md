@@ -25,12 +25,26 @@ El diario y las copias locales funcionan sin internet ni cuentas. La descarga de
 - En **Hoy**, tocá el cuidado que quieras anotar. Podés usar el cronómetro para pecho o ingresar la hora manualmente. Si hubo pecho y mamadera, guardá dos tomas.
 - En **Hoy → Banco de leche**, consultá los ml guardados en la heladera y el freezer. Podés filtrar los recipientes por ubicación y ver todos los movimientos.
 - En **Plan**, elegí el tipo de cada toma. Las extracciones de media mañana y madrugada se registran u omiten por separado. Marcar «No se hizo» no agrega un registro al diario.
-- En **Diario**, filtrá por cuidado y tocá un registro para editarlo o eliminarlo.
+- En **Diario**, buscá por texto o combiná filtros. Tocá un cuidado para editarlo o eliminarlo.
 - En **Hoy → Consulta pediátrica** o **Diario → Consulta**, agregá observaciones con fotos, anotá preguntas, guardá respuestas y prepará un informe PDF.
 - En **Calendario**, usá las flechas para cambiar de mes. Un punto bajo el número indica que hay registros. Tocá una fecha para ver sus cuidados y **Hoy** para volver al día actual.
 - En **Datos** o desde **Hoy → Estadísticas**, consultá el gráfico diario y compará períodos de 7, 15 o 30 días.
 - En **Datos → Peso y crecimiento**, registrá las medidas al nacer y en cada control. Podés consultar y corregir las mediciones en el historial o desde el calendario.
 - Desde el ícono de perfil en **Hoy** podés cambiar el intervalo, completar el perfil y activar avisos locales. Los horarios son orientativos. Android puede demorar las notificaciones.
+
+### Buscar en el Diario
+
+Al abrir **Diario** ves los cuidados más recientes. Escribí una o varias palabras en **Buscar en el diario**. Podés buscar `vomito` para encontrar «Vómitos» o combinar el nombre de un medicamento con una palabra de la nota. La búsqueda funciona en el celular, sin conexión.
+
+En **Filtros**, elegí el tipo de registro y el período. Podés usar **Hoy**, los últimos **7**, **15** o **30 días** o elegir **Desde** y **Hasta** por separado. Tocá **Aplicar filtros**.
+
+- Para ver los pañales con fotos de los últimos 15 días, elegí **Pañal**, **15 días** y **Solo registros con fotos**.
+- Para recuperar una indicación del pediatra, elegí **Con respuesta** y buscá una palabra de la consulta o la respuesta. **Pendientes** muestra lo que sigue marcado para consultar.
+- Para ver las mamaderas de leche materna, elegí **Mamadera → Materna**. En **Medicación** podés separar las dosis administradas de las omitidas.
+
+Con **Todos** también aparecen coincidencias en la agenda, los tratamientos, el crecimiento, las vacunas programadas, el carnet y los movimientos de leche. Se busca en las notas y los nombres de los PDF adjuntos. El contenido de fotos y archivos queda fuera de la búsqueda.
+
+Los períodos incluyen ambas fechas. Para el sueño cuenta el día en que empezó el tramo y para los tratamientos, la fecha de inicio. El carnet sin fecha solo aparece sin período. Tocá un filtro aplicado para quitarlo o **Limpiar** para volver al diario completo.
 
 ### Personalizar funciones
 
