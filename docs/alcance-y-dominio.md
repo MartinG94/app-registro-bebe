@@ -34,6 +34,7 @@ La pregunta principal al abrir la app es «¿Cuándo terminó de comer y cuándo
 | F21 · Agenda médica | Registrar consultas y estudios, reutilizar profesionales, elegir un único aviso y preparar cada turno con pendientes de pediatría. Guardar respuestas, indicaciones, órdenes y resultados con notas, fotos y PDF. |
 | F22 · Búsqueda en el diario | Combinar texto, tipo, detalle, fechas, fotos y estado de consulta pediátrica. Buscar en todos los registros, incluso con sus accesos ocultos. |
 | F23 · Seguridad y privacidad | Proteger el ingreso con la biometría o credencial de Android y configurar un plazo para volver. El widget y las notificaciones conservan sus detalles. |
+| F24 · Personalización de Hoy | Elegir hasta cuatro favoritos, ordenar y ocultar apartados de inicio y restablecer el diseño original. |
 
 La ficha es una referencia personal para organizar horarios. El original y sus datos identificatorios quedan fuera del repositorio. Las metas impresas y los consejos clínicos no se convierten en diagnósticos, límites ni alertas de salud.
 
@@ -63,6 +64,7 @@ La ficha es una referencia personal para organizar horarios. El original y sus d
 | Consultar el **Plan** | Elegir pecho o mamadera por turno, registrar una acción, marcarla como omitida o consultar las próximas ventanas. La extracción tiene su propio estado. |
 | Configurar | Nombre o apodo, fecha de nacimiento, intervalo mínimo y máximo, y notificaciones locales opcionales. Sin permiso siguen disponibles el indicador y el registro. |
 | **Personalizar funciones** | Elegir accesos de cuidados, alimentación y seguimiento. Guardar la selección o volver a mostrar todas las opciones. Hoy, Diario y Ajustes permanecen accesibles. |
+| **Personalizar inicio** | Reordenar apartados y favoritos, ocultar tarjetas solo en Hoy y guardar o descartar los cambios. Acceder al resto de las funciones activas desde **Más opciones**. |
 | **Seguridad y privacidad** | Activar o desactivar el bloqueo local, elegir el plazo y bloquear el diario al instante. Android confirma el acceso y los cambios. |
 | Actualizar la app | Consultar la versión instalada desde Perfil y ajustes. Al tocar Buscar actualizaciones, consultar la última publicación estable en GitHub. Elegir si se descarga la APK e iniciar la actualización una vez verificada. |
 | Abrir **Copias de seguridad** | Desde Perfil y ajustes, crear una copia cifrada, verificarla y restaurarla en este u otro celular. Elegir una ubicación con el selector de Android, incluido Google Drive si está disponible. |
@@ -191,6 +193,10 @@ Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se
 | RN-87 | Con bloqueo activo, abrir una sesión nueva, apagar la pantalla o pulsar «Bloquear ahora» exige verificar la identidad. Salir a segundo plano bloquea de inmediato o al cumplirse 1, 5 o 15 minutos. El tiempo dentro de la app no cuenta. | F23 |
 | RN-88 | El widget y los avisos mantienen la información visible, las acciones y los horarios. Abrir el diario desde un acceso externo exige el mismo desbloqueo antes de mostrar datos o formularios. Los cronómetros siguen su curso. | F7, F23 |
 | RN-89 | Solo se guarda la preferencia de bloqueo en el dispositivo. Las sesiones, huellas y credenciales quedan fuera del diario y de las copias. Restaurar conserva el bloqueo del dispositivo de destino. La contraseña del archivo de copia sigue siendo independiente. | F10, F23 |
+| RN-90 | El diseño de Hoy pertenece al perfil. Guardar o restablecer el diseño conserva la selección de funciones, el historial, el widget y los avisos. Volver sin guardar descarta el borrador. | F18, F24 |
+| RN-91 | El orden y la visibilidad se aplican a los apartados disponibles. Fecha, perfil y cronómetros en curso permanecen arriba. «Más opciones» permite abrir las demás funciones activas y personalizar el inicio aunque se oculten todos los apartados. | F5, F16, F24 |
+| RN-92 | Se admiten de cero a cuatro favoritos diferentes. Los iniciales son Pecho, Mamadera, Extracción y Pañal. Desactivar una función quita sus accesos de Hoy. Si se reactiva, recupera su lugar salvo que se haya usado para otro favorito. | F18, F24 |
+| RN-93 | La copia versión 11 incluye el orden de los apartados, los ocultos y los favoritos. Al actualizar o restaurar datos sin estas preferencias se usa el diseño original con las funciones que estuvieran habilitadas. | F10, F24 |
 
 **Ejemplo.** Una toma de las 08:00 termina a las 08:25. La ventana siguiente es 10:55–11:25 e incluye la extracción de media mañana. Si se pospone el aviso a las 10:55, se programa de nuevo para las 11:05 y la ventana sigue siendo 10:55–11:25. Si se corrige el fin a las 08:50, ambas acciones pasan a 11:20–11:50. Si se omite la extracción, la toma sigue pendiente. Si el fin real es a las 00:10, la próxima ventana cae a las 02:40–03:10 del mismo día.
 
@@ -246,7 +252,7 @@ La app genera un archivo cifrado temporal en su caché privada y lo entrega al d
 
 Al restaurar, cada adjunto recibe un identificador nuevo para que pueda coexistir con los archivos anteriores. La app comprueba el archivo y solicita confirmación. Una transacción de SQLite reemplaza los registros y verifica que puedan volver a leerse antes de confirmar los cambios. Una vez confirmados, se eliminan los archivos que quedaron sin referencias. Si la app se interrumpe, en el próximo inicio se conservan los archivos asociados al diario persistido.
 
-La app escribe archivos `.rbb` de versión 10 y lee las versiones 1 a 10. La versión 2 incorpora el banco de leche. La versión 3 agrega los controles y la tabla elegida. La versión 4 guarda preguntas, observaciones, respuestas y varias fotos por observación. La versión 5 agrega los tramos de sueño, el cronómetro pendiente y la preferencia del aviso. La versión 6 incluye tratamientos, avisos y registros de medicamentos y suplementos. La versión 7 conserva la selección de funciones del perfil. La versión 8 agrega aplicaciones, fechas previstas, avisos y fotos de vacunación. La versión 9 agrega los controles de temperatura y síntomas con fotos y vínculos. La versión 10 conserva los profesionales, turnos, avisos y adjuntos de la agenda. La restauración comprueba los vínculos después de leer todos los eventos. Las funciones ausentes en una versión anterior se muestran vacías y se mantienen las preferencias guardadas.
+La app escribe archivos `.rbb` de versión 11 y lee las versiones 1 a 11. La versión 2 incorpora el banco de leche. La versión 3 agrega los controles y la tabla elegida. La versión 4 guarda preguntas, observaciones, respuestas y varias fotos por observación. La versión 5 agrega los tramos de sueño, el cronómetro pendiente y la preferencia del aviso. La versión 6 incluye tratamientos, avisos y registros de medicamentos y suplementos. La versión 7 conserva la selección de funciones del perfil. La versión 8 agrega aplicaciones, fechas previstas, avisos y fotos de vacunación. La versión 9 agrega los controles de temperatura y síntomas con fotos y vínculos. La versión 10 conserva los profesionales, turnos, avisos y adjuntos de la agenda. La versión 11 incluye el diseño de Hoy. La restauración comprueba los vínculos después de leer todos los eventos. Las funciones ausentes en una versión anterior se muestran vacías y se mantienen las preferencias guardadas.
 
 Todas las versiones usan una cabecera `RBBK`, versión, sal aleatoria de 16 bytes y un prefijo aleatorio de 8 bytes. La clave de 256 bits se deriva con PBKDF2-HMAC-SHA256 y 600 000 iteraciones. Cada bloque se cifra con AES-GCM, etiqueta de 128 bits, cabecera autenticada y un valor único formado por el prefijo y un contador de 32 bits que comienza en cero. Se escribe el tamaño de cada bloque cifrado en 4 bytes. Los enteros se escriben en orden de mayor a menor peso.
 
@@ -269,6 +275,7 @@ Un **esquema** define el intervalo y la secuencia de referencia. Un **turno** es
 | Concepto | Qué representa | Evidencia |
 | --- | --- | --- |
 | Bebe | Sujeto único del diario, con perfil opcional. | F2, F5 |
+| PreferenciasDeInicio | Orden y visibilidad de las tarjetas de Hoy y lista ordenada de hasta cuatro accesos. La selección de funciones del perfil determina cuáles están disponibles. | F18, F24 |
 | ControlDeCrecimiento | Fecha y medidas disponibles de peso, talla con posición y perímetro cefálico. Cada indicador tiene su propia serie. | F12 |
 | EsquemaDeLactancia | Referencias diarias e intervalo configurable para proyectar las ventanas. | F3–F5 |
 | TurnoPlanificado | Una toma de tipo elegible o una extracción. Distingue posición de referencia, ventana prevista y estado. | F3–F5 |
@@ -306,6 +313,12 @@ classDiagram
         nombre
         fechaNacimiento
         tablaOMS
+        funcionesOcultas
+    }
+    class PreferenciasDeInicio {
+        ordenApartados
+        apartadosOcultos
+        favoritos
     }
     class ControlDeCrecimiento {
         fecha
@@ -402,6 +415,8 @@ classDiagram
         fin
     }
     Bebe "1" --> "1" EsquemaDeLactancia : sigue
+    Bebe "1" *-- "1" PreferenciasDeInicio
+    CopiaDeSeguridad ..> PreferenciasDeInicio : conserva
     Bebe "1" --> "0..*" EventoDeCuidado : tiene
     Bebe "1" *-- "0..*" EntradaPediatrica : tiene
     EntradaPediatrica "0..1" *-- "0..1" Respuesta

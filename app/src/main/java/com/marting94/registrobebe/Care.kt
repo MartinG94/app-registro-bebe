@@ -160,7 +160,8 @@ data class Profile(
     val backupDays: Int = 0,
     val growthTable: GrowthTable? = null,
     val sleepNotice: Boolean = false,
-    val features: Features = Features()
+    val features: Features = Features(),
+    val home: HomeLayout = HomeLayout()
 )
 
 @Serializable

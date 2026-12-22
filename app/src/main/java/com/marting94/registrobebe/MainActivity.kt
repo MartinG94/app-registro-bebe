@@ -135,6 +135,11 @@ sealed interface Sheet {
     data object Settings : Sheet
     data object Security : Sheet
     data object Customize : Sheet
+    // Keep unsaved choices for the life of this editor, including Android configuration changes.
+    class CustomizeHome(initial: HomeLayout, val fromSettings: Boolean) : Sheet {
+        val draft = mutableStateOf(initial)
+        val editingFavorites = mutableStateOf(false)
+    }
 }
 
 class JournalModel(application: Application, private val state: SavedStateHandle) : AndroidViewModel(application) {
@@ -428,8 +433,10 @@ private fun App(model: JournalModel, access: AccessModel, verify: (Verification)
     BackHandler(agenda && model.sheet == null) { agenda = false }
     BackHandler(visit != null && model.sheet == null, ::closeVisit)
     val tabs = Tab.entries.filter { data != null && it.visible(data.features) }
+    val sheet = model.sheet
+    val fullScreen = sheet == Sheet.Customize || sheet == Sheet.Security || sheet is Sheet.CustomizeHome
     val showTabs = !consultation && !milk && !growth && !medication && !vaccination && !health && sleepDay == null &&
-        !model.backups.open && model.sheet != Sheet.Customize && model.sheet != Sheet.Security && !agenda && visit == null
+        !model.backups.open && !fullScreen && !agenda && visit == null
     BackHandler(tab != Tab.HOME && model.sheet == null && showTabs) {
         tab = if (tab == Tab.CALENDAR && calendarFromStats) Tab.STATS else Tab.HOME
         calendarFromStats = false
@@ -466,6 +473,10 @@ private fun App(model: JournalModel, access: AccessModel, verify: (Verification)
                         SecurityScreen(access, verify) { model.sheet = Sheet.Settings }
                     } else if (model.sheet == Sheet.Customize) {
                         FeatureScreen(data, model)
+                    } else if (sheet is Sheet.CustomizeHome) {
+                        HomeSettingsScreen(data, model, sheet) {
+                            model.sheet = if (sheet.fromSettings) Sheet.Settings else null
+                        }
                     } else if (model.backups.open) {
                         BackupScreen(data, model)
                     } else if (visit != null) {
@@ -517,8 +528,7 @@ private fun App(model: JournalModel, access: AccessModel, verify: (Verification)
             }
         }
     }
-    val sheet = model.sheet
-    if (data != null && sheet != null && sheet != Sheet.Customize && sheet != Sheet.Security) {
+    if (data != null && sheet != null && !fullScreen) {
         ModalBottomSheet(
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             onDismissRequest = { if (!model.busy) model.sheet = null },
@@ -553,7 +563,7 @@ private fun App(model: JournalModel, access: AccessModel, verify: (Verification)
                         is Sheet.Pick -> PickFeed(sheet, data, model)
                         is Sheet.Start -> StartTimer(sheet.slot, data, model)
                         Sheet.Settings -> SettingsForm(data, model)
-                        Sheet.Customize, Sheet.Security -> Unit // Full screens above.
+                        Sheet.Customize, Sheet.Security, is Sheet.CustomizeHome -> Unit // Full screens above.
                     }
                 }
             }

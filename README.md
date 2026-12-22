@@ -64,6 +64,16 @@ Entrá en **Hoy → Perfil y ajustes → Personalizar funciones**. Todas las opc
 - **Manos libres** requiere **Pecho**. El **Plan** necesita **Pecho** o **Mamadera**. Si ocultás **Estadísticas**, el acceso a **Peso y crecimiento** pasa a **Hoy**.
 - Las copias guardan todo el diario y la selección de funciones. Al importar una copia anterior a esta opción se muestran todos los accesos.
 
+### Personalizar inicio
+
+Entrá en **Hoy → Perfil y ajustes → Personalizar inicio** o en **Hoy → Más opciones → Personalizar inicio**.
+
+- En **Apartados**, subí y bajá las tarjetas con las flechas. Desmarcá las que quieras ocultar solo en Hoy. Los cronómetros de pecho y sueño en curso quedan arriba hasta que los cierres.
+- En **Favoritos**, elegí hasta cuatro accesos y ordenalos con las flechas. Si ya tenés cuatro, tocá la **×** de uno para dejar lugar y elegí otro de la lista. Por ejemplo, podés cambiar Extracción por Agenda médica.
+- Tocá **Guardar inicio** para aplicar los cambios. Para volver al diseño inicial, tocá **Restablecer diseño original** y después **Guardar inicio**.
+
+En **Más opciones** encontrás las demás funciones activas, incluso si ocultaste todos los apartados. La selección de funciones, los avisos, el widget y los registros se mantienen. Las copias de seguridad incluyen el diseño de Hoy.
+
 ### Agenda médica
 
 Entrá en **Hoy → Agenda médica**. También podés elegir un día en **Calendario** y tocar **Agregar turno este día**.

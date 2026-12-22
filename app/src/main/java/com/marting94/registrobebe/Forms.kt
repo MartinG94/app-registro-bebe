@@ -294,6 +294,12 @@ fun SettingsForm(data: Journal, model: JournalModel) {
         Spacer(Modifier.width(8.dp))
         Text("Personalizar funciones")
     }
+    OutlinedButton(onClick = { model.sheet = Sheet.CustomizeHome(p.home, fromSettings = true) },
+        enabled = !edited && !model.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        Symbol(Glyph.HOME, 20)
+        Spacer(Modifier.width(8.dp))
+        Text("Personalizar inicio")
+    }
     OutlinedButton(onClick = { model.sheet = Sheet.Security }, enabled = !edited && !model.busy,
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
         Symbol(Glyph.LOCK, 20)

@@ -22,7 +22,7 @@ private const val MAX_ROW_BYTES = 1024 * 1024
 private const val MAX_JSON_BYTES = 48 * 1024 * 1024
 private const val MAX_EVENTS = 100_000
 private const val MAGIC = 0x5242424B // RBBK
-private const val VERSION = 10
+private const val VERSION = 11
 private const val TAG_BYTES = 16
 private val backupJson = Json { encodeDefaults = true }
 
@@ -70,6 +70,7 @@ private fun Journal.checkSettings() {
     require(events.isEmpty() && appointments.isEmpty())
     require(profile.minMinutes in 1..1440 && profile.maxMinutes in profile.minMinutes..1440)
     require(profile.backupDays in listOf(0, 7, 30))
+    require(profile.home.valid())
     if (profile.birth.isNotBlank()) LocalDate.parse(profile.birth) else require(profile.birth.isEmpty())
     require(growthError() == null)
     require(sleep == null || sleep.savedAt != null)
@@ -199,6 +200,7 @@ internal fun readBackup(input: InputStream, password: CharArray, stage: (String,
     if (version < 9) require(Feature.HEALTH in index.settings.features)
     if (version < 10) require(index.visits == 0 && index.settings.professionals.isEmpty() &&
         Feature.AGENDA in index.settings.features)
+    if (version < 11) require(index.settings.profile.home == HomeLayout())
     fun attachment(id: String, pdf: Boolean = false): String {
         val bytes = read(MAX_PHOTO_BYTES)
         require(bytes.isPdf() == pdf)

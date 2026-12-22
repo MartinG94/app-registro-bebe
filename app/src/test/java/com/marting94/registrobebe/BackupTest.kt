@@ -31,7 +31,7 @@ class BackupTest {
 
     @Test fun roundTripIncludesProfileSettingsPlanEventsFlagsAndPhotos() {
         val bytes = encode()
-        assertEquals(10, bytes[4].toInt())
+        assertEquals(11, bytes[4].toInt())
         val text = bytes.toString(Charsets.ISO_8859_1)
         for (value in listOf("Perfil privado", "Detalle privado", imageId, photo.decodeToString())) {
             assertFalse(text.contains(value))
@@ -65,10 +65,47 @@ class BackupTest {
     @Test fun invalidVersionsLengthsAndFilesFailClosed() {
         val bytes = encode()
         fun read(value: ByteArray) = readBackup(value.inputStream(), password) { id, _ -> id }
-        assertThrows(UnknownBackupVersion::class.java) { read(bytes.clone().apply { this[4] = 11 }) }
+        assertThrows(UnknownBackupVersion::class.java) { read(bytes.clone().apply { this[4] = 12 }) }
         assertThrows(InvalidBackupFile::class.java) { read("not a backup".encodeToByteArray()) }
         assertThrows(IllegalArgumentException::class.java) { read(bytes.clone().apply { this[29] = 127 }) }
         assertThrows(IllegalArgumentException::class.java) { read(bytes + 42.toByte()) }
+    }
+
+    @Test fun restoresVersionTenWithDefaultHomeAndRetainsAgendaAndHiddenFeatures() {
+        val bytes = java.util.Base64.getDecoder().decode(
+            "UkJCSwpKUS4zTje25VhIwOE4YW0zrVSd5crPkKUAAAG8lqk1F4N4hEcrHNCCAJGpqh8Q+hHf1IuKZqK8Zn+VVdJsuDdB5rH7" +
+            "Fl6TUPu8avmE0fFfnsPJJGiZ7SNLol3xYK0Jg8EsawBGzQ9D1RHtgKG4PTQnIcYF9yL8ILpHxkpe88b1/r+JdgHR6+l9TyTx" +
+            "zNKLVlGCmldyW1JnNJlaZBqVgRvcpj0wouXiqvyo3xBoUSyDfNnBEzU3ClGlUwrC7j+8ztCYygbDiyx3fCMAFAn2xAjsNG07" +
+            "b88xueA9Gg+ZKeHbKaDs/K6blzT99I3Mkt5cqN7xxHq0oRDD0Y+BgCcSenx3q95VulvmPCRxFJK7xWdKqHcAfH6JT7/Yuc1z" +
+            "peXrpi+MTn2+ytomq2kTOgmYut0Yi9I+HUIk2sVqpg5UDnd2wYYNDIvVNxIk0j0YxcgP5wSOWh9lJ6BWonIsBJf6jc4n7oZ7" +
+            "A++gsR3dTmE8oJE0Kxp+zCi4P7R8xOBNsTJEwC6HC5QHKEBMWs2PTjSJ3cZ8Gv2rbLryJF0g+dxoTIyxLnwsRAmalBB7WQ4T" +
+            "UVLMEuPdVW1F++4Yp8HMEAK83ubGTQstGrX0ybZTsMBOrhbWOozOIxmlf4mjAAABL1Titpoz0VM59/wxK4V+sHUe3f4Ga+hx" +
+            "4GMCVCQAJU7bKxUYT1TAf/mMy6InKm8CmwyLQykgGm5hgd7lDb60yvLM1EJGFTGEmyf3zRsxoZnYsquHQ2KzYavIyU09rEE9" +
+            "3GpsHun29/VzVDEKSLurdxvdYq2JRtys3XSAQjI34RfWzEM+6xIZnA5SVRKuR8DNnUoU14UnoMFmvNnsC8M0KM1GvXdEBqsd" +
+            "dOaiXLtVNru/ehVRtUtYSA92anqb++vCkMhkEWKGe8qlXP6SF+BHJpZ3r36VJ7+1yneQZJV2EH1UVr2QF/x8i/XdkkzZ5lWv" +
+            "otKGyrc6LPpmxSX7pKtkmGp1ZB0p1kI9tGI275bUyDtSEnpme5eYdp2xxPTiNVTeqOrS4TCY05v00c7bLliorg=="
+        )
+        val old = readBackup(bytes.inputStream(), "Ejemplo4826".toCharArray()) { _, _ -> error("Sin archivos") }.journal
+        assertEquals("Control", old.appointments.single().title)
+        assertEquals(setOf(Feature.AGENDA, Feature.PUMP), old.features.hidden)
+        assertEquals(HomeLayout(), old.profile.home)
+    }
+
+    @Test fun homePreferencesRoundTripWithHiddenFeaturesAndAttachments() {
+        val layout = HomeLayout(order = HomeSection.entries.reversed(), hidden = setOf(HomeSection.SLEEP),
+            favorites = listOf(HomeAction.DIAPER, HomeAction.AGENDA))
+        val data = journal.withHome(layout).withFeatures(Features(setOf(Feature.AGENDA)))
+        val restored = readBackup(encode(data).inputStream(), password) { id, _ -> id }.journal
+        assertEquals(data, restored)
+        assertEquals(layout, restored.withFeatures(Features()).profile.home)
+    }
+
+    @Test fun explicitlyEmptyFavoritesSurviveBackupAndDuplicateShortcutsAreRejected() {
+        val empty = journal.withHome(HomeLayout(favorites = emptyList()))
+        val restored = readBackup(encode(empty).inputStream(), password) { id, _ -> id }.journal
+        assertTrue(restored.profile.home.favorites.isEmpty())
+        val duplicate = HomeLayout(favorites = listOf(HomeAction.SLEEP, HomeAction.SLEEP))
+        assertThrows(IllegalArgumentException::class.java) { encode(journal.withHome(duplicate)) }
     }
 
     @Test fun restoresVersionNineWithHealthAndNoAgenda() {
