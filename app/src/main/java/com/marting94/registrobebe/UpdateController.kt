@@ -59,7 +59,7 @@ internal class UpdateController(private val scope: CoroutineScope, context: Cont
         files.installed.requireOfficial()
         val next = withContext(Dispatchers.IO) { UpdateSource.latest() }
         release = next
-        if (!next.newerThan(files.installed.code)) {
+        if (!next.newerThan(files.installed)) {
             step = UpdateStep.CURRENT
         } else if (withContext(Dispatchers.IO) { files.hasDownload(next) }) {
             step = UpdateStep.CHECKING

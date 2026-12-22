@@ -140,7 +140,7 @@ Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se
 | RN-39 | El PDF incluye el crecimiento solo por elección expresa y vuelve a pedir la selección si cambia el período. Se muestran fecha, medidas y diferencias calculadas solo dentro del período. La primera medición de cada tipo queda sin diferencia. Se omiten percentiles y tabla. | F9, F12 |
 | RN-40 | Los controles y la elección de tabla forman parte de la copia. Restaurar una copia de las versiones 0.1.8 o 0.1.9 deja los controles vacíos y las curvas desactivadas. | F10, F12 |
 | RN-41 | Consultar GitHub requiere una acción expresa. La app no busca versiones al iniciar, no programa búsquedas en segundo plano ni descarga archivos al abrir los ajustes. El diario funciona sin conexión. | F13 |
-| RN-42 | Solo se ofrece la versión estable con código mayor al instalado. Es posible saltear versiones. Se muestra la versión de destino y el tamaño antes de descargar. | F13 |
+| RN-42 | Solo se ofrece una versión estable cuando aumentan tanto el código de Android como la versión visible, comparada por sus tres componentes numéricos. Es posible saltear versiones. Un orden contradictorio detiene la actualización. Se muestra la versión de destino y el tamaño antes de descargar. | F13 |
 | RN-43 | Se verifica el tamaño, el SHA-256, el identificador del paquete, el código y nombre de versión y el certificado de firma. Un error o una descarga incompleta impiden continuar con la instalación. | F13, criterio de implementación |
 | RN-44 | Tras la verificación, la persona puede aplazar la actualización. Si hace falta, la app abre los ajustes del permiso de instalación para esta fuente. Android solicita la confirmación final. El proceso no modifica el diario ni forma parte de su copia. | F13 |
 | RN-45 | La pregunta requiere texto. La observación requiere una nota o al menos una imagen. Ambas tienen fecha y hora editables, aparecen en el diario y quedan fuera del plan, el banco y las estadísticas de cuidados. | F14 |
@@ -243,7 +243,11 @@ El primer bloque contiene la fecha, la configuración del diario y el número de
 
 ### Actualizar desde Perfil y ajustes
 
-La app consulta [la última publicación estable de GitHub](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) sin credenciales. El único origen configurado es `MartinG94/app-registro-bebe`. La etiqueta `v0.1.N` corresponde a la versión `0.1.N` y el código entero `N`. El nombre de la APK, la URL de la versión y su huella SHA-256 deben coincidir con los datos de la publicación. Solo se permiten descargas por HTTPS desde GitHub y sus servidores de archivos autorizados.
+La app consulta [la última publicación estable de GitHub](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) sin credenciales. El único origen configurado es `MartinG94/app-registro-bebe`. El nombre de la APK, la URL de la versión y su huella SHA-256 deben coincidir con los datos de la publicación. Solo se permiten descargas por HTTPS desde GitHub y sus servidores de archivos autorizados.
+
+Desde la 0.1.20, la etiqueta `vX.Y.Z` da la versión visible. Cada componente es un entero decimal sin signos ni ceros iniciales. Se excluyen borradores, versiones preliminares y sufijos. El rótulo `RegistroBebe.apk · compilación N` del archivo indica el código entero positivo de Android. Un salto de 0.1.20 a 1.0.0 es válido si el código es mayor que 20. Una versión 1.0.10 es posterior a la 1.0.9.
+
+En la serie 0.1 el código sigue siendo el último componente de la versión para conservar la compatibilidad con los actualizadores anteriores. Si el rótulo está presente debe coincidir. Quien permanezca en 0.1.19 o anterior hasta el cambio de serie puede instalar manualmente la APK oficial sobre su instalación. El cambio de numeración conserva el paquete, la firma y el almacenamiento local.
 
 La descarga va a la caché privada. La app contrasta el certificado con el de la instalación y con la huella usada por el flujo de publicación. Antes de abrir el instalador vuelve a verificar la APK y concede acceso de lectura temporal a ese archivo. Si la app se cierra, una nueva búsqueda manual puede reutilizar el archivo verificado. No se envían datos del diario ni se guardan credenciales de GitHub. La visibilidad pública del repositorio permite consultar las versiones sin iniciar sesión.
 

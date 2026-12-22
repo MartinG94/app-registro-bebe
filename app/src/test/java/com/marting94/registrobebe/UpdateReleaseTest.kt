@@ -16,16 +16,83 @@ class UpdateReleaseTest {
     private val installed = AppIdentity(OFFICIAL_PACKAGE, 8, "0.1.8", RELEASE_SIGNER)
     private val apk = installed.copy(code = 10, version = "0.1.10")
 
+    private fun publication(version: String, code: Int): String =
+        metadata.replace("v0.1.10", "v$version").replace("\"name\":\"$name\"",
+            "\"name\":\"$name\",\"label\":\"$name · compilación $code\"")
+
+    private fun current(code: Int, version: String = "0.1.$code") =
+        installed.copy(code = code.toLong(), version = version)
+
     @Test fun compareNumericCodesIncludingSkippedReleases() {
         val release = parseRelease(metadata)
         assertEquals("0.1.10", release.version)
         assertEquals(url, release.url)
         assertEquals(digest, release.sha256)
-        assertTrue(release.newerThan(8))
-        assertTrue(release.newerThan(9))
-        assertFalse(release.newerThan(10))
-        assertFalse(release.newerThan(11))
+        assertTrue(release.newerThan(installed))
+        assertTrue(release.newerThan(current(9)))
+        assertFalse(release.newerThan(apk))
+        assertFalse(release.newerThan(current(11)))
         release.verifyIdentity(installed, apk)
+    }
+
+    @Test fun transitionReleaseStillWorksWithOldTagAndUnlabeledReleases() {
+        val transition = parseRelease(publication("0.1.20", 20))
+        assertEquals(20, transition.code)
+        assertEquals("0.1.20", transition.version)
+        transition.verifyIdentity(current(19), current(20))
+        assertEquals(transition, parseRelease(metadata.replace("v0.1.10", "v0.1.20")))
+        val old = metadata.replace("\"state\":", "\"label\":null,\"state\":")
+        assertEquals(parseRelease(metadata), parseRelease(old))
+        assertThrows(UpdateFailure::class.java) { parseRelease(publication("0.1.20", 21)) }
+    }
+
+    @Test fun acceptsMinorMajorAndPatchChangesAcrossSkippedBuilds() {
+        var previous = current(20)
+        for ((version, code) in listOf("0.2.0" to 23, "1.0.0" to 30, "1.0.1" to 34,
+            "1.0.9" to 48, "1.0.10" to 49, "1.10.0" to 59, "2.0.0" to 61, "10.0.0" to 95)) {
+            val release = parseRelease(publication(version, code))
+            val target = current(code, version)
+            assertEquals(version, release.version)
+            assertEquals(code, release.code)
+            assertEquals(url.replace("0.1.10", version), release.url)
+            assertTrue(release.newerThan(previous))
+            assertFalse(release.newerThan(target))
+            release.verifyIdentity(previous, target)
+            release.verifyIdentity(current(20), target)
+            previous = target
+        }
+        assertFalse(parseRelease(publication("1.0.0", 30)).newerThan(previous))
+    }
+
+    @Test fun requiresStableCanonicalTagAndIndependentBuildCode() {
+        val valid = publication("1.0.0", 30)
+        for (tag in listOf("1.0.0", "V1.0.0", "v1.0", "v1.0.0.0", "v01.0.0", "v1.02.0",
+            "v1.0.00", "v1.-1.0", "v1.0.+2", "v1.0.0-rc.1", "v1.0.0+30", "v1.0.0 ",
+            "v2147483648.0.0", "v1.2147483648.0", "v1.0.2147483648")) {
+            assertThrows(UpdateFailure::class.java) { parseRelease(valid.replace("v1.0.0", tag)) }
+        }
+        for (code in listOf("", "0", "-1", "030", "30.0", "30 ", "2147483648")) {
+            assertThrows(UpdateFailure::class.java) { parseRelease(valid.replace("compilación 30", "compilación $code")) }
+        }
+        for (body in listOf(metadata.replace("v0.1.10", "v1.0.0"),
+            valid.replace("\"$name · compilación 30\"", "null"),
+            valid.replace("/v1.0.0/", "/v1.0.1/"), valid.replace("compilación", "versión"),
+            valid.replace("\"prerelease\":false", "\"prerelease\":true"))) {
+            assertThrows(UpdateFailure::class.java) { parseRelease(body) }
+        }
+    }
+
+    @Test fun rejectsContradictoryOrderingAndSignedPackageMismatch() {
+        val release = parseRelease(publication("1.0.0", 30))
+        for (existing in listOf(current(30), current(31), current(29, "1.0.1"), current(29, "1.0.0"),
+            current(31, "1.0.0"), current(29, "1.0-beta"))) {
+            assertThrows(UpdateFailure::class.java) { release.newerThan(existing) }
+        }
+        val target = current(30, "1.0.0")
+        for (wrong in listOf(current(31, "1.0.0"), current(30, "1.0.1"), current(30),
+            target.copy(id = "$OFFICIAL_PACKAGE.debug"), target.copy(signer = digest))) {
+            assertThrows(UpdateFailure::class.java) { release.verifyIdentity(current(20), wrong) }
+        }
     }
 
     @Test fun rejectInvalidUnstableAndAmbiguousReleases() {
@@ -56,7 +123,8 @@ class UpdateReleaseTest {
     }
 
     @Test fun verifyExactBytesAndPropagateCancellation() {
-        val release = AppRelease(10, 3, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
+        val release = AppRelease(StableVersion(1, 0, 0), 30, 3,
+            "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
         val output = ByteArrayOutputStream()
         var last = 0
         release.checkBytes("abc".byteInputStream(), output) { last = it }

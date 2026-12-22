@@ -60,7 +60,7 @@ internal class UpdateFiles(private val app: Context) {
 
     fun download(release: AppRelease, progress: (Int) -> Unit) {
         installed.requireOfficial()
-        if (!release.newerThan(installed.code)) invalidUpdate()
+        if (!release.newerThan(installed)) invalidUpdate()
         verified.mkdirs()
         val storage = app.getSystemService(StorageManager::class.java)
         val space = runCatching { storage.getAllocatableBytes(storage.getUuidForPath(directory)) }.getOrNull()

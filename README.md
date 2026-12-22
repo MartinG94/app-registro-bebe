@@ -8,7 +8,7 @@ Diario para Android que funciona sin conexión en un solo celular. Permite regis
 
 **Primera instalación o versión 0.1.10 y anteriores.** En Android 8.0 o posterior, [descargá la APK oficial](https://github.com/MartinG94/app-registro-bebe/releases/latest/download/RegistroBebe.apk) y abrila. El repositorio es público. Si Android lo solicita, autorizá la instalación desde el navegador que usaste. Instalá la APK sobre la anterior. **No desinstales la app ni borres sus datos** si querés conservar el diario.
 
-**Desde la versión 0.1.11** podés actualizar desde la app.
+**Desde la versión 0.1.11** podés actualizar desde la app. Si tenés entre la 0.1.11 y la 0.1.19, actualizá mientras la última publicación siga en la serie 0.1. La 0.1.20 incorpora el soporte para las series siguientes. Si salteaste la transición y tu versión anterior ya no reconoce la publicación, [descargá la APK oficial](https://github.com/MartinG94/app-registro-bebe/releases/latest/download/RegistroBebe.apk) e instalala sobre la actual. Conservá la app instalada y sus datos.
 
 1. Entrá en **Hoy → Perfil y ajustes**. Debajo de **Copias de seguridad** vas a encontrar la versión instalada. Si cambiaste los ajustes, guardalos primero.
 2. Tocá **Buscar actualizaciones**. La app consulta la última versión estable en GitHub únicamente cuando lo pedís. Podés saltear versiones intermedias.
@@ -210,8 +210,14 @@ La APK de desarrollo queda en `app/build/outputs/apk/debug/app-debug.apk`. Usa e
 
 ## Publicación
 
-El [flujo de GitHub Actions](.github/workflows/android.yml) ejecuta pruebas, análisis, compilación y firma con cada envío a `main`. Si pasa las verificaciones, publica en GitHub Releases la APK y su SHA-256. El número de ejecución da la versión `0.1.N` y el código de versión `N`. La descarga estable apunta a la última publicación.
+El [flujo de GitHub Actions](.github/workflows/android.yml) ejecuta pruebas, análisis, compilación y firma con cada envío a `main`. Publica la APK y su SHA-256 tras comprobar el paquete, la versión y el certificado. Las publicaciones [esperan en orden](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency) para evitar que dos ejecuciones elijan la misma versión.
 
-El actualizador lee [la última publicación de GitHub](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) y espera la etiqueta `v0.1.N`, el archivo `RegistroBebe.apk` y su campo `digest` con SHA-256. Antes de cambiar esa convención, el repositorio o el certificado hay que distribuir una versión compatible con el cambio.
+El código interno de Android (`versionCode`) sigue el [número de ejecución](https://docs.github.com/en/actions/reference/workflows-and-actions/variables) del flujo. El [cálculo de la versión visible](tools/release_version.py) usa `SERIES` del flujo y las publicaciones estables.
+
+- Dejá `SERIES: "0.1"` para mantener `0.1.N` con el código `N` que esperan las instalaciones anteriores.
+- Para lanzar la 1.0.0, cambiá únicamente `SERIES` a `"1.0"` en el flujo. El primer envío de la serie se publica como `1.0.0`, el siguiente como `1.0.1` y así sucesivamente. Android conserva la secuencia de códigos entre series.
+- Para probar estas reglas localmente, ejecutá `python -B -m unittest discover -s tools -p "test_release_version.py"` y `.\gradlew.bat testDebugUnitTest`.
+
+El actualizador lee [la última publicación estable de GitHub](https://docs.github.com/en/rest/releases/releases#get-the-latest-release). Mantené la etiqueta `vX.Y.Z`, el archivo `RegistroBebe.apk`, su [rótulo de descarga](https://cli.github.com/manual/gh_release_create) `RegistroBebe.apk · compilación N` y su campo `digest` con SHA-256. La app usa ese rótulo para conocer el código antes de descargar y después lo comprueba contra el manifiesto firmado. Solo la serie 0.1 admite publicaciones antiguas sin rótulo.
 
 La firma usa los secretos del repositorio `REGISTRO_KEYSTORE` (PKCS12 en Base64, alias `registro`) y `REGISTRO_PASSWORD`. El flujo comprueba la huella del certificado antes de publicar. Conservá una copia segura de la clave y su contraseña fuera de Git. Cambiar de firma impide actualizar directamente las instalaciones anteriores.

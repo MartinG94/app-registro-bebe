@@ -14,7 +14,7 @@ internal const val OFFICIAL_PACKAGE = "com.marting94.registrobebe"
 internal const val RELEASE_SIGNER = "16c9ce74a71c2c9f1f210f2b3a1252cbc7221bc174d9e0216dcdd5d0aebd387d"
 private const val APK_NAME = "RegistroBebe.apk"
 private const val MAX_APK = 100L * 1024 * 1024
-private val tagPattern = Regex("v0[.]1[.]([1-9][0-9]*)")
+private val codeLabel = Regex("RegistroBebe[.]apk · compilación ([1-9][0-9]*)")
 private val shaPattern = Regex("sha256:[0-9a-fA-F]{64}")
 private val releaseJson = Json { ignoreUnknownKeys = true }
 
@@ -34,31 +34,66 @@ private data class ReleaseResponse(
 @Serializable
 private data class Asset(
     val name: String,
+    val label: String? = null,
     val state: String,
     val size: Long,
     val digest: String? = null,
     @SerialName("browser_download_url") val downloadUrl: String
 )
 
-@Serializable
-internal data class AppRelease(val code: Int, val size: Long, val sha256: String) {
-    val version: String get() = "0.1.$code"
-    val url: String get() = "$DOWNLOADS/v$version/$APK_NAME"
-    fun newerThan(currentCode: Long) = code.toLong() > currentCode
+internal data class StableVersion(val major: Int, val minor: Int, val patch: Int) : Comparable<StableVersion> {
+    override fun toString() = "$major.$minor.$patch"
+
+    override fun compareTo(other: StableVersion) =
+        compareValuesBy(this, other, StableVersion::major, StableVersion::minor, StableVersion::patch)
+
+    companion object {
+        fun parse(name: String): StableVersion? {
+            val parts = name.split('.', limit = 4)
+            if (parts.size != 3) return null
+            val numbers = parts.map { part ->
+                part.toIntOrNull()?.takeIf { it >= 0 && it.toString() == part } ?: return null
+            }
+            return StableVersion(numbers[0], numbers[1], numbers[2])
+        }
+    }
 }
 
-// The release workflow uses v0.1.N and versionCode=N. Refuse any other mapping.
+internal data class AppRelease(val number: StableVersion, val code: Int, val size: Long, val sha256: String) {
+    val version get() = number.toString()
+    val url: String get() = "$DOWNLOADS/v$version/$APK_NAME"
+
+    fun newerThan(installed: AppIdentity): Boolean {
+        val current = StableVersion.parse(installed.version) ?: invalidUpdate()
+        val byCode = code.toLong().compareTo(installed.code)
+        val byName = number.compareTo(current)
+        if (byCode != byName) throw UpdateFailure(
+            "La versión publicada y su código de Android no coinciden. Revisá la publicación antes de actualizar."
+        )
+        return byCode > 0
+    }
+}
+
+// Older releases have no asset label. Only the original series encodes versionCode in the tag.
+private fun StableVersion.androidCode(label: String?): Int? {
+    val legacy = major == 0 && minor == 1
+    if (label.isNullOrEmpty()) return patch.takeIf { legacy && it > 0 }
+    val code = codeLabel.matchEntire(label)?.groupValues?.get(1)?.toIntOrNull() ?: return null
+    return code.takeIf { !legacy || it == patch }
+}
+
 internal fun parseRelease(body: String): AppRelease {
     val info = try {
         releaseJson.decodeFromString<ReleaseResponse>(body)
     } catch (_: IllegalArgumentException) { null }
     val fail = { throw UpdateFailure("GitHub no devolvió una versión estable con una APK verificable. Probá de nuevo más tarde.") }
-    if (info == null || info.draft || info.prerelease) fail()
-    val code = tagPattern.matchEntire(info.tag)?.groupValues?.get(1)?.toIntOrNull() ?: fail()
+    if (info == null || info.draft || info.prerelease || !info.tag.startsWith('v')) fail()
+    val number = StableVersion.parse(info.tag.drop(1)) ?: fail()
     val apk = info.assets.singleOrNull { it.name == APK_NAME } ?: fail()
+    val code = number.androidCode(apk.label) ?: fail()
     val digest = apk.digest ?: fail()
     if (apk.state != "uploaded" || apk.size !in 1..MAX_APK || !shaPattern.matches(digest)) fail()
-    val release = AppRelease(code, apk.size, digest.substringAfter(':').lowercase())
+    val release = AppRelease(number, code, apk.size, digest.substringAfter(':').lowercase())
     if (apk.downloadUrl != release.url) fail()
     return release
 }
@@ -98,5 +133,5 @@ internal data class AppIdentity(val id: String, val code: Long, val version: Str
 internal fun AppRelease.verifyIdentity(installed: AppIdentity, apk: AppIdentity) {
     installed.requireOfficial()
     if (apk.id != installed.id || apk.signer != installed.signer ||
-        apk.code != code.toLong() || apk.version != version || !newerThan(installed.code)) invalidUpdate()
+        apk.code != code.toLong() || apk.version != version || !newerThan(installed)) invalidUpdate()
 }
