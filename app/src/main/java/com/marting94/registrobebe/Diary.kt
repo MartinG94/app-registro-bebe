@@ -9,11 +9,15 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
@@ -21,7 +25,7 @@ import java.time.ZoneId
 @Composable
 fun PageTitle(text: String) {
     Text(text, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold,
-        letterSpacing = (-1).sp, modifier = Modifier.padding(top = 10.dp, bottom = 6.dp))
+        letterSpacing = (-1).sp, modifier = Modifier.semantics { heading() }.padding(top = 10.dp, bottom = 6.dp))
 }
 
 @Composable
@@ -34,17 +38,14 @@ fun History(data: Journal, now: Long, model: JournalModel, health: () -> Unit, a
     val query = if (selected.type in types) selected else selected.select(ALL_HISTORY)
     val search = remember(data, zone) { DiarySearch(data, zone) }
     val list = rememberLazyListState()
-    var result by remember(search) { mutableStateOf<DiaryResults?>(null) }
+    var matches by remember(search, query) { mutableStateOf<DiaryResults?>(null) }
     LaunchedEffect(search, query) {
-        result = withContext(Dispatchers.Default) { search.find(query) }
+        if (query.text.isNotBlank()) delay(150)
+        matches = withContext(Dispatchers.Default) { search.find(query) }
     }
-    val matches = result
-    if (matches == null) {
-        LinearProgressIndicator(Modifier.fillMaxWidth().padding(20.dp))
-        return
-    }
-    val windows = remember(data, matches.treatments, now / MINUTE) {
-        val ids = matches.treatments.mapTo(mutableSetOf()) { it.id }
+    val result = matches
+    val windows = remember(data, result?.treatments, now / MINUTE) {
+        val ids = result?.treatments.orEmpty().mapTo(mutableSetOf()) { it.id }
         if (ids.isEmpty()) emptyList() else data.medicationWindows(now).filter { it.treatment.id in ids }
     }
     LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(20.dp)) {
@@ -58,11 +59,11 @@ fun History(data: Journal, now: Long, model: JournalModel, health: () -> Unit, a
                     Text(if (pending > 0) "Consulta · $pending" else "Consulta")
                 }
             }
-            DiaryFilters(query, types, today, matches.count) {
+            DiaryFilters(query, types, today, result?.count) {
                 selected = it
                 list.requestScrollToItem(0)
             }
-            if (query.type == Kind.HEALTH.title && matches.days.isNotEmpty()) {
+            if (query.type == Kind.HEALTH.title && !result?.days.isNullOrEmpty()) {
                 OutlinedButton(onClick = health, modifier = Modifier.fillMaxWidth()) {
                     Symbol(Glyph.CHART, 18)
                     Spacer(Modifier.width(8.dp))
@@ -75,35 +76,51 @@ fun History(data: Journal, now: Long, model: JournalModel, health: () -> Unit, a
                 }
             }
         }
-        if (matches.count == 0) item {
-            Hint(when {
-                !query.active -> "Todavía no hay registros para mostrar."
-                query == DiaryQuery(type = AGENDA_HISTORY) -> "Todavía no hay turnos."
-                else -> "No encontramos registros. Probá con otra palabra o quitá algún filtro."
-            }, Modifier.padding(vertical = 16.dp))
+        if (result == null) {
+            item { LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 12.dp)) }
+            return@LazyColumn
         }
-        matches.days.forEach { (date, events) ->
-            item { Heading(date.dayLabel(today), Modifier.padding(vertical = 12.dp)) }
-            items(events, key = { it.id }) { EventRow(it, model) }
+        if (result.count == 0) item {
+            Surface(Modifier.fillMaxWidth().padding(top = 16.dp), shape = RoundedCornerShape(20.dp)) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Symbol(if (query.active) Glyph.SEARCH else Glyph.BOOK, 26, MaterialTheme.colorScheme.primary)
+                    Heading(if (query.active) "Sin resultados" else "Tu diario está vacío")
+                    Hint(when {
+                        !query.active -> "Cuando registres un cuidado, vas a encontrarlo acá."
+                        query == DiaryQuery(type = AGENDA_HISTORY) -> "Todavía no hay turnos."
+                        else -> "Probá con otra palabra o quitá algún filtro."
+                    })
+                }
+            }
         }
-        if (matches.visits.isNotEmpty()) {
+        result.days.forEach { (date, events) ->
+            item(key = "day-${date.toEpochDay()}", contentType = "date") {
+                Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Heading(date.dayLabel(today))
+                    HorizontalDivider(Modifier.weight(1f))
+                }
+            }
+            items(events, key = { it.id }, contentType = { "care" }) { EventRow(it, model) }
+        }
+        if (result.visits.isNotEmpty()) {
             item { Heading(AGENDA_HISTORY, Modifier.padding(vertical = 12.dp)) }
-            items(matches.visits) {
+            items(result.visits) {
                 AppointmentCard(it, model, now)
                 Spacer(Modifier.height(10.dp))
             }
         }
-        if (matches.plans.isNotEmpty()) {
+        if (result.plans.isNotEmpty()) {
             item { Heading("Vacunas programadas", Modifier.padding(vertical = 12.dp)) }
-            items(matches.plans) { VaccinePlanCard(it, model, today, readOnly = true) }
+            items(result.plans) { VaccinePlanCard(it, model, today, readOnly = true) }
         }
-        if (matches.card.isNotEmpty()) item {
+        if (result.card.isNotEmpty()) item {
             Heading("Carnet de vacunación", Modifier.padding(vertical = 12.dp))
-            PhotoStrip(model.photos, matches.card)
+            PhotoStrip(model.photos, result.card)
         }
-        if (matches.growth.isNotEmpty()) {
+        if (result.growth.isNotEmpty()) {
             item { Heading(GROWTH_HISTORY, Modifier.padding(vertical = 12.dp)) }
-            items(matches.growth) { check ->
+            items(result.growth) { check ->
                 GrowthRow(check, data.profile) { model.sheet = Sheet.Measurement(editDay = check.day) }
             }
         }
@@ -114,9 +131,9 @@ fun History(data: Journal, now: Long, model: JournalModel, health: () -> Unit, a
                 Spacer(Modifier.height(10.dp))
             }
         }
-        if (matches.movements.isNotEmpty()) {
+        if (result.movements.isNotEmpty()) {
             item { Heading(MILK_HISTORY, Modifier.padding(vertical = 12.dp)) }
-            items(matches.movements) { move ->
+            items(result.movements) { move ->
                 MovementCard(move)
                 Spacer(Modifier.height(10.dp))
             }
@@ -125,7 +142,17 @@ fun History(data: Journal, now: Long, model: JournalModel, health: () -> Unit, a
 }
 
 @Composable
+private fun compactLayout(minWidth: Dp): Boolean {
+    val width = LocalWindowInfo.current.containerSize.width
+    return with(LocalDensity.current) { width.toDp().coerceAtMost(620.dp) < minWidth * fontScale }
+}
+
+@Composable
 fun EventRow(event: Care, model: JournalModel, today: LocalDate? = null) {
+    val compact = compactLayout(360.dp)
+    val otherDay = today?.let { event.recordDate().takeIf { day -> day != today }?.dayLabel(it) }
+    val overnight = event.kind == Kind.SLEEP && event.start.date() != event.end.date()
+    val stacked = compact || otherDay != null || overnight
     val detail = event.health?.detail ?: event.vaccine?.description()?.ifBlank { "Aplicada" }
         ?: event.dose?.description() ?: buildList {
             if (event.kind == Kind.BREAST) add(event.segments.map { it.side }.distinct().joinToString(" y "))
@@ -153,6 +180,21 @@ fun EventRow(event: Care, model: JournalModel, today: LocalDate? = null) {
                     }
                 }
             }
+            if (stacked) {
+                val time = buildList {
+                    if (otherDay != null) add(otherDay)
+                    if (event.vaccine == null) {
+                        add(event.start.time() + if (event.start != event.end) " a ${event.end.time()}" else "")
+                    } else if (event.photoIds.size > 1) add("${event.photoIds.size} fotos")
+                    if (overnight) {
+                        val start = event.start.date()
+                        val end = event.end.date()
+                        add("${start.dayOfMonth}/${start.monthValue} – ${end.dayOfMonth}/${end.monthValue}")
+                    }
+                }
+                if (time.isNotEmpty()) Text(time.joinToString(" · "), fontWeight = FontWeight.Medium,
+                    fontSize = 14.sp, lineHeight = 20.sp, color = MaterialTheme.colorScheme.primary)
+            }
             if (event.kind.isPediatric) {
                 Hint(when {
                     event.consult -> "Para consultar"
@@ -173,15 +215,10 @@ fun EventRow(event: Care, model: JournalModel, today: LocalDate? = null) {
                 event.plannedFrom?.let { Hint("Turno previsto · ${it.dayLabel(LocalDate.now())} ${it.time()}") }
             }
         }
-        Column(horizontalAlignment = Alignment.End) {
-            if (today != null && event.recordDate() != today) Hint(event.recordDate().dayLabel(today))
+        if (!stacked) Column(horizontalAlignment = Alignment.End) {
             if (event.vaccine == null) Text(event.start.time(), fontWeight = FontWeight.Medium)
             else if (event.photoIds.size > 1) Hint("${event.photoIds.size} fotos")
             if (event.start != event.end) Hint("a ${event.end.time()}")
-            if (event.kind == Kind.SLEEP && event.start.date() != event.end.date()) {
-                Hint("${event.start.date().dayOfMonth}/${event.start.date().monthValue} – " +
-                    "${event.end.date().dayOfMonth}/${event.end.date().monthValue}")
-            }
         }
         Symbol(Glyph.NEXT, 16, MaterialTheme.colorScheme.onSurfaceVariant)
     }
@@ -189,33 +226,53 @@ fun EventRow(event: Care, model: JournalModel, today: LocalDate? = null) {
 
 @Composable
 fun PlanScreen(data: Journal, plan: Plan, now: Long, model: JournalModel) {
+    val compact = compactLayout(340.dp)
     val pumps = Feature.PUMP in data.features
-    val upcoming = (plan.feeds + if (pumps) plan.pumps else emptyList()).distinctBy { it.key }.sortedBy { it.from }
-    val omitted = data.choices.values.flatMap { c ->
-        listOfNotNull(c.skippedFeed?.let { it to false }, c.skippedPump?.takeIf { pumps }?.let { it to true })
-    }.sortedByDescending { it.first.from }
+    val upcoming = remember(plan, pumps) {
+        (plan.feeds + if (pumps) plan.pumps else emptyList()).distinctBy { it.key }.sortedBy { it.from }
+    }
+    val omitted = remember(data.choices, pumps) {
+        data.choices.values.flatMap { c ->
+            listOfNotNull(c.skippedFeed?.let { it to false }, c.skippedPump?.takeIf { pumps }?.let { it to true })
+        }.sortedByDescending { it.first.from }
+    }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             PageTitle("Plan")
             Hint(if (data.lastFeed == null) "Horarios orientativos de la ficha. Elegí el tipo de cada toma."
-                else "La próxima toma se calcula desde el último fin real. Las siguientes son estimaciones y se ajustan al registrar.")
+                else "Los horarios se ajustan según cuándo terminó la última toma.")
         }
         items(upcoming, key = { it.key }) { slot ->
             val feed = slot in plan.feeds
             val pump = pumps && slot in plan.pumps
             val type = data.features.feedChoice(data.choices[slot.key]?.feed)
-            Surface(shape = RoundedCornerShape(20.dp)) {
+            val next = slot.key == plan.next.key
+            val colors = MaterialTheme.colorScheme
+            Surface(shape = RoundedCornerShape(20.dp),
+                color = if (next) colors.primaryContainer else colors.surface) {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    Hint(slot.from.dayLabel(now.date()) + if (slot.to < now) " · Pendiente" else "")
-                    Heading(slot.window)
+                    val day = slot.from.dayLabel(now.date())
+                    val label = when {
+                        slot.to < now -> "$day · Pendiente"
+                        next && data.lastFeed != null -> "$day · Próxima toma"
+                        feed && data.lastFeed != null -> "$day · Estimada"
+                        else -> day
+                    }
+                    Text(label, color = if (next) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                        fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
+                    Heading(slot.window, Modifier.padding(top = 2.dp, bottom = 4.dp))
                     if (feed) {
                         if (data.timer?.slot?.key == slot.key) {
                             Hint("Pecho en curso · Volvé a Hoy para finalizar")
                         } else {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                FilledTonalButton(onClick = { model.sheet = Sheet.Pick(slot) },
-                                    modifier = Modifier.weight(1f)) { Text(type?.title ?: "Elegir toma") }
+                            FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center) {
+                                Button(onClick = { model.sheet = Sheet.Pick(slot) },
+                                    colors = if (next) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors(),
+                                    modifier = if (compact) Modifier.fillMaxWidth() else Modifier.weight(1f)) {
+                                    Text(type?.title ?: "Elegir toma")
+                                }
                                 TextButton(onClick = { model.save(data.skip(slot, false), "Toma omitida") }) {
                                     Text("No se hizo")
                                 }
@@ -225,9 +282,10 @@ fun PlanScreen(data: Journal, plan: Plan, now: Long, model: JournalModel) {
                     if (pump) {
                         if (feed) HorizontalDivider(Modifier.padding(vertical = 6.dp))
                         Hint("Extracción · ${slot.pumpDuration}")
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center) {
                             OutlinedButton(onClick = { model.openEntry(Kind.PUMP, slot) },
-                                modifier = Modifier.weight(1f)) { Text("Registrar") }
+                                modifier = if (compact) Modifier.fillMaxWidth() else Modifier.weight(1f)) { Text("Registrar") }
                             TextButton(onClick = { model.save(data.skip(slot, true), "Extracción omitida") }) {
                                 Text("Omitir")
                             }

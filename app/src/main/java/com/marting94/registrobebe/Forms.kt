@@ -8,8 +8,10 @@ import android.content.ComponentName
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -161,8 +163,9 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
         }
     }
     if (sheet.slot != null) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Checkbox(checked = linked, onCheckedChange = { linked = it })
+        Row(Modifier.fillMaxWidth().toggleable(linked, role = Role.Checkbox) { linked = it }
+            .heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = linked, onCheckedChange = null, modifier = Modifier.padding(12.dp))
             Hint("Vincular al turno de ${sheet.slot.from.dayLabel(LocalDate.now()).lowercase()} · ${sheet.slot.window}")
         }
     }
@@ -272,6 +275,19 @@ fun EntryForm(sheet: Sheet.Entry, data: Journal, model: JournalModel) {
 }
 
 @Composable
+private fun SettingsLink(label: String, icon: Glyph, enabled: Boolean, open: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val tint = if (enabled) colors.primary else colors.onSurface.copy(alpha = 0.38f)
+    Row(Modifier.fillMaxWidth().clickable(enabled = enabled, role = Role.Button, onClick = open)
+        .heightIn(min = 52.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Symbol(icon, 21, tint)
+        Text(label, Modifier.weight(1f), color = if (enabled) colors.onSurface else tint)
+        Symbol(Glyph.NEXT, 17, if (enabled) colors.onSurfaceVariant else tint)
+    }
+}
+
+@Composable
 fun SettingsForm(data: Journal, model: JournalModel) {
     val p = data.profile
     val context = LocalContext.current
@@ -288,38 +304,21 @@ fun SettingsForm(data: Journal, model: JournalModel) {
     Heading("Perfil y ajustes")
     val edited = name != p.name || birth != p.birth || min != p.minMinutes.toString() ||
         max != p.maxMinutes.toString() || reminders != (p.reminders && context.canNotify())
-    FilledTonalButton(onClick = { model.sheet = Sheet.Customize }, enabled = !edited && !model.busy,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-        Symbol(Glyph.CUSTOMIZE, 20)
-        Spacer(Modifier.width(8.dp))
-        Text("Personalizar funciones")
+    val enabled = !edited && !model.busy
+    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+        Column {
+            SettingsLink("Personalizar funciones", Glyph.CUSTOMIZE, enabled) { model.sheet = Sheet.Customize }
+            SettingsLink("Personalizar inicio", Glyph.HOME, enabled) {
+                model.sheet = Sheet.CustomizeHome(p.home, fromSettings = true)
+            }
+            SettingsLink("Seguridad y privacidad", Glyph.LOCK, enabled) { model.sheet = Sheet.Security }
+            SettingsLink("Copias de seguridad", Glyph.BACKUP, enabled) { model.openBackups() }
+            SettingsLink("Guía rápida", Glyph.BOOK, enabled) { model.sheet = Sheet.Guide(fromSettings = true) }
+        }
     }
-    OutlinedButton(onClick = { model.sheet = Sheet.CustomizeHome(p.home, fromSettings = true) },
-        enabled = !edited && !model.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-        Symbol(Glyph.HOME, 20)
-        Spacer(Modifier.width(8.dp))
-        Text("Personalizar inicio")
-    }
-    OutlinedButton(onClick = { model.sheet = Sheet.Security }, enabled = !edited && !model.busy,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-        Symbol(Glyph.LOCK, 20)
-        Spacer(Modifier.width(8.dp))
-        Text("Seguridad y privacidad")
-    }
-    OutlinedButton(onClick = { model.openBackups() }, enabled = !edited && !model.busy,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-        Symbol(Glyph.BACKUP, 20)
-        Spacer(Modifier.width(8.dp))
-        Text("Copias de seguridad")
-    }
+    UpdateButton(model.updates, enabled = enabled)
     if (edited) Hint("Guardá los ajustes antes de abrir estas opciones.")
-    UpdateButton(model.updates, enabled = !model.busy && !edited)
-    OutlinedButton(onClick = { model.sheet = Sheet.Guide(fromSettings = true) }, enabled = !edited && !model.busy,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-        Symbol(Glyph.BOOK, 20)
-        Spacer(Modifier.width(8.dp))
-        Text("Guía rápida")
-    }
+    Heading("Datos del bebé")
     Field("Nombre o apodo", name) { name = it }
     val date = birth.takeIf { it.isNotEmpty() }?.let { LocalDate.parse(it) }
     Hint("Fecha de nacimiento")

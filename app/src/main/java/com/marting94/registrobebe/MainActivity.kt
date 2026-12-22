@@ -26,7 +26,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -35,6 +38,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.time.LocalDate
+import java.time.ZoneId
 import java.util.UUID
 
 class MainActivity : FragmentActivity() {
@@ -282,46 +286,33 @@ class JournalModel(application: Application, private val state: SavedStateHandle
         val previous = journal ?: return
         if (busy) return
         val finishWelcome = sheet is Sheet.Welcome
-        val next = proposed.withoutRemovedLinks(previous)
-        if (previous.appointments !== next.appointments || previous.professionals !== next.professionals) {
-            next.agendaError()?.let { error = it; return }
-        }
-        if (previous.growth !== next.growth || previous.profile != next.profile) {
-            next.growthError()?.let { error = it; return }
-        }
-        if (previous.events !== next.events || previous.existingMilk !== next.existingMilk) {
-            next.milkChangeError(previous)?.let { error = it; return }
-        }
-        if (previous.events !== next.events || previous.sleep != next.sleep) {
-            next.sleepError()?.let { error = it; return }
-        }
-        if (previous.events !== next.events || previous.treatments !== next.treatments) {
-            next.medicineError()?.let { error = it; return }
-        }
-        if (previous.events !== next.events || previous.vaccinePlans !== next.vaccinePlans) {
-            next.vaccineError()?.let { error = it; return }
-        }
-        if (previous.events !== next.events) {
-            next.healthError()?.let { error = it; return }
-        }
         busy = true
         viewModelScope.launch {
-            runCatching { withContext(Dispatchers.IO) {
-                store.save(previous, next, finishWelcome)
-                // Keep the old file if the database transaction fails or the edit is cancelled.
-                if (previous.events !== next.events || previous.vaccineCard !== next.vaccineCard ||
-                    previous.appointments !== next.appointments) {
-                    (previous.attachmentIds() - next.attachmentIds()).forEach(photos::discardPhoto)
+            runCatching {
+                withContext(Dispatchers.IO) {
+                    val next = proposed.withoutRemovedLinks(previous)
+                    val issue = next.changeError(previous)
+                    if (issue == null) {
+                        store.save(previous, next, finishWelcome)
+                        // Only discard files after a successful transaction.
+                        if (previous.events !== next.events || previous.vaccineCard !== next.vaccineCard ||
+                            previous.appointments !== next.appointments) {
+                            (previous.attachmentIds() - next.attachmentIds()).forEach(photos::discardPhoto)
+                        }
+                    }
+                    next to issue
                 }
-            } }
-                .onSuccess {
+            }.onSuccess { (next, issue) ->
+                if (issue != null) {
+                    error = issue
+                } else {
                     journal = next
                     if (visitId != null || next.appointments.none { it.id == appointmentId }) appointmentId = visitId
                     if (close) sheet = if (finishWelcome && showGuide) Sheet.Guide(fromSettings = false) else null
                     notice = message
                     schedule(next)
                 }
-                .onFailure { error = "No se guardaron los cambios. Revisá el espacio disponible y volvé a intentar." }
+            }.onFailure { error = "No se guardaron los cambios. Revisá el espacio disponible y volvé a intentar." }
             busy = false
         }
     }
@@ -332,6 +323,31 @@ class JournalModel(application: Application, private val state: SavedStateHandle
             error = "Ya hay una toma a pecho en curso. Podés finalizarla desde Hoy."
         } else sheet = Sheet.Entry(kind, slot)
     }
+}
+
+internal fun Journal.changeError(previous: Journal): String? {
+    if (previous.appointments !== appointments || previous.professionals !== professionals) {
+        agendaError()?.let { return it }
+    }
+    if (previous.growth !== growth || previous.profile != profile) {
+        growthError()?.let { return it }
+    }
+    if (previous.events !== events || previous.existingMilk !== existingMilk) {
+        milkChangeError(previous)?.let { return it }
+    }
+    if (previous.events !== events || previous.sleep != sleep) {
+        sleepError()?.let { return it }
+    }
+    if (previous.events !== events || previous.treatments !== treatments) {
+        medicineError()?.let { return it }
+    }
+    if (previous.events !== events || previous.vaccinePlans !== vaccinePlans) {
+        vaccineError()?.let { return it }
+    }
+    if (previous.events !== events) {
+        healthError()?.let { return it }
+    }
+    return null
 }
 
 enum class Tab(val title: String, val glyph: Glyph) {
@@ -420,10 +436,14 @@ private fun App(model: JournalModel, access: AccessModel, verify: (Verification)
     LaunchedEffect(data?.timer?.start) {
         if (data?.timer != null) tab = Tab.HOME
     }
-    LaunchedEffect(data?.timer, data?.sleep) {
-        while (true) {
-            now = System.currentTimeMillis()
-            delay(if (data?.timer?.runningSince != null || data?.sleep?.let { it.savedAt == null } == true) 1000 else 10000)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val ticking = data?.timer?.runningSince != null || data?.sleep?.let { it.savedAt == null } == true
+    LaunchedEffect(lifecycle, ticking) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                now = System.currentTimeMillis()
+                delay(if (ticking) 1000 else 10000)
+            }
         }
     }
     LaunchedEffect(model.notice) {
@@ -480,7 +500,7 @@ private fun App(model: JournalModel, access: AccessModel, verify: (Verification)
                 if (model.busy) CircularProgressIndicator(Modifier.align(Alignment.Center))
                 else Button(onClick = model::load, modifier = Modifier.align(Alignment.Center)) { Text("Reintentar") }
             } else {
-                val plan = remember(data, now.date()) { data.plan() }
+                val plan = remember(data, now.date(), ZoneId.systemDefault()) { data.plan() }
                 Box(Modifier.widthIn(max = 620.dp).fillMaxSize()) {
                     if (model.sheet == Sheet.Security) {
                         SecurityScreen(access, verify) { model.sheet = Sheet.Settings }

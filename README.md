@@ -34,7 +34,7 @@ Al finalizar elegí **Guardar y ver guía** o **Guardar e ir a Hoy**. Si ya usab
 
 - En **Hoy**, tocá el cuidado que quieras anotar. Podés usar el cronómetro para pecho o ingresar la hora manualmente. Si hubo pecho y mamadera, guardá dos tomas.
 - En **Hoy → Banco de leche**, consultá los ml guardados en la heladera y el freezer. Podés filtrar los recipientes por ubicación y ver todos los movimientos.
-- En **Plan**, elegí el tipo de cada toma. Las extracciones de media mañana y madrugada se registran u omiten por separado. Marcar «No se hizo» no agrega un registro al diario.
+- En **Plan**, la tarjeta destacada indica la próxima toma. Después de la primera toma registrada, los horarios siguientes son estimaciones que se ajustan según el fin real de cada toma. Elegí el tipo en cada turno. Las extracciones se registran u omiten por separado. Marcar «No se hizo» no agrega un registro al diario.
 - En **Diario**, buscá por texto o combiná filtros. Tocá un cuidado para editarlo o eliminarlo.
 - En **Hoy → Consulta pediátrica** o **Diario → Consulta**, agregá observaciones con fotos, anotá preguntas, guardá respuestas y prepará un informe PDF.
 - En **Calendario**, usá las flechas para cambiar de mes. Un punto bajo el número indica que hay registros. Tocá una fecha para ver sus cuidados y **Hoy** para volver al día actual.
@@ -83,6 +83,8 @@ Entrá en **Hoy → Perfil y ajustes → Personalizar inicio** o en **Hoy → M�
 - Tocá **Guardar inicio** para aplicar los cambios. Para volver al diseño inicial, tocá **Restablecer diseño original** y después **Guardar inicio**.
 
 En **Más opciones** encontrás las demás funciones activas, incluso si ocultaste todos los apartados. La selección de funciones, los avisos, el widget y los registros se mantienen. Las copias de seguridad incluyen el diseño de Hoy.
+
+En pantallas angostas o con letra grande, **Más opciones** puede aparecer como **Más** y **Manos libres** como un ícono de ondas de voz. En el Diario, la hora pasa debajo del título para dejar más espacio a las notas.
 
 ### Agenda médica
 

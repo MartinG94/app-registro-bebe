@@ -87,7 +87,7 @@ val periodLengths = listOf(7, 15, 30)
 fun Journal.statistics(end: LocalDate, days: Int, zone: ZoneId = ZoneId.systemDefault()): Statistics {
     require(days in periodLengths)
     val start = end.plusDays(1L - days * 2L)
-    val byDay = carePeriod(start, end, zone).byDay
+    val byDay = collectPeriod(start, end, zone, includeReport = false).byDay
     val series = List(days * 2) { index ->
         val date = start.plusDays(index.toLong())
         DailyCare(date, byDay[date] ?: CareTotals())
@@ -105,15 +105,16 @@ data class CarePeriod(val start: LocalDate, val end: LocalDate, val records: Lis
                       val vaccinations: List<Care> = emptyList(),
                       val health: List<Care> = emptyList())
 
-fun Journal.carePeriod(start: LocalDate, end: LocalDate, zone: ZoneId = ZoneId.systemDefault()): CarePeriod {
+fun Journal.carePeriod(start: LocalDate, end: LocalDate, zone: ZoneId = ZoneId.systemDefault()) =
+    collectPeriod(start, end, zone, includeReport = true)
+
+private fun Journal.collectPeriod(start: LocalDate, end: LocalDate, zone: ZoneId, includeReport: Boolean): CarePeriod {
     require(!start.isAfter(end))
     val from = start.atStartOfDay(zone).toInstant().toEpochMilli()
     val endExclusive = end.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
     val totals = linkedMapOf<LocalDate, CareTotals>()
     // The first gap can start before the visible range. Attribute it to the second feed.
     var lastEnd = events.asSequence().filter { it.kind.isFeed && it.start < from }.maxOfOrNull { it.end }
-    val vaccinations = events.filter { it.vaccine?.date?.let { date -> date in start..end } == true }
-        .sortedBy { it.vaccine!!.day }
     val (pediatric, care) = events.filter {
         it.kind != Kind.SLEEP && it.kind != Kind.VACCINE && it.start in from until endExclusive
     }
@@ -143,6 +144,9 @@ fun Journal.carePeriod(start: LocalDate, end: LocalDate, zone: ZoneId = ZoneId.s
         }
         totals[date] = (totals[date] ?: CareTotals()) + contribution
     }
+    if (!includeReport) return CarePeriod(start, end, period, totals, zone)
+    val vaccinations = events.filter { it.vaccine?.date?.let { date -> date in start..end } == true }
+        .sortedBy { it.vaccine!!.day }
     val sleeps = events.filter { it.kind == Kind.SLEEP && it.start in from until endExclusive }
         .sortedBy { it.start }
     return CarePeriod(start, end, period, totals, zone, pediatric, sleeps, events.sleepSummary(start, end, zone),

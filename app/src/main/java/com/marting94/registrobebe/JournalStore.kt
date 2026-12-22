@@ -94,14 +94,16 @@ class JournalStore(context: Context) : SQLiteOpenHelper(context, "diario.db", nu
             }
             old.keys.forEach { db.delete("appointments", "id=?", arrayOf(it)) }
         }
-        val remaining = previous.associateBy { it.id }.toMutableMap()
-        for (event in after.events) {
-            if (remaining.remove(event.id) != event) {
-                db.execSQL("INSERT OR REPLACE INTO events VALUES (?, ?)",
-                    arrayOf(event.id, json.encodeToString(event)))
+        if (previous !== after.events) {
+            val remaining = previous.associateByTo(mutableMapOf()) { it.id }
+            for (event in after.events) {
+                if (remaining.remove(event.id) != event) {
+                    db.execSQL("INSERT OR REPLACE INTO events VALUES (?, ?)",
+                        arrayOf(event.id, json.encodeToString(event)))
+                }
             }
+            remaining.keys.forEach { db.delete("events", "id=?", arrayOf(it)) }
         }
-        remaining.keys.forEach { db.delete("events", "id=?", arrayOf(it)) }
         db.execSQL("UPDATE settings SET data=? WHERE id=1",
             arrayOf(json.encodeToString(after.copy(events = emptyList(), appointments = emptyList()))))
     }

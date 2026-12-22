@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -25,7 +26,8 @@ private fun Long.sleepTime() = if (this == 0L) "—" else elapsed(this)
 
 @Composable
 internal fun SleepStatsShortcut(data: Journal, start: LocalDate, end: LocalDate, open: () -> Unit) {
-    val summary = remember(data.events, start, end) { data.events.sleepSummary(start, end) }
+    val zone = ZoneId.systemDefault()
+    val summary = remember(data.events, start, end, zone) { data.events.sleepSummary(start, end, zone) }
     Surface(onClick = open, shape = RoundedCornerShape(18.dp)) {
         Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -43,7 +45,8 @@ internal fun SleepStatsShortcut(data: Journal, start: LocalDate, end: LocalDate,
 internal fun SleepTimeline(data: Journal, day: LocalDate, now: Long, zone: ZoneId) {
     val summary = remember(data.events, day, zone) { data.events.sleepSummary(day, day, zone) }
     val total = summary.days.firstOrNull() ?: SleepDay(day)
-    val marks = remember(data, day, zone, now / MINUTE) { data.timeline(day, now, zone) }
+    val minute = if (data.sleep != null && data.sleep.savedAt == null) now / MINUTE else null
+    val marks = remember(data, day, zone, minute) { data.timeline(day, now, zone) }
     val from = day.midnight(zone)
     val limit = day.plusDays(1).midnight(zone)
     val track = MaterialTheme.colorScheme.surfaceVariant
@@ -53,8 +56,12 @@ internal fun SleepTimeline(data: Journal, day: LocalDate, now: Long, zone: ZoneI
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(if (total.total > 0) "Durmió ${elapsed(total.total)}" else "Rutina del día",
                 fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-            if (total.total > 0) Hint("Siestas · ${total.nap.sleepTime()}     Noche · ${total.night.sleepTime()}")
-            Row(Modifier.fillMaxWidth().padding(start = 78.dp, top = 6.dp),
+            if (total.total > 0) FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Hint("Siestas · ${total.nap.sleepTime()}")
+                Hint("Noche · ${total.night.sleepTime()}")
+            }
+            val labelWidth = with(LocalDensity.current) { (13.sp.toDp() * 6.2f).coerceAtLeast(84.dp) }
+            Row(Modifier.fillMaxWidth().padding(start = labelWidth - 6.dp, top = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween) {
                 for (hour in 0..24 step 6) {
                     Text(hour.toString().padStart(2, '0'), fontSize = 12.sp,
@@ -63,22 +70,24 @@ internal fun SleepTimeline(data: Journal, day: LocalDate, now: Long, zone: ZoneI
             }
             for (kind in listOf(Kind.SLEEP, Kind.BREAST, Kind.BOTTLE, Kind.DIAPER)) {
                 if (!data.features.shows(kind) && marks.none { it.kind == kind }) continue
-                val rows = marks.filter { it.kind == kind }
-                val legend = rows.joinToString("   ·   ") {
-                    val end = if (it.end == limit) "24:00" else it.end.time()
-                    val type = if (kind == Kind.SLEEP) "${it.label} " else ""
-                    type + it.start.time() + if (it.start == it.end) "" else " – $end"
-                }.ifEmpty { "Sin registros" }
+                val rows = remember(marks, kind) { marks.filter { it.kind == kind } }
+                val legend = remember(rows, limit, zone) {
+                    rows.joinToString("   ·   ") {
+                        val end = if (it.end == limit) "24:00" else it.end.time()
+                        val type = if (kind == Kind.SLEEP) "${it.label} " else ""
+                        type + it.start.time() + if (it.start == it.end) "" else " – $end"
+                    }.ifEmpty { "Sin registros" }
+                }
                 val ink = when (kind) {
                     Kind.SLEEP -> Color(0xFF626CC2)
                     Kind.BREAST -> Color(0xFFC86648)
                     Kind.BOTTLE -> Color(0xFF9561A9)
                     else -> Color(0xFFBC821F)
                 }
-                Row(Modifier.fillMaxWidth().heightIn(min = 32.dp).clickable {
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable {
                     detail = if (detail == kind) null else kind
                 }, verticalAlignment = Alignment.CenterVertically) {
-                    Text(kind.title, Modifier.width(84.dp), fontSize = 13.sp, lineHeight = 16.sp)
+                    Text(kind.title, Modifier.width(labelWidth), fontSize = 13.sp, lineHeight = 16.sp)
                     Canvas(Modifier.weight(1f).padding(end = 6.dp).height(20.dp)
                         .semantics { contentDescription = legend }) {
                         fun x(time: Long) = size.width * (time - from).toFloat() / (limit - from)

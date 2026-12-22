@@ -92,22 +92,36 @@ private fun Care.searchText(zone: ZoneId) = listOfNotNull(
 
 // One in-memory index per journal snapshot. Opening the diary never reads photos or documents.
 internal class DiarySearch(private val data: Journal, private val zone: ZoneId = ZoneId.systemDefault()) {
-    private val entries by lazy { data.events.map { it to it.recordDate(zone) } }
+    private val allDays by lazy { data.byDay(zone) }
     private val text by lazy { data.events.associate { it.id to it.searchText(zone) } }
     private val movements by lazy { data.milkBank().movements() }
 
+    private fun matchingDays(query: DiaryQuery, words: Array<String>): Map<LocalDate, List<Care>> {
+        val days = linkedMapOf<LocalDate, MutableList<Care>>()
+        for ((day, entries) in allDays) {
+            if (!query.includes(day.toEpochDay())) continue
+            for (event in entries) {
+                if (!query.matches(event)) continue
+                if (words.isNotEmpty()) {
+                    val value = text.getValue(event.id)
+                    if (!words.all(value::contains)) continue
+                }
+                days.getOrPut(day) { mutableListOf() }.add(event)
+            }
+        }
+        return days
+    }
+
     fun find(query: DiaryQuery): DiaryResults {
-        val words = query.text.searchText().split(spaces).filter(String::isNotEmpty)
+        if (!query.active) return DiaryResults(allDays)
+        val words = query.text.searchText().split(spaces).filter(String::isNotEmpty).toTypedArray()
         fun matches(raw: String): Boolean {
             if (words.isEmpty()) return true
             val value = raw.searchText()
             return words.all(value::contains)
         }
-        val days = entries.asSequence().filter { (event, day) ->
-            query.includes(day.toEpochDay()) && query.matches(event) &&
-                (words.isEmpty() || words.all(text.getValue(event.id)::contains))
-        }.groupBy({ it.second }, { it.first })
-        if (!query.active || query.consultationOnly) return DiaryResults(days)
+        val days = matchingDays(query, words)
+        if (query.consultationOnly) return DiaryResults(days)
 
         val visits = if (!query.includes(AGENDA_HISTORY)) emptyList() else data.appointments.filter { visit ->
             query.includes(visit.day) && (!query.photos || visit.photos.isNotEmpty()) &&
@@ -133,7 +147,7 @@ internal class DiarySearch(private val data: Journal, private val zone: ZoneId =
         val treatments = if (!query.includes(TREATMENT_HISTORY)) emptyList() else data.treatments.filter {
             query.includes(it.startDay) && matches("Tratamiento ${it.type} ${it.name} ${it.dose} ${it.instructions}")
         }
-        val milk = if (!query.includes(MILK_HISTORY)) emptyList() else {
+        val milk = if (!query.includes(MILK_HISTORY) || movements.isEmpty()) emptyList() else {
             // A bottle or extraction already present in the results counts only once in All.
             val shown = days.values.asSequence().flatten().map { it.id }.toHashSet()
             movements.filter { move ->

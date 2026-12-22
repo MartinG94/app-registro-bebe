@@ -105,15 +105,17 @@ internal fun List<Care>.sleepSummary(first: LocalDate, last: LocalDate,
     val days = sortedMapOf<LocalDate, SleepDay>()
     var longest = 0L
     var previous: Care? = null
-    for (sleep in filter { it.kind == Kind.SLEEP }.sortedBy { it.start }) {
+    // Keep an end exactly at midnight and the following span for the wake count.
+    for (sleep in filter { it.kind == Kind.SLEEP && it.end >= from }.sortedBy { it.start }) {
         val before = previous
         previous = sleep
-        if (before != null && sleep.continuesNight(before, zone) && before.end < sleep.start &&
-            before.end in from until limit) {
+        if (before != null && before.end in from until limit && before.end < sleep.start &&
+            sleep.continuesNight(before, zone)) {
             val date = before.end.inZone(zone).toLocalDate()
             val day = days[date] ?: SleepDay(date)
             days[date] = day.copy(wakes = day.wakes + 1)
         }
+        if (sleep.start >= limit) break
         var cursor = maxOf(from, sleep.start)
         val end = minOf(limit, sleep.end)
         if (cursor >= end) continue
@@ -136,7 +138,12 @@ internal fun Journal.calendarMonth(month: YearMonth, zone: ZoneId): Map<LocalDat
     val days = mutableMapOf<LocalDate, MutableList<Care>>()
     val first = month.atDay(1)
     val last = month.atEndOfMonth()
+    val from = first.midnight(zone)
+    val limit = last.plusDays(1).midnight(zone)
     for (item in events) {
+        // Vaccine dates are civil dates. Other events can be excluded before converting timestamps.
+        if (item.vaccine == null && (item.start >= limit ||
+            (item.start < from && (item.kind != Kind.SLEEP || item.end <= from)))) continue
         val start = item.recordDate(zone)
         val through = if (item.kind == Kind.SLEEP) (item.end - 1).inZone(zone).toLocalDate() else start
         var day = maxOf(first, start)

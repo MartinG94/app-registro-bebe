@@ -129,9 +129,15 @@ internal fun Treatment.window(now: Long, previous: Care?): MedicationWindow {
 }
 
 internal fun Journal.medicationWindows(now: Long): List<MedicationWindow> {
-    val previous = events.filter { it.dose?.treatmentId != null }.groupBy { it.dose!!.treatmentId }
+    if (treatments.isEmpty()) return emptyList()
+    val previous = mutableMapOf<String, Care>()
+    for (event in events) {
+        val id = event.dose?.treatmentId ?: continue
+        val prior = previous[id]
+        if (prior == null || event.dose.scheduled!! > prior.dose!!.scheduled!!) previous[id] = event
+    }
     return treatments.map { plan ->
-        plan.window(now, previous[plan.id]?.maxByOrNull { it.dose!!.scheduled!! })
+        plan.window(now, previous[plan.id])
     }.sortedBy { it.visible?.at ?: Long.MAX_VALUE }
 }
 

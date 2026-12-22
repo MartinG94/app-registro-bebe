@@ -54,26 +54,37 @@ internal fun HomeFavorites(items: List<HomeAction>, handsFree: Boolean, enabled:
         MoreButton(enabled, more)
         return
     }
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
-        itemVerticalAlignment = Alignment.CenterVertically) {
-        Heading(if (items.all { it.kind in listOf(Kind.BREAST, Kind.BOTTLE, Kind.PUMP, Kind.DIAPER) })
-            "Registrar" else "Favoritos")
-        if (handsFree && HomeAction.HANDS_FREE !in items) {
-            TextButton(onClick = { open(HomeAction.HANDS_FREE) }, enabled = enabled) {
-                Symbol(Glyph.VOICE, 18)
-                Spacer(Modifier.width(6.dp))
-                Text("Manos libres")
-            }
-        }
-        TextButton(onClick = more, enabled = enabled) {
-            Symbol(Glyph.GRID, 17)
-            Spacer(Modifier.width(6.dp))
-            Text("Más opciones")
-        }
-    }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val columns = if (maxWidth.value / LocalDensity.current.fontScale < 320) 2 else 4
+        val space = maxWidth.value / LocalDensity.current.fontScale
+        val columns = if (space < 320) 2 else 4
+        val compact = space < 350
+        val heading = if (items.all { it.kind in listOf(Kind.BREAST, Kind.BOTTLE, Kind.PUMP, Kind.DIAPER) })
+            "Registrar" else "Favoritos"
         Column {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                Heading(heading, Modifier.weight(1f))
+                if (handsFree && HomeAction.HANDS_FREE !in items) {
+                    if (compact) {
+                        IconButton(onClick = { open(HomeAction.HANDS_FREE) }, enabled = enabled,
+                            modifier = Modifier.semantics { contentDescription = "Manos libres" }) {
+                            Symbol(Glyph.VOICE, 22, MaterialTheme.colorScheme.primary)
+                        }
+                    } else {
+                        TextButton(onClick = { open(HomeAction.HANDS_FREE) }, enabled = enabled) {
+                            Symbol(Glyph.VOICE, 18)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Manos libres")
+                        }
+                    }
+                }
+                TextButton(onClick = more, enabled = enabled, modifier = if (compact)
+                    Modifier.semantics { contentDescription = "Más opciones" } else Modifier) {
+                    Symbol(Glyph.GRID, 17)
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (compact) "Más" else "Más opciones")
+                }
+            }
             items.chunked(columns).forEach { group ->
                 Row(Modifier.fillMaxWidth()) {
                     group.forEach { item ->

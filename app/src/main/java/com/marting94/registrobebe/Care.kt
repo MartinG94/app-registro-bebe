@@ -78,7 +78,7 @@ data class Care(
     val health: HealthReading? = null
 ) {
     // The first photo keeps its original key so existing diary rows need no migration.
-    val photoIds get() = listOfNotNull(photoId) + additionalPhotos
+    val photoIds get() = if (additionalPhotos.isEmpty()) listOfNotNull(photoId) else listOfNotNull(photoId) + additionalPhotos
     fun withPhotos(ids: List<String>) = copy(photoId = ids.firstOrNull(), additionalPhotos = ids.drop(1))
 
     val duration get() = if (segments.isEmpty()) end - start else segments.sumOf { it.duration }
@@ -180,11 +180,42 @@ data class Journal(
     val professionals: List<Professional> = emptyList(),
     val appointments: List<Appointment> = emptyList()
 ) {
-    val lastFeed get() = events.filter { it.kind.isFeed }.maxByOrNull { it.end }
-    val lastBreast get() = events.filter { it.kind == Kind.BREAST }.maxByOrNull { it.end }
-    fun today(date: LocalDate) = events.filter { it.recordDate() == date }
-    fun byDay() = events.groupBy { it.recordDate() }
-    fun photoIds() = appointments.flatMapTo(events.flatMapTo(vaccineCard.toMutableSet()) { it.photoIds }) { it.photos }
+    // A journal snapshot never changes. copy() creates new lookups after an edit or deletion.
+    val lastFeed: Care? by lazy { events.asSequence().filter { it.kind.isFeed }.maxByOrNull { it.end } }
+    val lastBreast: Care? by lazy { events.asSequence().filter { it.kind == Kind.BREAST }.maxByOrNull { it.end } }
+
+    fun today(date: LocalDate) = onDay(date, ZoneId.systemDefault())
+
+    internal fun onDay(date: LocalDate, zone: ZoneId): List<Care> {
+        val from = date.midnight(zone)
+        val limit = date.plusDays(1).midnight(zone)
+        val day = date.toEpochDay()
+        return events.filter { event -> event.vaccine?.let { it.day == day } ?: (event.start in from until limit) }
+    }
+
+    fun byDay(zone: ZoneId = ZoneId.systemDefault()): Map<LocalDate, List<Care>> {
+        // Nearby entries usually share a day. Reuse its real bounds, even across clock changes.
+        var current: LocalDate? = null
+        var from = 0L
+        var limit = 0L
+        return events.groupBy { event ->
+            event.vaccine?.date ?: current?.takeIf { event.start in from until limit }
+                ?: event.recordDate(zone).also { day ->
+                    current = day
+                    from = day.midnight(zone)
+                    limit = day.plusDays(1).midnight(zone)
+                }
+        }
+    }
+
+    fun photoIds(): MutableSet<String> {
+        val ids = vaccineCard.toMutableSet()
+        for (event in events) {
+            event.photoId?.let(ids::add)
+            if (event.additionalPhotos.isNotEmpty()) ids.addAll(event.additionalPhotos)
+        }
+        return appointments.flatMapTo(ids) { it.photos }
+    }
     fun attachmentIds() = appointments.flatMapTo(photoIds()) { visit -> visit.documents.map { it.id } }
     fun detachedPhotos(updated: Journal): Set<String> = photoIds() - updated.photoIds()
 }

@@ -41,8 +41,13 @@ data class Plan(val feeds: List<Slot>, val pumps: List<Slot>) {
 
 fun Journal.plan(): Plan {
     val last = lastFeed
-    val completedPumps = events.filter { it.kind == Kind.PUMP }.mapNotNull { it.slot }.toSet()
-    val completedFeeds = events.filter { it.kind.isFeed }.mapNotNull { it.slot }.toSet()
+    val completedPumps = mutableSetOf<Long>()
+    val completedFeeds = mutableSetOf<Long>()
+    for (event in events) {
+        val key = event.slot ?: continue
+        if (event.kind == Kind.PUMP) completedPumps.add(key)
+        if (event.kind.isFeed) completedFeeds.add(key)
+    }
     val openPumps = mutableMapOf<Long, Slot>()
     fun includePump(slot: Slot) {
         if (slot.withPump && slot.key !in completedPumps && choices[slot.key]?.skippedPump == null) {
@@ -50,10 +55,13 @@ fun Journal.plan(): Plan {
         }
     }
     // Feeding and pumping can be confirmed in either order.
-    events.filter { it.kind.isFeed && it.slot != null }.forEach { event ->
-        includePump(Slot(event.slot!!, event.plannedFrom ?: event.start, event.plannedTo ?: event.start))
+    for (event in events) {
+        val key = event.slot ?: continue
+        if (event.kind.isFeed && key !in completedPumps) {
+            includePump(Slot(key, event.plannedFrom ?: event.start, event.plannedTo ?: event.start))
+        }
     }
-    choices.values.mapNotNull { it.skippedFeed }.forEach(::includePump)
+    for (choice in choices.values) choice.skippedFeed?.let(::includePump)
 
     var key = if (last == null) firstSlot else (last.slot ?: nearest(last.start).key) + 1
     var earliest = last?.let { it.end + profile.minMinutes * MINUTE }

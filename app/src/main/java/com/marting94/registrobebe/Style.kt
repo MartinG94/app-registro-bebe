@@ -139,7 +139,7 @@ internal fun PageHeader(title: String, back: () -> Unit) {
 
 @Composable
 fun Heading(text: String, modifier: Modifier = Modifier) {
-    Text(text, modifier, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold,
+    Text(text, modifier.semantics { heading() }, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold,
         letterSpacing = (-0.4).sp)
 }
 

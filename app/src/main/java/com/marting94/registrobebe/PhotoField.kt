@@ -115,8 +115,10 @@ fun PhotoField(entry: Sheet.Images, model: JournalModel) {
 
 @Composable
 internal fun PhotoImage(store: PhotoStore, id: String, size: Int, modifier: Modifier) {
-    val result by produceState<Result<ImageBitmap>?>(null, id, size) {
-        value = withContext(Dispatchers.IO) { runCatching { store.read(id, size).asImageBitmap() } }
+    val result by key(store, id, size) {
+        produceState<Result<ImageBitmap>?>(null) {
+            value = withContext(Dispatchers.IO) { runCatching { store.read(id, size).asImageBitmap() } }
+        }
     }
     val bitmap = result?.getOrNull()
     when {

@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
+import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -67,10 +68,12 @@ fun Home(data: Journal, plan: Plan, now: Long, model: JournalModel, openMilk: ()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
         Row(Modifier.padding(top = 16.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Hint(date.format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Locale.forLanguageTag("es-AR")))
-                    .replaceFirstChar { it.uppercase() })
+                Hint(remember(date) {
+                    date.format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", Locale.forLanguageTag("es-AR")))
+                        .replaceFirstChar { it.uppercase() }
+                })
                 Text(data.profile.name.ifEmpty { "Hoy" }, fontSize = 32.sp, lineHeight = 38.sp,
-                    fontWeight = FontWeight.Bold, letterSpacing = (-1).sp)
+                    fontWeight = FontWeight.Bold, letterSpacing = (-1).sp, modifier = Modifier.semantics { heading() })
             }
             FilledTonalIconButton(onClick = { model.sheet = Sheet.Settings },
                 modifier = Modifier.semantics { contentDescription = "Perfil y ajustes" }) {
@@ -214,7 +217,8 @@ private fun ConsultationShortcut(events: List<Care>, consultation: () -> Unit) {
 private fun HomeSummary(data: Journal, now: Long, go: (Tab) -> Unit) {
     val features = data.features
     val date = now.date()
-    val today = remember(data, date) { data.today(date) }
+    val zone = ZoneId.systemDefault()
+    val today = remember(data.events, date, zone) { data.onDay(date, zone) }
     FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
         itemVerticalAlignment = Alignment.CenterVertically) {
         Heading("Resumen de hoy")

@@ -18,7 +18,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import java.text.NumberFormat
 import java.time.LocalDate
+import java.util.Locale
 
 private val periods = mapOf("Hoy" to 1, "7 días" to 7, "15 días" to 15, "30 días" to 30)
 
@@ -38,7 +40,7 @@ private fun DiaryQuery.dateLabel(today: LocalDate): String? {
 }
 
 @Composable
-internal fun DiaryFilters(query: DiaryQuery, types: List<String>, today: LocalDate, count: Int,
+internal fun DiaryFilters(query: DiaryQuery, types: List<String>, today: LocalDate, count: Int?,
                           change: (DiaryQuery) -> Unit) {
     val focus = LocalFocusManager.current
     var editing by rememberSaveable { mutableStateOf(false) }
@@ -62,7 +64,13 @@ internal fun DiaryFilters(query: DiaryQuery, types: List<String>, today: LocalDa
             Spacer(Modifier.width(8.dp))
             Text("Filtros")
         }
-        Hint(if (count == 1) "1 resultado" else "$count resultados")
+        Hint(remember(count) {
+            when (count) {
+                null -> "Buscando…"
+                1 -> "1 resultado"
+                else -> NumberFormat.getIntegerInstance(Locale.forLanguageTag("es-AR")).format(count) + " resultados"
+            }
+        })
         if (query.active) TextButton(onClick = { focus.clearFocus(); change(DiaryQuery()) }) {
             Text("Limpiar")
         }
