@@ -35,6 +35,7 @@ La pregunta principal al abrir la app es «¿Cuándo terminó de comer y cuándo
 | F22 · Búsqueda en el diario | Combinar texto, tipo, detalle, fechas, fotos y estado de consulta pediátrica. Buscar en todos los registros, incluso con sus accesos ocultos. |
 | F23 · Seguridad y privacidad | Proteger el ingreso con la biometría o credencial de Android y configurar un plazo para volver. El widget y las notificaciones conservan sus detalles. |
 | F24 · Personalización de Hoy | Elegir hasta cuatro favoritos, ordenar y ocultar apartados de inicio y restablecer el diseño original. |
+| F25 · Bienvenida y configuración inicial | Elegir entre configurar un diario nuevo, restaurar una copia o entrar directamente a Hoy. Recorrer la guía rápida desde el asistente o desde Ajustes. |
 
 La ficha es una referencia personal para organizar horarios. El original y sus datos identificatorios quedan fuera del repositorio. Las metas impresas y los consejos clínicos no se convierten en diagnósticos, límites ni alertas de salud.
 
@@ -42,6 +43,7 @@ La ficha es una referencia personal para organizar horarios. El original y sus d
 
 | Tarea | Comportamiento esperado |
 | --- | --- |
+| **Primer inicio** | Completar el perfil opcional, elegir funciones y configurar avisos. Volver atrás conserva las elecciones durante la configuración. Se puede ir directamente a Hoy o restaurar una copia. |
 | Abrir **Hoy** | Consultar la próxima ventana, el tiempo desde el fin de la última toma, el último pecho, la extracción pendiente y los registros recientes. Empezar sin completar el perfil. |
 | Registrar **Pecho** | Elegir izquierdo o derecho. Iniciar, pausar, reanudar, cambiar de lado y finalizar. Recuperar el cronómetro al volver. También se puede cargar a mano, con un cambio de lado. |
 | Registrar **Sueño** | Iniciar y cerrar cada tramo desde Hoy, corregir horarios o cargar manualmente. Ver la rutina junto a tomas y pañales, la noche completa y el resumen de 7, 15 o 30 días. |
@@ -197,6 +199,10 @@ Los turnos de las 10:30, 02:30 y 05:00 tienen una extracción simultánea que se
 | RN-91 | El orden y la visibilidad se aplican a los apartados disponibles. Fecha, perfil y cronómetros en curso permanecen arriba. «Más opciones» permite abrir las demás funciones activas y personalizar el inicio aunque se oculten todos los apartados. | F5, F16, F24 |
 | RN-92 | Se admiten de cero a cuatro favoritos diferentes. Los iniciales son Pecho, Mamadera, Extracción y Pañal. Desactivar una función quita sus accesos de Hoy. Si se reactiva, recupera su lugar salvo que se haya usado para otro favorito. | F18, F24 |
 | RN-93 | La copia versión 11 incluye el orden de los apartados, los ocultos y los favoritos. Al actualizar o restaurar datos sin estas preferencias se usa el diseño original con las funciones que estuvieran habilitadas. | F10, F24 |
+| RN-94 | La bienvenida se ofrece al crear la base local. Los diarios existentes, incluso vacíos, conservan su configuración al actualizar. La marca de bienvenida pendiente queda fuera de las copias. | F10, F25 |
+| RN-95 | El perfil y los avisos son opcionales. Las funciones empiezan activas y los avisos apagados. Solo se solicita permiso para notificaciones al activar un aviso. Rechazarlo permite continuar. | F7, F18, F25 |
+| RN-96 | Guardar, entrar con los valores iniciales o confirmar una restauración exitosa completa la bienvenida en la misma transacción. Cancelar o fallar la restauración conserva el diario y la posibilidad de volver a empezar. | F10, F25 |
+| RN-97 | La guía se puede omitir o volver a abrir desde Perfil y ajustes. Permite recorrer las pestañas visibles sin crear registros ni modificar preferencias. | F18, F25 |
 
 **Ejemplo.** Una toma de las 08:00 termina a las 08:25. La ventana siguiente es 10:55–11:25 e incluye la extracción de media mañana. Si se pospone el aviso a las 10:55, se programa de nuevo para las 11:05 y la ventana sigue siendo 10:55–11:25. Si se corrige el fin a las 08:50, ambas acciones pasan a 11:20–11:50. Si se omite la extracción, la toma sigue pendiente. Si el fin real es a las 00:10, la próxima ventana cae a las 02:40–03:10 del mismo día.
 

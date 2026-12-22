@@ -20,6 +20,16 @@ Si falla la búsqueda, revisá la conexión y probá más tarde. Si la APK no pa
 
 El diario y las copias locales funcionan sin internet ni cuentas. La descarga de una actualización requiere conexión. Para cambiar de celular, guardá una copia de seguridad y restaurala en el nuevo dispositivo. La app no sincroniza los celulares.
 
+## Primer inicio
+
+Al crear un diario, elegí cómo empezar.
+
+- **Empezar de cero** abre tres pasos. El nombre o apodo y la fecha de nacimiento son opcionales. Todas las funciones están activas y los avisos empiezan apagados. Podés ajustar el intervalo entre tomas y elegir avisos de tomas y extracciones, sueño y copias de seguridad.
+- **Restaurar una copia** permite elegir un archivo `.rbb`, ingresar la contraseña y revisar su contenido antes de confirmar. Si cancelás, volvés a la bienvenida.
+- **Ir directo a Hoy** abre el diario con la configuración predeterminada. Podés completar los datos más adelante.
+
+Al finalizar elegí **Guardar y ver guía** o **Guardar e ir a Hoy**. Si ya usabas la app, al actualizar conservás tus preferencias y entrás como siempre. En **Hoy → Perfil y ajustes → Guía rápida** podés recorrer las secciones activas y abrir cualquiera de ellas.
+
 ## Uso
 
 - En **Hoy**, tocá el cuidado que quieras anotar. Podés usar el cronómetro para pecho o ingresar la hora manualmente. Si hubo pecho y mamadera, guardá dos tomas.

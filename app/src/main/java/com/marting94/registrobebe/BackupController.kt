@@ -60,6 +60,7 @@ internal class BackupController(
 
     fun back() {
         if (operation != null || model.busy) return
+        val leave = page == BackupPage.HOME || model.sheet is Sheet.Welcome
         val pending = staged
         val file = saved
         if (pending != null || file != null) {
@@ -70,11 +71,11 @@ internal class BackupController(
                 }
                 staged = null
                 saved = null
-                show()
+                page = if (leave) BackupPage.CLOSED else BackupPage.HOME
             }
         } else {
             source = null
-            page = if (page == BackupPage.HOME) BackupPage.CLOSED else BackupPage.HOME
+            page = if (leave) BackupPage.CLOSED else BackupPage.HOME
         }
     }
 
@@ -123,6 +124,7 @@ internal class BackupController(
     fun restore() {
         val current = checkNotNull(model.journal)
         val pending = staged ?: return
+        val welcome = model.sheet is Sheet.Welcome
         val content = pending.content
         run("Restaurando el diario…", "No se pudo restaurar. Se conservó el diario anterior.") {
             try {
@@ -136,7 +138,7 @@ internal class BackupController(
                 model.restored(content.journal)
             } finally {
                 staged = null
-                show()
+                page = if (welcome) BackupPage.CLOSED else BackupPage.HOME
             }
         }
     }

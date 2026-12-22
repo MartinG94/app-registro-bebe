@@ -135,6 +135,10 @@ sealed interface Sheet {
     data object Settings : Sheet
     data object Security : Sheet
     data object Customize : Sheet
+    class Welcome : Sheet {
+        internal var draft by mutableStateOf(WelcomeDraft())
+    }
+    data class Guide(val fromSettings: Boolean) : Sheet
     // Keep unsaved choices for the life of this editor, including Android configuration changes.
     class CustomizeHome(initial: HomeLayout, val fromSettings: Boolean) : Sheet {
         val draft = mutableStateOf(initial)
@@ -198,11 +202,12 @@ class JournalModel(application: Application, private val state: SavedStateHandle
                         reports.removeExpired()
                         backupFiles.clean()
                         runCatching { updates.clean() }
-                    }
+                    } to store.needsWelcome()
                 }
-            }.onSuccess {
-                journal = it
-                schedule(it)
+            }.onSuccess { (data, welcome) ->
+                if (welcome && sheet == null) sheet = Sheet.Welcome()
+                journal = data
+                schedule(data)
             }.onFailure { error = "No se pudo abrir el diario. Tus datos se conservaron." }
             busy = false
         }
@@ -215,6 +220,7 @@ class JournalModel(application: Application, private val state: SavedStateHandle
     }
 
     internal fun restored(data: Journal) {
+        if (sheet is Sheet.Welcome) sheet = null
         journal = data
         schedule(data)
         notice = "Diario restaurado"
@@ -271,9 +277,11 @@ class JournalModel(application: Application, private val state: SavedStateHandle
         }
     }
 
-    fun save(proposed: Journal, message: String? = null, close: Boolean = true, visitId: String? = null) {
+    fun save(proposed: Journal, message: String? = null, close: Boolean = true, visitId: String? = null,
+             showGuide: Boolean = false) {
         val previous = journal ?: return
         if (busy) return
+        val finishWelcome = sheet is Sheet.Welcome
         val next = proposed.withoutRemovedLinks(previous)
         if (previous.appointments !== next.appointments || previous.professionals !== next.professionals) {
             next.agendaError()?.let { error = it; return }
@@ -299,7 +307,7 @@ class JournalModel(application: Application, private val state: SavedStateHandle
         busy = true
         viewModelScope.launch {
             runCatching { withContext(Dispatchers.IO) {
-                store.save(previous, next)
+                store.save(previous, next, finishWelcome)
                 // Keep the old file if the database transaction fails or the edit is cancelled.
                 if (previous.events !== next.events || previous.vaccineCard !== next.vaccineCard ||
                     previous.appointments !== next.appointments) {
@@ -309,7 +317,7 @@ class JournalModel(application: Application, private val state: SavedStateHandle
                 .onSuccess {
                     journal = next
                     if (visitId != null || next.appointments.none { it.id == appointmentId }) appointmentId = visitId
-                    if (close) sheet = null
+                    if (close) sheet = if (finishWelcome && showGuide) Sheet.Guide(fromSettings = false) else null
                     notice = message
                     schedule(next)
                 }
@@ -374,11 +382,15 @@ private fun App(model: JournalModel, access: AccessModel, verify: (Verification)
     val screenState = rememberSaveableStateHolder()
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val snackbar = remember { SnackbarHostState() }
-    LaunchedEffect(model.quickRequest, model.busy, data) {
+    LaunchedEffect(model.quickRequest, model.busy, data, model.sheet is Sheet.Welcome) {
         val request = model.quickRequest ?: return@LaunchedEffect
-        if (data == null || model.busy) return@LaunchedEffect
+        if (data == null || model.busy || model.sheet is Sheet.Welcome) return@LaunchedEffect
         model.quickRequest = null
         if (!data.accepts(request)) return@LaunchedEffect
+        if (model.sheet is Sheet.Guide) {
+            if (request.shortcut == Shortcut.HOME) return@LaunchedEffect
+            model.sheet = null
+        }
         if (model.backups.open) {
             if (request.shortcut != Shortcut.BACKUP) model.error = "Cerrá Copias de seguridad antes de usar este acceso."
         } else if (consultation) {
@@ -434,7 +446,8 @@ private fun App(model: JournalModel, access: AccessModel, verify: (Verification)
     BackHandler(visit != null && model.sheet == null, ::closeVisit)
     val tabs = Tab.entries.filter { data != null && it.visible(data.features) }
     val sheet = model.sheet
-    val fullScreen = sheet == Sheet.Customize || sheet == Sheet.Security || sheet is Sheet.CustomizeHome
+    val fullScreen = sheet == Sheet.Customize || sheet == Sheet.Security || sheet is Sheet.CustomizeHome ||
+        sheet is Sheet.Welcome || sheet is Sheet.Guide
     val showTabs = !consultation && !milk && !growth && !medication && !vaccination && !health && sleepDay == null &&
         !model.backups.open && !fullScreen && !agenda && visit == null
     BackHandler(tab != Tab.HOME && model.sheet == null && showTabs) {
@@ -479,6 +492,16 @@ private fun App(model: JournalModel, access: AccessModel, verify: (Verification)
                         }
                     } else if (model.backups.open) {
                         BackupScreen(data, model)
+                    } else if (sheet is Sheet.Welcome) {
+                        WelcomeScreen(sheet, data, model)
+                    } else if (sheet is Sheet.Guide) {
+                        GuideScreen(tabs, sheet.fromSettings, close = {
+                            model.sheet = if (sheet.fromSettings) Sheet.Settings else null
+                        }) {
+                            calendarFromStats = false
+                            tab = it
+                            model.sheet = null
+                        }
                     } else if (visit != null) {
                         AppointmentDetail(visit, data, model, now, Feature.AGENDA in data.features || noticeVisitId == visit.id, ::closeVisit)
                     } else if (agenda) {
@@ -563,7 +586,8 @@ private fun App(model: JournalModel, access: AccessModel, verify: (Verification)
                         is Sheet.Pick -> PickFeed(sheet, data, model)
                         is Sheet.Start -> StartTimer(sheet.slot, data, model)
                         Sheet.Settings -> SettingsForm(data, model)
-                        Sheet.Customize, Sheet.Security, is Sheet.CustomizeHome -> Unit // Full screens above.
+                        Sheet.Customize, Sheet.Security, is Sheet.CustomizeHome,
+                        is Sheet.Welcome, is Sheet.Guide -> Unit // Full screens above.
                     }
                 }
             }

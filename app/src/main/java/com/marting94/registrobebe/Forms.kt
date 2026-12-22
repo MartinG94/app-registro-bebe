@@ -314,6 +314,12 @@ fun SettingsForm(data: Journal, model: JournalModel) {
     }
     if (edited) Hint("Guardá los ajustes antes de abrir estas opciones.")
     UpdateButton(model.updates, enabled = !model.busy && !edited)
+    OutlinedButton(onClick = { model.sheet = Sheet.Guide(fromSettings = true) }, enabled = !edited && !model.busy,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+        Symbol(Glyph.BOOK, 20)
+        Spacer(Modifier.width(8.dp))
+        Text("Guía rápida")
+    }
     Field("Nombre o apodo", name) { name = it }
     val date = birth.takeIf { it.isNotEmpty() }?.let { LocalDate.parse(it) }
     Hint("Fecha de nacimiento")

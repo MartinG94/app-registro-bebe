@@ -57,52 +57,58 @@ internal fun FeatureScreen(data: Journal, model: JournalModel) {
             Hint("Elegí qué accesos querés ver. Siempre vas a poder consultar los registros y las fotos en el historial.")
             Hint("Los avisos programados siguen activos y podés responderlos desde la notificación.",
                 Modifier.padding(top = 6.dp))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                val total = Feature.entries.size
-                Hint("${total - hidden.size} de $total seleccionadas", Modifier.weight(1f))
-                TextButton(enabled = hidden.isNotEmpty() && !model.busy, onClick = { hidden = emptyList() }) {
-                    Text("Mostrar todas")
-                }
-            }
-            groups.forEach { (name, rows) ->
-                Heading(name, Modifier.padding(top = 8.dp, bottom = 10.dp))
-                Surface(shape = RoundedCornerShape(20.dp)) {
-                    Column {
-                        rows.forEachIndexed { index, item ->
-                            if (index > 0) HorizontalDivider(Modifier.padding(start = 50.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant)
-                            val on = item.feature in selection
-                            val hint = when {
-                                !on && (item.feature == Feature.BREAST && data.timer != null ||
-                                    item.feature == Feature.SLEEP && data.sleep != null) ->
-                                    "El cronómetro seguirá visible hasta que lo cierres"
-                                item.feature == Feature.HANDS_FREE && Feature.BREAST !in selection -> "Necesita Pecho"
-                                item.feature == Feature.PLAN && !selection.feeds -> "Necesita Pecho o Mamadera"
-                                else -> null
-                            }
-                            Row(Modifier.fillMaxWidth().heightIn(min = 60.dp)
-                                .toggleable(on, enabled = !model.busy, role = Role.Switch) {
-                                    hidden = if (it) hidden - item.feature else hidden + item.feature
-                                }.padding(horizontal = 14.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Symbol(item.icon, 22, if (on) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant)
-                                Column(Modifier.weight(1f)) {
-                                    Text(item.label, fontWeight = FontWeight.Medium)
-                                    if (hint != null) Hint(hint)
-                                }
-                                Switch(checked = on, onCheckedChange = null)
-                            }
-                        }
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-            }
+            FeatureChoices(data, selection, enabled = !model.busy) { hidden = it.hidden.toList() }
         }
         Primary("Guardar selección", Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
             enabled = selection != data.features && !model.busy) {
             model.save(data.withFeatures(selection), "Funciones actualizadas")
         }
+    }
+}
+
+@Composable
+internal fun FeatureChoices(data: Journal, selection: Features, enabled: Boolean, change: (Features) -> Unit) {
+    val hidden = selection.hidden
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        val total = Feature.entries.size
+        Hint("${total - hidden.size} de $total seleccionadas", Modifier.weight(1f))
+        TextButton(enabled = hidden.isNotEmpty() && enabled, onClick = { change(Features()) }) {
+            Text("Mostrar todas")
+        }
+    }
+    groups.forEach { (name, rows) ->
+        Heading(name, Modifier.padding(top = 8.dp, bottom = 10.dp))
+        Surface(shape = RoundedCornerShape(20.dp)) {
+            Column {
+                rows.forEachIndexed { index, item ->
+                    if (index > 0) HorizontalDivider(Modifier.padding(start = 50.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant)
+                    val on = item.feature in selection
+                    val hint = when {
+                        !on && (item.feature == Feature.BREAST && data.timer != null ||
+                            item.feature == Feature.SLEEP && data.sleep != null) ->
+                            "El cronómetro seguirá visible hasta que lo cierres"
+                        item.feature == Feature.HANDS_FREE && Feature.BREAST !in selection -> "Necesita Pecho"
+                        item.feature == Feature.PLAN && !selection.feeds -> "Necesita Pecho o Mamadera"
+                        else -> null
+                    }
+                    Row(Modifier.fillMaxWidth().heightIn(min = 60.dp)
+                        .toggleable(on, enabled = enabled, role = Role.Switch) {
+                            change(Features(if (it) hidden - item.feature else hidden + item.feature))
+                        }.padding(horizontal = 14.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Symbol(item.icon, 22, if (on) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant)
+                        Column(Modifier.weight(1f)) {
+                            Text(item.label, fontWeight = FontWeight.Medium)
+                            if (hint != null) Hint(hint)
+                        }
+                        Switch(checked = on, onCheckedChange = null)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
     }
 }

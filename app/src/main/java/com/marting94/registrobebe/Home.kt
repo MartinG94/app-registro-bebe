@@ -258,7 +258,7 @@ private fun HomeSummary(data: Journal, now: Long, go: (Tab) -> Unit) {
 }
 
 @Composable
-private fun SleepingSun(art: Dp) {
+internal fun SleepingSun(art: Dp) {
     Canvas(Modifier.size(art)) {
         scale(size.width / 116f, pivot = Offset.Zero) {
             val sun = Color(0xFFFFD4A1)

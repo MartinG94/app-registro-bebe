@@ -15,6 +15,8 @@ class JournalStore(context: Context) : SQLiteOpenHelper(context, "diario.db", nu
         createAgenda(db)
         val first = nearest(System.currentTimeMillis()).key
         db.execSQL("INSERT INTO settings VALUES (1, ?)", arrayOf(json.encodeToString(Journal(first))))
+        // Only a newly created database gets this local flag. Old empty diaries are already set up.
+        db.execSQL("INSERT INTO settings VALUES (2, 'welcome')")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -25,6 +27,10 @@ class JournalStore(context: Context) : SQLiteOpenHelper(context, "diario.db", nu
     private fun createAgenda(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE appointments (id TEXT PRIMARY KEY, data TEXT NOT NULL)")
     }
+
+    internal fun needsWelcome(): Boolean = readableDatabase.rawQuery(
+        "SELECT 1 FROM settings WHERE id=2 AND data='welcome'", null
+    ).use { it.moveToFirst() }
 
     fun read(): Journal {
         val db = readableDatabase
@@ -56,13 +62,17 @@ class JournalStore(context: Context) : SQLiteOpenHelper(context, "diario.db", nu
             db.delete("appointments", null, null)
             write(db, emptyList(), emptyList(), restored)
             check(read() == restored)
+            db.delete("settings", "id=2", null)
         }
     }
 
     // The timer, plan and corresponding care event change together, even after an interruption.
-    fun save(before: Journal, after: Journal) {
+    fun save(before: Journal, after: Journal, finishWelcome: Boolean = false) {
         val db = writableDatabase
-        db.transaction { write(db, before.events, before.appointments, after) }
+        db.transaction {
+            write(db, before.events, before.appointments, after)
+            if (finishWelcome) db.delete("settings", "id=2", null)
+        }
     }
 
     private fun write(db: SQLiteDatabase, previous: List<Care>, visits: List<Appointment>, after: Journal) {
