@@ -5,6 +5,7 @@
 Registro Bebé funciona sin conexión. El único módulo Android, `app`, contiene el código Kotlin en `app/src/main/java/com/marting94/registrobebe/`. Encontrás la navegación y `JournalModel` en `MainActivity.kt`, la persistencia SQLite en `JournalStore.kt` y el cálculo de turnos en `Schedule.kt`.
 
 - `app/src/test/java/com/marting94/registrobebe/` contiene las pruebas unitarias.
+- `app/src/androidTest/java/com/marting94/registrobebe/` contiene las pruebas de integración con Android y SQLite.
 - `app/src/main/res/` reúne íconos, diseños del widget y configuración XML.
 - `app/src/main/resources/growth/` contiene las tablas de la OMS. Para regenerarlas, ejecutá `python tools/import_growth.py` con Python 3.10 o posterior.
 
@@ -18,6 +19,7 @@ Abrí el proyecto en Android Studio con JDK 21, Android SDK Platform 37.0 y Buil
 | --- | --- |
 | `.\gradlew.bat assembleDebug` | Genera `app/build/outputs/apk/debug/app-debug.apk`. |
 | `.\gradlew.bat testDebugUnitTest` | Ejecuta las pruebas unitarias. |
+| `.\gradlew.bat connectedDebugAndroidTest` | Ejecuta las pruebas de integración en un emulador de prueba conectado. |
 | `.\gradlew.bat lintDebug` | Ejecuta Android Lint. |
 | `.\gradlew.bat installDebug` | Instala la APK en un emulador o celular conectado. |
 

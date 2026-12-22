@@ -47,7 +47,7 @@ jobs:
           fi
       - name: Probar y compilar
         run: |
-          ./gradlew --no-daemon testDebugUnitTest lintDebug assembleRelease \
+          ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebugAndroidTest assembleRelease \
             -PversionCode="$GITHUB_RUN_NUMBER" -PversionName="$VERSION"
       - name: Firmar y comprobar el certificado
         env:

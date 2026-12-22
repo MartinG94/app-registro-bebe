@@ -151,6 +151,11 @@ sealed interface Sheet {
 }
 
 class JournalModel(application: Application, private val state: SavedStateHandle) : AndroidViewModel(application) {
+    private companion object {
+        // Accessed only on updateDispatcher. A later window may open during a capture or restore.
+        var recoveredAtStartup = false
+    }
+
     private val store = JournalStore(application)
     val photos = PhotoStore(application)
     val reports = ReportFiles(application)
@@ -195,17 +200,28 @@ class JournalModel(application: Application, private val state: SavedStateHandle
 
     init { load() }
 
+    internal fun reloadAfterConflict() {
+        sheet = null
+        appointmentId = null
+        journal = null
+        error = "El diario cambió en otra ventana. No se guardó este cambio. Revisá los datos y volvé a intentarlo."
+        load()
+    }
+
     fun load() {
         viewModelScope.launch {
             busy = true
             val draft = sheet as? Sheet.Images
             runCatching {
-                withContext(Dispatchers.IO) {
+                withContext(updateDispatcher) {
                     store.read().also {
-                        photos.recover(it, draft)
-                        reports.removeExpired()
-                        backupFiles.clean()
-                        runCatching { updates.clean() }
+                        if (!recoveredAtStartup) {
+                            photos.recover(it, draft)
+                            reports.removeExpired()
+                            backupFiles.clean()
+                            runCatching { updates.clean() }
+                            recoveredAtStartup = true
+                        }
                     } to store.needsWelcome()
                 }
             }.onSuccess { (data, welcome) ->
@@ -289,16 +305,13 @@ class JournalModel(application: Application, private val state: SavedStateHandle
         busy = true
         viewModelScope.launch {
             runCatching {
-                withContext(Dispatchers.IO) {
+                withContext(updateDispatcher) {
                     val next = proposed.withoutRemovedLinks(previous)
                     val issue = next.changeError(previous)
                     if (issue == null) {
                         store.save(previous, next, finishWelcome)
-                        // Only discard files after a successful transaction.
-                        if (previous.events !== next.events || previous.vaccineCard !== next.vaccineCard ||
-                            previous.appointments !== next.appointments) {
-                            (previous.attachmentIds() - next.attachmentIds()).forEach(photos::discardPhoto)
-                        }
+                        // A cleanup failure after COMMIT can be retried at the next cold start.
+                        runCatching { photos.discardDetached(previous, next) }
                     }
                     next to issue
                 }
@@ -312,7 +325,13 @@ class JournalModel(application: Application, private val state: SavedStateHandle
                     notice = message
                     schedule(next)
                 }
-            }.onFailure { error = "No se guardaron los cambios. Revisá el espacio disponible y volvé a intentar." }
+            }.onFailure {
+                if (it is JournalChanged) {
+                    reloadAfterConflict()
+                    return@launch
+                }
+                error = "No se guardaron los cambios. Revisá el espacio disponible y volvé a intentar."
+            }
             busy = false
         }
     }

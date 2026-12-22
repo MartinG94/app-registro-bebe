@@ -253,6 +253,10 @@ Para validar en Windows, con el JDK y el SDK configurados, ejecutá lo siguiente
 
 La APK de desarrollo queda en `app/build/outputs/apk/debug/app-debug.apk`. Usa el sufijo `.debug` y un diario independiente para no afectar la instalación de uso diario. La actualización desde GitHub requiere la aplicación con la firma oficial.
 
+Con un emulador de prueba conectado, ejecutá `.\gradlew.bat connectedDebugAndroidTest`. Las [pruebas de integración](app/src/androidTest/java/com/marting94/registrobebe/JournalStoreTest.kt) usan una carpeta temporal por caso para verificar SQLite, migraciones, cronómetros, adjuntos y restauraciones. GitHub Actions compila esas pruebas. La ejecución en Android se hace por separado.
+
+La [guía de revisión de estabilidad](docs/revision-estabilidad.md) reúne los pasos para comprobar interrupciones, actualizaciones, avisos y bloqueo antes de la 1.0.0.
+
 ## Publicación
 
 El [flujo de GitHub Actions](.github/workflows/android.yml) ejecuta pruebas, análisis, compilación y firma con cada envío a `main`. Publica la APK y su SHA-256 tras comprobar el paquete, la versión y el certificado. Las publicaciones [esperan en orden](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency) para evitar que dos ejecuciones elijan la misma versión.

@@ -34,6 +34,8 @@ internal class BackupController(
         model.viewModelScope.launch {
             try {
                 task()
+            } catch (_: JournalChanged) {
+                model.reloadAfterConflict()
             } catch (e: Exception) {
                 model.error = when (e) {
                     is UnknownBackupVersion -> "Esta versión de la copia no es compatible. Revisá si hay una actualización de la app."
@@ -131,7 +133,7 @@ internal class BackupController(
                 withContext(updateDispatcher) {
                     pending.commit { store.replace(current, it) }
                     // A failure cleaning up after COMMIT must never remove the new photos.
-                    runCatching { model.photos.recover(content.journal, null) }
+                    runCatching { model.photos.discardDetached(current, content.journal) }
                     runCatching { app.clearPreviousReminders() }
                 }
                 runCatching { app.recordBackup(content.createdAt, restored = true) }

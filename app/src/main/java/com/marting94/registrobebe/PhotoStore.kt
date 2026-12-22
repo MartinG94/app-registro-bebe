@@ -47,6 +47,13 @@ class PhotoStore(private val context: Context) {
         pdf(id).delete()
     }
 
+    // Other windows can own unfinished imports. Only remove files detached by this commit.
+    internal fun discardDetached(before: Journal, after: Journal) {
+        if (before.events === after.events && before.vaccineCard === after.vaccineCard &&
+            before.appointments === after.appointments) return
+        (before.attachmentIds() - after.attachmentIds()).forEach(::discardPhoto)
+    }
+
     // A process can end between taking a photo and closing the form.
     fun recover(journal: Journal, draft: Sheet.Images?) {
         val keep = journal.attachmentIds()

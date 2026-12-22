@@ -6,8 +6,12 @@ import android.database.sqlite.SQLiteOpenHelper
 import androidx.core.database.sqlite.transaction
 import kotlinx.serialization.json.Json
 
+internal class JournalChanged : IllegalStateException()
+
 class JournalStore(context: Context) : SQLiteOpenHelper(context, "diario.db", null, 2) {
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
+    private var loaded: Journal? = null
+    private var revision = 0L
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE events (id TEXT PRIMARY KEY, data TEXT NOT NULL)")
@@ -32,8 +36,20 @@ class JournalStore(context: Context) : SQLiteOpenHelper(context, "diario.db", nu
         "SELECT 1 FROM settings WHERE id=2 AND data='welcome'", null
     ).use { it.moveToFirst() }
 
+    // Local metadata only. Existing databases start at zero and backups never copy this row.
+    private fun SQLiteDatabase.revision() =
+        rawQuery("SELECT data FROM settings WHERE id=3", null).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+
+    @Synchronized
     fun read(): Journal {
         val db = readableDatabase
+        val (data, version) = db.transaction(exclusive = false) { readJournal(db) to db.revision() }
+        loaded = data
+        revision = version
+        return data
+    }
+
+    private fun readJournal(db: SQLiteDatabase): Journal {
         val settings = db.rawQuery("SELECT data FROM settings WHERE id=1", null).use {
             check(it.moveToFirst())
             json.decodeFromString<Journal>(it.getString(0))
@@ -51,25 +67,37 @@ class JournalStore(context: Context) : SQLiteOpenHelper(context, "diario.db", nu
         return settings.copy(events = events.sortedByDescending { it.start }, appointments = appointments)
     }
 
-    // Verify even the read-back inside the transaction, before detaching any original photos.
-    internal fun replace(before: Journal, restored: Journal) {
+    // Compare and advance the revision in the same transaction as the edits. A second editor
+    // must reload before it can write. A rollback leaves the current snapshot usable.
+    @Synchronized
+    private fun commit(before: Journal, after: Journal, change: (SQLiteDatabase) -> Unit) {
         val db = writableDatabase
         db.transaction {
-            val current = read()
-            check(current.copy(events = emptyList()) == before.copy(events = emptyList()) &&
-                current.events.associateBy { it.id } == before.events.associateBy { it.id })
+            if (loaded != before || db.revision() != revision) throw JournalChanged()
+            change(db)
+            db.execSQL("INSERT OR REPLACE INTO settings VALUES (3, ?)", arrayOf(revision + 1))
+        }
+        loaded = after
+        revision++
+    }
+
+    // Verify even the read-back inside the transaction, before detaching any original photos.
+    internal fun replace(before: Journal, restored: Journal) {
+        commit(before, restored) { db ->
+            val current = readJournal(db)
+            if (current.copy(events = emptyList()) != before.copy(events = emptyList()) ||
+                current.events.associateBy { it.id } != before.events.associateBy { it.id }) throw JournalChanged()
             db.delete("events", null, null)
             db.delete("appointments", null, null)
             write(db, emptyList(), emptyList(), restored)
-            check(read() == restored)
+            check(readJournal(db) == restored)
             db.delete("settings", "id=2", null)
         }
     }
 
     // The timer, plan and corresponding care event change together, even after an interruption.
     fun save(before: Journal, after: Journal, finishWelcome: Boolean = false) {
-        val db = writableDatabase
-        db.transaction {
+        commit(before, after) { db ->
             write(db, before.events, before.appointments, after)
             if (finishWelcome) db.delete("settings", "id=2", null)
         }
