@@ -30,7 +30,18 @@ Las pruebas de Android crean una base y archivos temporales para cada caso. Comp
 - Activá el aviso de sueño. Comprobá que el tiempo avance en segundo plano y que el aviso se retire al guardar el despertar.
 - Verificá una copia con contraseña incorrecta, cancelá y revisá los totales originales. Probá la contraseña correcta y compará el resumen antes de confirmar.
 - Al actualizar sin desinstalar, compará cantidades, notas, fotos, configuración y cronómetros. Probá tanto la última versión como una anterior a la 0.1.19.
-- Probá la instalación con Play Protect activo. Si aparece una alerta, registrá el texto exacto, la versión y la procedencia del archivo para investigar el caso.
+
+## Compatibilidad y avisos en segundo plano
+
+Probá como mínimo Android 8.0 (API 26), una versión intermedia y la versión objetivo. Ejecutá las pruebas de integración en cada una. En Android 8 y 9 verificá especialmente el cierre de `JournalStore`. [SQLiteOpenHelper implementa AutoCloseable desde la API 29](https://developer.android.com/sdk/api_diff/29/changes/android.database.sqlite.SQLiteOpenHelper).
+
+Con un diario ficticio, activá un aviso, instalá encima la APK siguiente y verificá que el aviso se reprograme **antes de abrir de nuevo la app**. Buscá errores de `Registro` en Logcat. Un diario visible al volver a entrar no garantiza que la actualización en segundo plano haya funcionado. Compará después la nota, el tipo de registro y la cantidad de entradas.
+
+## Instalador y Play Protect
+
+Usá una imagen de Google Play con el análisis activado y probá desde **Perfil y ajustes**. Una actualización por ADB sirve para comprobar la migración, pero no reproduce el flujo del instalador del usuario. Anotá la versión de origen y destino, la procedencia y el texto exacto de cualquier alerta. Usá capturas sin datos personales.
+
+Distinguí la autorización para instalar desde una fuente, la solicitud de análisis y el bloqueo por posible daño. Ante un bloqueo, cancelá la instalación. Compará el SHA-256 con el archivo publicado y el certificado con el de la versión anterior. Eso comprueba la identidad del archivo, sin determinar la causa del aviso. Para investigar una clasificación errónea seguí la [guía de Google y su procedimiento de apelación](https://developers.google.com/android/play-protect/warning-dev-guidance?hl=es-419).
 
 ## Cambio de serie
 

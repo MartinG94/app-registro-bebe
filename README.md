@@ -6,6 +6,8 @@ Diario para Android que funciona sin conexión en un solo celular. Permite regis
 
 ## Instalar y actualizar
 
+**Si Play Protect bloquea la instalación**, cancelala y mantené la protección activa. Anotá la versión, de dónde descargaste la APK y el texto del aviso, sin incluir datos del diario. [Google distingue el bloqueo de una solicitud de análisis](https://developers.google.com/android/play-protect/warning-dev-guidance?hl=es-419). El permiso de Android para instalar desde una fuente es otro paso independiente.
+
 **Primera instalación o versión 0.1.10 y anteriores.** En Android 8.0 o posterior, [descargá la APK oficial](https://github.com/MartinG94/app-registro-bebe/releases/latest/download/RegistroBebe.apk) y abrila. El repositorio es público. Si Android lo solicita, autorizá la instalación desde el navegador que usaste. Instalá la APK sobre la anterior. **No desinstales la app ni borres sus datos** si querés conservar el diario.
 
 **Desde la versión 0.1.11** podés actualizar desde la app. Si tenés entre la 0.1.11 y la 0.1.19, actualizá mientras la última publicación siga en la serie 0.1. La 0.1.20 incorpora el soporte para las series siguientes. Si salteaste la transición y tu versión anterior ya no reconoce la publicación, [descargá la APK oficial](https://github.com/MartinG94/app-registro-bebe/releases/latest/download/RegistroBebe.apk) e instalala sobre la actual. Conservá la app instalada y sus datos.

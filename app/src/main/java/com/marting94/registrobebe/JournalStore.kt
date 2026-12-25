@@ -4,11 +4,13 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import androidx.core.database.sqlite.transaction
+import java.io.Closeable
 import kotlinx.serialization.json.Json
 
 internal class JournalChanged : IllegalStateException()
 
-class JournalStore(context: Context) : SQLiteOpenHelper(context, "diario.db", null, 2) {
+// SQLiteOpenHelper implements AutoCloseable only from API 29. Make use {} safe on API 26–28 too.
+class JournalStore(context: Context) : SQLiteOpenHelper(context, "diario.db", null, 2), Closeable {
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
     private var loaded: Journal? = null
     private var revision = 0L

@@ -34,6 +34,16 @@ class JournalStoreTest {
     private val at = day.midnight(ZoneId.systemDefault()) + 8 * 60 * MINUTE
     private val diaper = Care(Kind.DIAPER, at, detail = "Pis", note = "Prueba")
 
+    @Test fun backgroundReadClosesTheDatabaseAndAllowsAnotherReader() {
+        lateinit var connection: SQLiteDatabase
+        val first = JournalStore(context).use { store ->
+            connection = store.readableDatabase
+            store.read()
+        }
+        assertFalse(connection.isOpen)
+        assertEquals(first, JournalStore(context).use { it.read() })
+    }
+
     @Test fun freshInstallPersistsBothTimersAndCompletesWelcomeOnlyOnce() {
         val data = JournalStore(context).use { db ->
             val original = db.read()
