@@ -235,7 +235,7 @@ private fun WelcomeReminders(draft: WelcomeDraft, enabled: Boolean, change: (Wel
         Spacer(Modifier.height(16.dp))
     }
     if (Feature.SLEEP in draft.features) {
-        WelcomeNotice("Sueño en curso", "Mostrá el cronómetro en un aviso silencioso.", draft.sleepNotice, enabled) {
+        WelcomeNotice("Sueño en curso", "Mostrá el tiempo en la pantalla de bloqueo con un aviso silencioso.", draft.sleepNotice, enabled) {
             if (it) ask(NoticeChoice.SLEEP) else change(draft.copy(sleepNotice = false))
         }
         Spacer(Modifier.height(18.dp))

@@ -4,6 +4,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.util.UUID
 import kotlinx.serialization.Serializable
 
@@ -135,6 +136,10 @@ data class NursingTimer(
     val slot: Slot? = null
 ) {
     fun activeTime(now: Long) = segments.sumOf { it.duration } + (runningSince?.let { now - it } ?: 0L)
+    fun clock(now: Long): String {
+        val seconds = activeTime(now).coerceAtLeast(0) / 1000
+        return "%02d:%02d".format(Locale.ROOT, seconds / 60, seconds % 60)
+    }
     fun pause(now: Long): NursingTimer {
         val since = runningSince ?: return this
         return copy(runningSince = null, segments = segments + Segment(side, since, now.coerceAtLeast(since)))

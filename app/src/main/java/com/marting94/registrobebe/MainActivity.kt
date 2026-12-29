@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -297,6 +298,10 @@ class JournalModel(application: Application, private val state: SavedStateHandle
         }
     }
 
+    internal fun notificationsEnabled() {
+        journal?.let { schedule(it) }
+    }
+
     fun save(proposed: Journal, message: String? = null, close: Boolean = true, visitId: String? = null,
              showGuide: Boolean = false) {
         val previous = journal ?: return
@@ -456,7 +461,8 @@ private fun App(model: JournalModel, access: AccessModel, verify: (Verification)
         if (data?.timer != null) tab = Tab.HOME
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val ticking = data?.timer?.runningSince != null || data?.sleep?.let { it.savedAt == null } == true
+    val nursing = data?.timer?.runningSince != null
+    val ticking = nursing || data?.sleep?.let { it.savedAt == null } == true
     LaunchedEffect(lifecycle, ticking) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
@@ -494,6 +500,7 @@ private fun App(model: JournalModel, access: AccessModel, verify: (Verification)
         calendarFromStats = false
     }
     Scaffold(
+        modifier = if (nursing) Modifier.keepScreenOn() else Modifier,
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             if (showTabs && tabs.size > 1) BoxWithConstraints(Modifier.fillMaxWidth()) {

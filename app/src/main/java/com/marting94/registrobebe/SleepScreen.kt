@@ -89,6 +89,7 @@ internal fun SleepScreen(data: Journal, model: JournalModel, now: Long, day: Loc
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             if (Feature.SLEEP in data.features || data.sleep != null) item { SleepControls(data, model, now) }
+            if (Feature.SLEEP in data.features) item { SleepNotice(data, model) }
             item {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = { choose(day.minusDays(1)) },
@@ -147,7 +148,6 @@ internal fun SleepScreen(data: Journal, model: JournalModel, now: Long, day: Loc
                 }
             }
             item { SleepTrends(data, day, zone, initialLength) }
-            if (Feature.SLEEP in data.features) item { SleepNotice(data, model) }
         }
     }
 }
@@ -257,7 +257,7 @@ private fun SleepNotice(data: Journal, model: JournalModel) {
     }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f)) {
             Text("Aviso de sueño", fontWeight = FontWeight.SemiBold)
-            Hint("Mostrá el cronómetro en una notificación silenciosa mientras duerme.")
+            Hint("Mostrá el tiempo en la pantalla de bloqueo con un aviso silencioso.")
         }
         Switch(enabled, onCheckedChange = null)
     }

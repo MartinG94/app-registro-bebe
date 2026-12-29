@@ -143,7 +143,18 @@ En **Historial**, **Diario → Medicación** o **Calendario**, tocá un registro
 2. Tocá **Se despertó** para guardar el tramo. Si vuelve a dormir, tocá otra vez **Se durmió**. La app agrupa los tramos nocturnos de mediodía a mediodía y descuenta el tiempo despierto. Cuenta un despertar cuando el bebé vuelve a dormir esa noche.
 3. Para anotar un sueño pasado, entrá en **Sueño**, elegí el día y tocá **Carga manual**. Podés corregir o borrar un registro tocándolo. Si durmió de 22:00 a 02:00, el diario conserva un tramo de cuatro horas y el calendario suma dos a cada día.
 
-En **Sueño**, tocá una fila de la rutina para ver los horarios de sueño, pecho, mamadera o pañal. El resumen de 7, 15 o 30 días muestra el promedio por día con registros, el tramo más largo, las siestas y los despertares. Solo suma tramos terminados. **Aviso de sueño** muestra un cronómetro silencioso mientras duerme. Se activa por separado de los avisos de tomas.
+En **Sueño**, tocá una fila de la rutina para ver los horarios de sueño, pecho, mamadera o pañal. El resumen de 7, 15 o 30 días muestra el promedio por día con registros, el tramo más largo, las siestas y los despertares. Solo suma tramos terminados.
+
+### Cronómetros con el celular bloqueado
+
+- **Pecho** mantiene la pantalla encendida durante la toma mientras usás la app. Al pausar, finalizar o descartar vuelve el apagado normal. En **Manos libres** la pantalla sigue encendida incluso en pausa para poder dar comandos.
+- **Sueño** permite el apagado automático. Activá **Sueño → Aviso de sueño** para ver su cronómetro en el bloqueo. Los dos cronómetros pueden funcionar a la vez.
+
+Bloqueá el celular con el botón de encendido. Al volver a encender la pantalla, podés consultar los avisos silenciosos sin desbloquearlo. El de pecho muestra el lado y el tiempo total de ambos lados. Al pausar queda fijo y al reanudar descuenta la pausa. Tocá el aviso para volver a los controles. Si protegiste el diario, se mantiene el desbloqueo habitual.
+
+Si Android te pide permiso para mostrar notificaciones al iniciar una toma, elegí **Permitir** para ver el reloj. Si lo rechazaste, usá **Activar aviso en pantalla de bloqueo** en la tarjeta de pecho. Cualquiera que vea esa pantalla podrá leer el aviso.
+
+En equipos compatibles, la app solicita una actualización en vivo. Android decide qué avisos destacar. Si hay dos cronómetros, uno puede quedar resumido en un ícono. Desplegá las notificaciones para ver ambos o revisá en Android si se muestran los avisos silenciosos en el bloqueo.
 
 ### Toma a pecho con manos libres
 

@@ -65,7 +65,11 @@ fun Home(data: Journal, plan: Plan, now: Long, model: JournalModel, openMilk: ()
             model.sheet = Sheet.CustomizeHome(data.profile.home, fromSettings = false)
         }, open = ::open)
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+    val scroll = rememberScrollState()
+    LaunchedEffect(data.timer?.start) {
+        if (data.timer != null) scroll.scrollTo(0)
+    }
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 20.dp)) {
         Row(Modifier.padding(top = 16.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Hint(remember(date) {
@@ -291,7 +295,6 @@ internal fun SleepingSun(art: Dp) {
 
 @Composable internal fun TimerCard(timer: NursingTimer, data: Journal, model: JournalModel, now: Long) {
     var discard by remember { mutableStateOf(false) }
-    val seconds = timer.activeTime(now).coerceAtLeast(0) / 1000
     val paused = timer.runningSince == null
     Surface(shape = RoundedCornerShape(24.dp), color = pine, contentColor = Color.White) {
         Column(Modifier.padding(16.dp)) {
@@ -299,7 +302,7 @@ internal fun SleepingSun(art: Dp) {
                 Text("Pecho · ${timer.side}" + if (paused) " · En pausa" else "", Modifier.weight(1f))
                 TextButton(onClick = { discard = true }) { Text("Descartar", color = Color.White) }
             }
-            Text("%02d:%02d".format(Locale.ROOT, seconds / 60, seconds % 60),
+            Text(timer.clock(now),
                 style = TextStyle(fontFeatureSettings = "tnum", fontSize = 38.sp, fontWeight = FontWeight.Medium))
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -322,6 +325,7 @@ internal fun SleepingSun(art: Dp) {
                 else model.save(data.record(event, closeTimer = true), "Toma guardada")
             }, enabled = !model.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), colors = ButtonDefaults.buttonColors(
                 containerColor = Color.White, contentColor = pine)) { Text("Finalizar y guardar") }
+            NursingNoticeAccess(timer, model)
         }
     }
     if (discard) Confirm("¿Descartar esta toma?", "Se perderá el tiempo registrado.", "Descartar",

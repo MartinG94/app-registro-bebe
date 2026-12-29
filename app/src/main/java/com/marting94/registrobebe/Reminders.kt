@@ -24,6 +24,8 @@ private const val SNOOZE = "com.marting94.registrobebe.SNOOZE"
 private const val NOTICE_ID = 1
 private const val SLEEP_ID = 3
 private const val SLEEP_CHANNEL = "sleep"
+private const val NURSING_ID = 7
+internal const val NURSING_CHANNEL = "nursing"
 private const val SLOT_ID = "slot_id"
 
 fun Context.canNotify(): Boolean =
@@ -55,7 +57,15 @@ internal fun Context.refreshCare(journal: Journal, trigger: Intent? = null): Str
     val medication = runCatching { scheduleMedication(journal, trigger) }
     val vaccines = runCatching { scheduleVaccines(journal) }
     val agenda = runCatching { scheduleAppointments(journal) }
-    val sleep = runCatching { updateSleepNotice(journal) }
+    val nursing = runCatching {
+        updateTimerNotice(NURSING_ID, NURSING_CHANNEL, "Cronómetro de pecho", journal.timer) {
+            nursingNotice(it, System.currentTimeMillis())
+        }
+    }
+    val sleep = runCatching {
+        val running = journal.sleep?.takeIf { journal.profile.sleepNotice && it.savedAt == null }
+        updateTimerNotice(SLEEP_ID, SLEEP_CHANNEL, "Sueño en curso", running, ::sleepNotice)
+    }
     val backup = runCatching { scheduleBackupReminder(journal.profile.backupDays) }
     val widgets = runCatching { updateCareWidgets(journal, plan) }
     alarms.exceptionOrNull()?.let { Log.e("Registro", "Error de avisos", it) }
@@ -65,6 +75,7 @@ internal fun Context.refreshCare(journal: Journal, trigger: Intent? = null): Str
         medication.isFailure -> "No se pudieron actualizar los avisos de medicación. Revisá los tratamientos."
         vaccines.isFailure -> "No se pudieron actualizar los avisos de vacunación. Revisá las fechas."
         agenda.isFailure -> "No se pudieron actualizar los avisos de la agenda médica."
+        nursing.isFailure -> "No se pudo actualizar el aviso de pecho."
         sleep.isFailure -> "No se pudo actualizar el aviso de sueño."
         backup.isFailure -> "No se pudo programar el recordatorio de copia."
         widgets.isFailure -> "No se pudo actualizar el widget. Tu diario se conservó."
@@ -72,33 +83,57 @@ internal fun Context.refreshCare(journal: Journal, trigger: Intent? = null): Str
     }
 }
 
-private fun Context.updateSleepNotice(journal: Journal) {
+private fun <T : Any> Context.updateTimerNotice(id: Int, channel: String, name: String, timer: T?,
+                                               build: (T) -> Notification) {
     val manager = getSystemService(NotificationManager::class.java)
-    val timer = journal.sleep
-    if (!journal.profile.sleepNotice || timer == null || timer.savedAt != null || !canNotify()) {
-        manager.cancel(SLEEP_ID)
+    if (timer == null || !canNotify()) {
+        manager.cancel(id)
         return
     }
-    manager.createNotificationChannel(NotificationChannel(SLEEP_CHANNEL, "Sueño en curso",
-        NotificationManager.IMPORTANCE_LOW))
-    val open = openApp(Shortcut.SLEEP)
-    val notice = Notification.Builder(this, SLEEP_CHANNEL)
-        .setSmallIcon(R.drawable.ic_notice)
-        .setContentTitle("${timer.type} en curso")
-        .setContentText("Se durmió a las ${timer.start.time()}")
-        .setVisibility(Notification.VISIBILITY_PRIVATE)
-        .setOngoing(true)
-        .setOnlyAlertOnce(true)
-        .setWhen(timer.start)
-        .setUsesChronometer(true)
-        .setShowWhen(true)
-        .setContentIntent(open)
-        .addAction(Notification.Action.Builder(null, "Ver sueño", open).build())
-        .build()
+    manager.createNotificationChannel(NotificationChannel(channel, name,
+        NotificationManager.IMPORTANCE_DEFAULT).apply {
+        setSound(null, null)
+        enableVibration(false)
+        setShowBadge(false)
+    })
     if (Build.VERSION.SDK_INT < 33 ||
         checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
-        manager.notify(SLEEP_ID, notice)
+        manager.notify(id, build(timer))
     }
+}
+
+private fun Context.timerNotice(channel: String, origin: Long?, open: PendingIntent) =
+    Notification.Builder(this, channel)
+        .setSmallIcon(R.drawable.ic_notice)
+        .setVisibility(Notification.VISIBILITY_PUBLIC)
+        .setOngoing(true)
+        .setOnlyAlertOnce(true)
+        .setUsesChronometer(origin != null)
+        .setShowWhen(origin != null)
+        .setContentIntent(open)
+        .apply {
+            if (origin != null) setWhen(origin)
+            if (Build.VERSION.SDK_INT >= 36 && Build.VERSION.SDK_INT_FULL >= Build.VERSION_CODES_FULL.BAKLAVA_1) {
+                setRequestPromotedOngoing(true)
+            }
+        }
+
+internal fun Context.nursingNotice(timer: NursingTimer, now: Long): Notification {
+    // Let Android advance the clock from the effective start, excluding all pauses.
+    val origin = timer.runningSince?.let { now - timer.activeTime(now).coerceAtLeast(0) }
+    return timerNotice(NURSING_CHANNEL, origin, openApp(Shortcut.HOME))
+        .setContentTitle("Pecho · ${timer.side}")
+        .setContentText(if (origin != null) "Toma en curso" else "En pausa · ${timer.clock(now)}")
+        .build()
+}
+
+internal fun Context.sleepNotice(timer: SleepTimer): Notification {
+    val open = openApp(Shortcut.SLEEP)
+    return timerNotice(SLEEP_CHANNEL, timer.start, open)
+        .setContentTitle("${timer.type} en curso")
+        .setContentText("Se durmió a las ${timer.start.time()}")
+        .addAction(Notification.Action.Builder(null, "Ver sueño", open).build())
+        .build()
 }
 
 class ReminderReceiver : BroadcastReceiver() {
